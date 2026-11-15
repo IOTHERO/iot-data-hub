@@ -42,6 +42,13 @@ JITTER = 0.2                      # +-20 % on every wait
 STABLE_S = 60.0                   # a session this long resets the delay
 
 
+def input8(device_id: str, secret: str, **kwargs: Any) -> NativeDeviceSim:
+    """A DEVICE 8DI (TiTiInput8): eight read-only inputs ``input_1``..``input_8`` that all
+    start inactive. A change is ``sim.report(input_3=True)``; any command is refused."""
+    values = {f"input_{i}": False for i in range(1, 9)} | {"uptime_s": 0}
+    return NativeDeviceSim(device_id, secret, values=values, read_only=True, **kwargs)
+
+
 def reconnect_delay(attempt: int, rng: random.Random | None = None) -> float:
     """Seconds to wait before reconnect try ``attempt`` (0 = the first after a cut): random
     0..10 s first, then doubling up to 5 minutes, always +-20 % random."""
@@ -74,6 +81,7 @@ class NativeDeviceSim:
     secret: str
     values: dict[str, Any] = field(default_factory=dict)
     refuse: bool = False
+    read_only: bool = False                 # an input module (DEVICE 8DI): every command fails
     silent: bool = False
     ack_only: bool = False
     executed: list[dict[str, Any]] = field(default_factory=list)
@@ -85,6 +93,7 @@ class NativeDeviceSim:
     clock_offset_s: float = 0.0             # hub time - own time, from the rules' server_time
     local_log: list[dict[str, Any]] = field(default_factory=list)   # rules run while cut off
     local_key: str | None = None            # from {"type": "config", "local": {...}}
+    clock: str | None = None                # a time given over the home network (the phone's)
     local_done: list[dict[str, Any]] = field(default_factory=list)  # phone commands, to report
     # an RF module (tags rf_band, rf_learn, rf_learnt, rf_send): a key "pressed" on the remote
     # rf_press_s after a learn command is learnt into that slot; None = nobody presses one
@@ -199,6 +208,9 @@ class NativeDeviceSim:
         cid = command.get("command_id")
         if self.silent:
             return []
+        if self.read_only and command.get("tag") != "identify":      # DEVICE 8DI: no outputs
+            return [{"type": "ack", "command_id": cid, "status": "failed",
+                     "error": "unsupported"}]
         if self.refuse:
             return [{"type": "ack", "command_id": cid, "status": "failed",
                      "error": "refused by the simulator"}]
@@ -260,6 +272,14 @@ class NativeDeviceSim:
             if not verify(self.local_key, body.get("sig", ""), self.device_id, nonce, "state"):
                 return 401, {"ok": False, "error": "signature"}
             return 200, {"ok": True, "values": dict(self.values)}
+        if path == "/local/v1/time":                  # the phone's clock, only while none is set
+            iso = str(body.get("time", ""))
+            if not verify(self.local_key, body.get("sig", ""), self.device_id, nonce, "time", iso):
+                return 401, {"ok": False, "error": "signature"}
+            take = self.clock is None
+            if take:
+                self.clock = iso
+            return 200, {"ok": True, "set": take}
         if path == "/local/v1/command":
             tag, value_json = str(body.get("tag", "")), str(body.get("value_json", ""))
             if not verify(self.local_key, body.get("sig", ""), self.device_id, nonce,

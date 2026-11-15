@@ -662,7 +662,9 @@
     "on_device": "on device",
     "how": "Turn on “run on the device” in an automation",
     "mode": "Local mode: no internet; devices are switched over the home Wi-Fi",
-    "readonly": "No internet; showing the last known state"
+    "readonly": "No internet; showing the last known state",
+    "ready": "Ready: your devices keep working over the home Wi-Fi even without the internet",
+    "not_ready": "{n} device(s) are not ready for use without the internet. Open the app once on the home Wi-Fi and they are prepared automatically."
   },
   "out": {
     "rename": "Output name and icon",

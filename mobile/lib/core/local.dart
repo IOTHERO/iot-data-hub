@@ -28,6 +28,15 @@ class LocalKey {
       {'device_id': deviceId, 'key': key, 'local_addr': localAddr, 'port': port, 'via_hub': viaHub};
 }
 
+class Readiness {
+  const Readiness(this.ready, this.missing);
+
+  final List<String> ready;
+  final List<String> missing;
+
+  bool get all => missing.isEmpty && ready.isNotEmpty;
+}
+
 /// base64url(HMAC-SHA256(key, lines)) exactly as hub.platform.local_sign.sign.
 String localSign(String key, List<String> lines) {
   final raw = base64Url.decode(key + '=' * ((4 - key.length % 4) % 4));
@@ -56,8 +65,57 @@ class LocalControl {
   LocalControl(this.store);
 
   final Store store;
-  final Map<String, String> _found = {};       // device_id -> host:port (mDNS, this run)
-  bool _searched = false;
+  final Map<String, String> _found = {};       // device_id -> host:port (mDNS / scan, this run)
+  Map<String, String>? _last;                  // device_id -> host:port that answered last (kept)
+  DateTime? _searchedAt;
+  DateTime? _scannedAt;
+  Future<void>? _searching;
+
+  /// How the address of a device is found, in this order, each answer checked with
+  /// GET /local/v1/info (the id must match) before it is used:
+  /// 1. mDNS (_titiswitch / _titihub), 2. the address that answered last time,
+  /// 3. the address the server reported, 4. a scan of the phone's own /24 (when multicast is blocked).
+  /// A device that changes its address (DHCP) is found again by the next step; nothing is typed by hand.
+  Future<Map<String, String>> _lastAddrs() async {
+    final cached = _last;
+    if (cached != null) return cached;
+    final raw = store.get('local.addrs');
+    final m = <String, String>{};
+    if (raw != null) {
+      try {
+        for (final e in (json.decode(raw) as Map).entries) {
+          if (e.value is String) m['${e.key}'] = e.value as String;
+        }
+      } catch (_) {/* start again */}
+    }
+    return _last = m;
+  }
+
+  Future<void> _remember(String id, String addr) async {
+    final m = await _lastAddrs();
+    if (m[id] == addr) return;
+    m[id] = addr;
+    await store.set('local.addrs', json.encode(m));
+  }
+
+  Future<void> _forget(String id) async {
+    _found.remove(id);
+    final m = await _lastAddrs();
+    if (m.remove(id) != null) await store.set('local.addrs', json.encode(m));
+  }
+
+  /// True when something at [addr] says it is device [id] (no key needed for /local/v1/info).
+  Future<bool> _verify(String addr, String id) async {
+    if (!privateHost(addr.split(':').first)) return false;
+    try {
+      final r = await http.get(Uri.parse('http://$addr/local/v1/info')).timeout(const Duration(milliseconds: 1500));
+      if (r.statusCode != 200) return false;
+      final j = json.decode(r.body);
+      return j is Map && (j['device_id'] == id || j['hub_id'] == id);
+    } catch (_) {
+      return false;
+    }
+  }
 
   Future<List<LocalKey>> keys() async {
     final raw = await store.secret('local.keys');
@@ -75,40 +133,141 @@ class LocalControl {
     return null;
   }
 
-  Future<void> _discover() async {
-    if (_searched) return;
-    _searched = true;
-    _found.addAll(await discoverDevices(privateHost));
+  /// mDNS, at most once a minute (and once at a time).
+  Future<void> _discover({bool force = false}) {
+    final at = _searchedAt;
+    if (!force && at != null && DateTime.now().difference(at) < const Duration(minutes: 1)) {
+      return _searching ?? Future.value();
+    }
+    _searchedAt = DateTime.now();
+    return _searching = () async {
+      _found.addAll(await discoverDevices(privateHost));
+    }();
   }
 
-  Future<String?> _address(LocalKey k) async {
+  /// A scan of the /24, at most once every two minutes, for the devices still not found.
+  Future<void> _scan(Set<String> wanted) async {
+    final at = _scannedAt;
+    if (at != null && DateTime.now().difference(at) < const Duration(minutes: 2)) return;
+    _scannedAt = DateTime.now();
+    final ports = {for (final k in await keys()) k.port}.toList();
+    _found.addAll(await scanSubnet(wanted, ports.isEmpty ? [8080] : ports, privateHost));
+  }
+
+  Future<String?> _address(LocalKey k, {bool deep = false}) async {
     await _discover();
     final found = _found[k.deviceId];
-    if (found != null) return found;
-    final addr = k.localAddr;
-    return addr != null && privateHost(addr) ? '$addr:${k.port}' : null;
+    if (found != null) {
+      await _remember(k.deviceId, found);
+      return found;
+    }
+    final tried = <String>{};
+    final last = (await _lastAddrs())[k.deviceId];
+    final reported = k.localAddr != null && privateHost(k.localAddr!) ? '${k.localAddr}:${k.port}' : null;
+    for (final a in [last, reported]) {
+      if (a == null || !tried.add(a)) continue;
+      if (await _verify(a, k.deviceId)) {
+        await _remember(k.deviceId, a);
+        return a;
+      }
+    }
+    if (deep) {
+      await _scan({k.deviceId});
+      final s = _found[k.deviceId];
+      if (s != null) {
+        await _remember(k.deviceId, s);
+        return s;
+      }
+    }
+    return null;
   }
 
+  /// One signed request. A device that no longer answers where it was is looked for again
+  /// (mDNS, then a scan) and the request repeated once, so a changed DHCP address costs seconds.
   Future<Map<String, dynamic>?> _signed(LocalKey k, String path, Map<String, dynamic> fields,
       List<String> tail) async {
-    final addr = await _address(k);
-    if (addr == null) return null;
-    // plain HTTP inside the house only (privateHost checked above)
-    final base = Uri.parse('http://$addr');
-    try {
-      final n = await http.get(base.replace(path: '/local/v1/nonce')).timeout(const Duration(seconds: 3));
-      final nonce = (json.decode(n.body) as Map<String, dynamic>)['nonce'] as String?;
-      if (n.statusCode != 200 || nonce == null) return null;
-      final sig = localSign(k.key, [k.deviceId, nonce, ...tail]);
-      final r = await http
-          .post(base.replace(path: path),
-              headers: {'Content-Type': 'application/json'},
-              body: json.encode({'nonce': nonce, 'sig': sig, ...fields}))
-          .timeout(const Duration(seconds: 4));
-      return json.decode(r.body) as Map<String, dynamic>;
-    } catch (_) {
-      return null;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final addr = await _address(k, deep: attempt > 0);
+      if (addr == null) {
+        if (attempt == 0) {
+          await _discover(force: true);
+          continue;
+        }
+        return null;
+      }
+      // plain HTTP inside the house only (privateHost checked in _verify / discovery)
+      final base = Uri.parse('http://$addr');
+      try {
+        final n = await http.get(base.replace(path: '/local/v1/nonce')).timeout(const Duration(seconds: 3));
+        final nonce = (json.decode(n.body) as Map<String, dynamic>)['nonce'] as String?;
+        if (n.statusCode != 200 || nonce == null) return null;
+        final sig = localSign(k.key, [k.deviceId, nonce, ...tail]);
+        final r = await http
+            .post(base.replace(path: path),
+                headers: {'Content-Type': 'application/json'},
+                body: json.encode({'nonce': nonce, 'sig': sig, ...fields}))
+            .timeout(const Duration(seconds: 4));
+        return json.decode(r.body) as Map<String, dynamic>;
+      } catch (_) {
+        await _forget(k.deviceId);                   // not there any more: look again
+        if (attempt == 0) await _discover(force: true);
+      }
     }
+    return null;
+  }
+
+  /// What the phone can promise about using the devices without the internet:
+  /// [ready] have a key and an address that answered, [missing] do not (open the app at home,
+  /// on the home Wi-Fi, while the internet works, and they are prepared by themselves).
+  Future<Readiness> readiness(Iterable<String> deviceIds) async {
+    final byId = {for (final k in await keys()) k.deviceId: k};
+    final last = await _lastAddrs();
+    final ready = <String>[];
+    final missing = <String>[];
+    for (final id in deviceIds) {
+      final k = byId[id];
+      // a device behind a hub is covered by the hub's key and address
+      final via = k?.viaHub == null ? null : byId[k!.viaHub!];
+      final ok = k != null && (last.containsKey(id) || _found.containsKey(id) ||
+          (via != null && (last.containsKey(via.deviceId) || _found.containsKey(via.deviceId))));
+      (ok ? ready : missing).add(id);
+    }
+    return Readiness(ready, missing);
+  }
+
+  /// Done whenever the server is reachable: find every keyed device now so the addresses are
+  /// known before the internet goes away.
+  Future<void> prepare() async {
+    final all = await keys();
+    await _discover();
+    for (final k in all) {
+      await _address(k, deep: false);
+    }
+    final lost = {for (final k in all) if (!_found.containsKey(k.deviceId) && (await _lastAddrs())[k.deviceId] == null) k.deviceId};
+    if (lost.isNotEmpty) await _scan(lost);
+    for (final id in lost) {
+      final a = _found[id];
+      if (a != null) await _remember(id, a);
+    }
+    // the phone's clock for the devices that have none (at most every six hours each)
+    for (final k in all) {
+      final at = _timeSent[k.deviceId];
+      if (at != null && DateTime.now().difference(at) < const Duration(hours: 6)) continue;
+      _timeSent[k.deviceId] = DateTime.now();
+      await syncTime(k.deviceId);
+    }
+  }
+
+  final Map<String, DateTime> _timeSent = {};
+
+  /// The phone gives a device the time (it has no clock of its own while cut off).
+  /// POST /local/v1/time {"time": <ISO UTC>}; devices that do not know the call say 404 and are left alone.
+  Future<bool> syncTime(String deviceId) async {
+    final k = await keyOf(deviceId);
+    if (k == null) return false;
+    final iso = '${DateTime.now().toUtc().toIso8601String().split('.').first}Z';
+    final r = await _signed(k, '/local/v1/time', {'time': iso}, ['time', iso]);
+    return r != null && r['ok'] == true;
   }
 
   /// A write over the Wi-Fi; the answer looks like POST /api/control/write's.
@@ -140,6 +299,12 @@ class LocalControl {
         for (final m in (r['modules'] as List).whereType<Map>()) {
           if (m['id'] is String && m['values'] is Map) {
             out.putIfAbsent(m['id'] as String, () => Map<String, dynamic>.from(m['values'] as Map));
+          }
+          // the hub is the home's address book: where each module is, as the hub sees it
+          final addr = m['addr'];
+          if (m['id'] is String && addr is String && addr.isNotEmpty && privateHost(addr)) {
+            final port = (await keyOf(m['id'] as String))?.port ?? 8080;
+            _found.putIfAbsent(m['id'] as String, () => '$addr:$port');
           }
         }
       }

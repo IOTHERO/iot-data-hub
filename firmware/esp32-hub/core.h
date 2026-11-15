@@ -78,6 +78,8 @@ struct Module {
                                            // which never has the secret itself); "" = use secret
   uint8_t rtu = 0;                         // 1..247: on the RS-485 bus at this Modbus address
                                            // (the hub polls it); 0 = an MQTT module
+  bool input = false;                      // DEVICE 8DI (inputs only, registry "kind":"input");
+                                           // false = DEVICE 8DO (relays)
   bool online = false;
   uint32_t lastSeenMs = 0;
   String addr, firmware;
