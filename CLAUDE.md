@@ -35,7 +35,10 @@ dependency change run `python scripts/lock.py` (requirements.lock = what ships a
 
 ```
 docs/              Architecture and operations notes (backend.md), device_catalog.xlsx;
-                   docs/fa/ Persian user guides (install, commissioning/SAT, operator, admin, training)
+                   docs/fa/ Persian user guides (install, commissioning/SAT, operator, admin, training);
+                   docs/hardware/ our own boards, one reference page per module (README = index
+                   and the checklist for adding the next module)
+firmware/esp32-hub/ TiTi Hub (hardware module 1, ESP32 central hub); docs/hardware/hub.md
 config/            brokers.yaml, devices/<id>.yaml, alarms.yaml, control.yaml, notifications.yaml,
                    northbound.yaml, modbus_server.yaml (*.example.yaml committed)
 hub/
@@ -97,8 +100,12 @@ tests/             unit, drivers (vs simulators), storage/db (real PostgreSQL vi
 .claude/skills/    Project-specific Claude Code skills (add-device, ...)
 ```
 
-ESP32 firmware (e.g. the HLK-LD2450 radar console) lives in its own repository; to the hub such a
-board is just another MQTT/JSON field device.
+Own hardware is added one module at a time (`docs/hardware/README.md`). Module 1, the **TiTi Hub**
+(ESP32 central hub, `firmware/esp32-hub/`), lives here. It is not this software "hub": it is a
+platform device that relays its modules as `h/<hub_id>/...` (`backend/hub_relay.py`). Other module
+firmware (TiTiRelay8 = DEVICE 8DO, TiTiInput8 = DEVICE 8DI, the HLK-LD2450 radar console) lives in
+its own repository. A change to a pin, port or limit in `firmware/esp32-hub/config.h` updates
+`docs/hardware/hub.md` in the same commit (`tests/platform/test_hub_hardware.py`).
 
 `docs/device_catalog.xlsx` lists candidate equipment and which hub input each one uses. It is a
 planning aid, not a verified compatibility list.

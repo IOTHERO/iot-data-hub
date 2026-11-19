@@ -34,6 +34,7 @@ log = logging.getLogger(__name__)
 ALLOW_CACHE_S = 60
 UP_KINDS = ("telemetry", "state", "ack", "pairing", "local_log", "ota_status")
 MAX_LOG = 100
+HUB_MAX_MODULES = 32        # = MAX_MODULES in firmware/esp32-hub/config.h (checked by a test)
 
 
 def alias_of(identifier: str, used: set[str]) -> str:
@@ -177,7 +178,10 @@ class HubRelay:
             used.add(alias)
             out.append({"id": r["device_id"], "secret_sha256": r["secret_hash"],
                         "name": r["identifier"][:31], "alias": alias})
-        return out[:32]                               # the hub holds 32 modules
+        if len(out) > HUB_MAX_MODULES:
+            log.warning("hub %s: %d devices for its registry, it holds %d; the rest are left out",
+                        hub_id, len(out), HUB_MAX_MODULES)
+        return out[:HUB_MAX_MODULES]
 
     async def push_hubconfig(self, hub_id: str) -> None:
         """The hub's local key for the phones (backend.local) and the time zone."""
