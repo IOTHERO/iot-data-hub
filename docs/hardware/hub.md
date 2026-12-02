@@ -70,9 +70,9 @@ server sends its commands along the path it was last heard on.
 | GSM TX (to modem RXD) | `PIN_GSM_TX` | 17 | through a 1 k / 2 k divider (modem logic is 2.8 V) |
 | GSM power key | `PIN_GSM_PWRKEY` | -1 | not wired on SIM800L; set it for SIM800C / SIM7600 boards |
 | GSM reset | `PIN_GSM_RST` | 26 | active-LOW pulse when the modem stops answering |
-| I2C SDA (DS3231) | `PIN_I2C_SDA` | 21 | |
-| I2C SCL (DS3231) | `PIN_I2C_SCL` | 22 | |
-| DS3231 SQW | `PIN_RTC_SQW` | 34 | reserved (input-only pin) |
+| I2C SDA (DS3231) | `PIN_I2C_SDA` | 21 | free GPIO, chosen for the hub clock |
+| I2C SCL (DS3231) | `PIN_I2C_SCL` | 22 | free GPIO, chosen for the hub clock |
+| DS3231 SQW | `PIN_RTC_SQW` | 34 | free input-only GPIO, 1 Hz from the clock |
 | LED RUN | `PIN_LED_RUN` | 27 | active HIGH through 1 k |
 | LED CONNECT | `PIN_LED_CONNECT` | 14 | active HIGH through 1 k |
 | LED ALARM | `PIN_LED_ALARM` | 33 | active HIGH through 1 k |
@@ -80,6 +80,9 @@ server sends its commands along the path it was last heard on.
 | RS-485 TX (to DI) | `PIN_RS485_TX` | 15 | UART1; -1 = no bus |
 | RS-485 RX (from RO) | `PIN_RS485_RX` | 35 | input-only pin |
 | RS-485 DE+RE | `PIN_RS485_DE` | 2 | HIGH = send; LOW at boot = receive |
+
+The DS3231 uses three free GPIOs that the W5500, the modem, RS-485 and the LEDs do not use:
+SDA 21, SCL 22 and SQW 34. This layout belongs to the hub. The 8-output board does not use it.
 
 Reserved: GPIO 36 and 39 (inputs only), GPIO 0 (boot), and GPIO 12 (MTDI strapping pin, keep it
 LOW at boot and never use it as an output).

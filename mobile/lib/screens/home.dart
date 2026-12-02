@@ -384,9 +384,11 @@ class _OfflineReady extends StatelessWidget {
         if (r == null || (r.ready.isEmpty && r.missing.isEmpty)) return const SizedBox.shrink();
         final tk = Tk.of(context);
         final ok = r.all;
-        final text = ok
+        final base = ok
             ? state.t('local.ready')
             : state.t('local.not_ready').replaceAll('{n}', state.i18n.num(r.missing.length));
+        final extra = r.guest ? state.t('local.guest') : r.stale ? state.t('local.stale') : '';
+        final text = extra.isEmpty ? base : '$base\n$extra';
         return Padding(
           padding: const EdgeInsets.only(top: 12),
           child: Row(children: [

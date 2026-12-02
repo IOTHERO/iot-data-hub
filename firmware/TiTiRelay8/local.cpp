@@ -272,6 +272,44 @@ void loop() {
   }
 }
 
+// A private IPv4 the server (or mDNS) named as this home's hub. It becomes the first server
+// the module tries; the cloud server stays next in the list.
+static bool privateV4(const char* s) {
+  int a = -1, b = -1, c = -1, d = -1, n = 0;
+  if (!s || sscanf(s, "%d.%d.%d.%d%n", &a, &b, &c, &d, &n) != 4 || s[n]) return false;
+  auto ok = [](int x) { return x >= 0 && x <= 255; };
+  if (!ok(a) || !ok(b) || !ok(c) || !ok(d)) return false;
+  return a == 10 || (a == 192 && b == 168) || (a == 172 && b >= 16 && b <= 31);
+}
+
+static void pinHub(const char* host, int port) {
+  if (!privateV4(host)) return;
+  Settings next = settings::cur;
+  for (uint8_t i = 0; i < MAX_SERVERS; i++) {
+    if (!next.servers[i].enabled || strcmp(next.servers[i].host, host)) continue;
+    if (i == 0) return;
+    ServerCfg hub = next.servers[i];
+    for (uint8_t k = i; k > 0; k--) next.servers[k] = next.servers[k - 1];
+    next.servers[0] = hub;
+    settings::save(next);
+    return;
+  }
+  ServerCfg hub = {};
+  hub.enabled = true;
+  hub.proto = PROTO_PLATFORM;
+  strlcpy(hub.host, host, sizeof hub.host);
+  hub.port = (port > 0 && port < 65536) ? (uint16_t)port : 1883;
+  hub.tls = false;
+  hub.keepalive = next.servers[0].keepalive ? next.servers[0].keepalive : 30;
+  hub.qos = next.servers[0].qos;
+  strlcpy(hub.user, next.deviceId, sizeof hub.user);
+  strlcpy(hub.pass, next.servers[0].pass, sizeof hub.pass);
+  strlcpy(hub.name, "hub", sizeof hub.name);
+  for (int i = MAX_SERVERS - 1; i > 0; i--) next.servers[i] = next.servers[i - 1];
+  next.servers[0] = hub;
+  settings::save(next);
+}
+
 // پیام config از هاب (از MQTT یا HTTP): {"type":"config","local":{enabled,key,version,port}}
 // یا از هاب مرکزی ساختمان: {"type":"time","server_time":"<ISO UTC>","utc_offset_min":210}.
 // کلید تازه در NVS ذخیره می‌شود؛ nonceهای باز کلید قدیمی باطل می‌شوند. پورت جدید پس از ریست بعدی اعمال می‌شود.
@@ -282,6 +320,21 @@ void applyConfig(const char* json, size_t len) {
     rules::setClock(doc["server_time"] | "", true);
     if (doc["utc_offset_min"].is<int>()) rules::setOffset(doc["utc_offset_min"].as<int>());
     return;
+  }
+  JsonVariantConst link = doc["link"];
+  if (link.is<JsonObjectConst>() && link["order"].is<JsonArrayConst>() && link["order"].size()) {
+    const char* first = link["order"][0] | "";
+    Preferences pref;
+    if (pref.begin("loc", false)) {
+      pref.putBool("hub1st", strcmp(first, "hub") == 0);
+      pref.end();
+    }
+    const char* host = link["hub_host"] | "";
+    if (host[0]) pinHub(host, link["hub_port"] | 1883);
+    else if (!strcmp(first, "hub")) {
+      int n = MDNS.queryService("titihub", "tcp");
+      if (n > 0) pinHub(MDNS.IP(0).toString().c_str(), 1883);
+    }
   }
   JsonVariantConst l = doc["local"];
   if (!l.is<JsonObjectConst>()) return;
@@ -312,6 +365,15 @@ void applyConfig(const char* json, size_t len) {
 }
 
 bool keySet() { return keyLen == 32; }
+
+bool hubFirst() {
+  Preferences pref;
+  bool on = false;
+  if (pref.begin("loc", true)) { on = pref.getBool("hub1st", false); pref.end(); }
+  return on;
+}
+
+uint32_t keyRevision() { return keyVersion; }
 uint16_t port() { return listenPort; }
 
 String addr() {

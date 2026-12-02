@@ -31,7 +31,7 @@ namespace {
 // صفحهٔ ساده‌ای که وقتی LittleFS (رابط وب) بارگذاری نشده نمایش داده می‌شود:
 static const char FALLBACK_HTML[] = R"HTML(<!doctype html>
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TiTi Relay-8</title><style>body{font-family:Tahoma,system-ui,sans-serif;background:#0a0c11;color:#eef0f6;display:grid;place-items:center;min-height:100vh;margin:0;padding:20px}
+<title>TiTi Relay-8</title><style>@font-face{font-family:"Persian UI";src:local("B Yekan");font-weight:100 900;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}body{font-family:"Persian UI",Arial,sans-serif;background:#0a0c11;color:#eef0f6;display:grid;place-items:center;min-height:100vh;margin:0;padding:20px}
 .b{max-width:440px;padding:28px;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:rgba(255,255,255,.04)}h1{color:#d9b46a;font-size:20px}
 p{color:#9aa3b5;line-height:1.8}code{direction:ltr;display:inline-block;background:#000;padding:2px 6px;border-radius:6px}
 input,button{font:inherit;margin-top:10px;width:100%;padding:10px;border-radius:10px;border:1px solid #333;background:#111;color:#eee}button{background:#d9b46a;color:#1a1307;border:0;font-weight:700}</style></head>
@@ -440,6 +440,29 @@ void routes() {
     d["mac"] = net::mac();
     sendJson(r, 200, d);
   });
+
+  // The phone app is already on this setup network. No password page: just the home Wi-Fi.
+  auto* provision = new AsyncCallbackJsonWebHandler("/api/provision", [](AsyncWebServerRequest* r, JsonVariant& j) {
+    if (!r->client()) return sendError(r, 403, "network");
+    IPAddress ip = r->client()->remoteIP();
+    wifi_mode_t mode = WiFi.getMode();
+    if (mode != WIFI_AP && mode != WIFI_AP_STA) return sendError(r, 403, "network");
+    if (ip[0] != 192 || ip[1] != 168 || ip[2] != 1) return sendError(r, 403, "network");
+    const char* ssid = j["ssid"] | "";
+    const char* pass = j["pass"] | "";
+    if (!ssid[0] || strlen(ssid) > 32 || strlen(pass) > 64) return sendError(r, 400, "wifi");
+    Settings next = settings::cur;
+    strlcpy(next.nets[0].ssid, ssid, sizeof next.nets[0].ssid);
+    strlcpy(next.nets[0].pass, pass, sizeof next.nets[0].pass);
+    if (!settings::save(next)) return sendError(r, 500, "save");
+    JsonDocument d;
+    d["ok"] = true;
+    sendJson(r, 200, d);
+    LOGI("portal", "home Wi-Fi set from the app");
+  });
+  provision->setMethod(HTTP_POST);
+  provision->setMaxContentLength(256);
+  server.addHandler(provision);
 
   auto* login = new AsyncCallbackJsonWebHandler("/api/login", [](AsyncWebServerRequest* r, JsonVariant& j) {
     uint32_t now = millis();

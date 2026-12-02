@@ -39,6 +39,12 @@ docs/              Architecture and operations notes (backend.md), device_catalo
                    docs/hardware/ our own boards, one reference page per module (README = index
                    and the checklist for adding the next module)
 firmware/esp32-hub/ TiTi Hub (hardware module 1, ESP32 central hub); docs/hardware/hub.md
+firmware/TiTiRelay8/ DEVICE 8DO (module 2, relay outputs; copy of its own repository, Arduino sketch
+                   folder); docs/hardware/relay8.md + relay8/ (hardware, firmware, interfaces,
+                   integration, issues); model simulators/titi_relay8.py
+firmware/TiTiInput8/ DEVICE 8DI (module 3, read-only digital inputs; Arduino sketch folder, the
+                   versioned source); docs/hardware/input8.md + input8/ (hardware, firmware,
+                   interfaces, channel map, integration, issues, YAML examples)
 config/            brokers.yaml, devices/<id>.yaml, alarms.yaml, control.yaml, notifications.yaml,
                    northbound.yaml, modbus_server.yaml (*.example.yaml committed)
 hub/
@@ -102,10 +108,16 @@ tests/             unit, drivers (vs simulators), storage/db (real PostgreSQL vi
 
 Own hardware is added one module at a time (`docs/hardware/README.md`). Module 1, the **TiTi Hub**
 (ESP32 central hub, `firmware/esp32-hub/`), lives here. It is not this software "hub": it is a
-platform device that relays its modules as `h/<hub_id>/...` (`backend/hub_relay.py`). Other module
-firmware (TiTiRelay8 = DEVICE 8DO, TiTiInput8 = DEVICE 8DI, the HLK-LD2450 radar console) lives in
-its own repository. A change to a pin, port or limit in `firmware/esp32-hub/config.h` updates
-`docs/hardware/hub.md` in the same commit (`tests/platform/test_hub_hardware.py`).
+platform device that relays its modules as `h/<hub_id>/...` (`backend/hub_relay.py`). Module 2,
+DEVICE 8DO, is copied in as `firmware/TiTiRelay8/` from its own repository (change it upstream, then
+copy; the commit is in `docs/hardware/relay8/README.md`). Other module firmware (the HLK-LD2450
+radar console) lives in its own repository. A change to a pin, port or
+limit in `firmware/esp32-hub/config.h` updates `docs/hardware/hub.md` in the same commit
+(`tests/platform/test_hub_hardware.py`); the same holds for `firmware/TiTiRelay8/config.h` and
+`docs/hardware/relay8.md` (`tests/platform/test_relay8_hardware.py`).
+Module 3, DEVICE 8DI, lives here as `firmware/TiTiInput8/` (its source folder outside this
+repository is an uncommitted TiTiRelay8 clone, so this copy is the versioned one); its
+`config.h` and `docs/hardware/input8.md` stay in step through `tests/platform/test_input8_hardware.py`.
 
 `docs/device_catalog.xlsx` lists candidate equipment and which hub input each one uses. It is a
 planning aid, not a verified compatibility list.

@@ -89,12 +89,27 @@ public class MainActivity extends Activity {
         });
         String server = server();
         if (server.isEmpty()) askServer(true);
-        else web.loadUrl(server);
+        else web.loadUrl(customerApp(server));
     }
 
     String server() {
         SharedPreferences p = getSharedPreferences(PREFS, MODE_PRIVATE);
         return p.getString(KEY_SERVER, BuildConfig.SERVER_URL);
+    }
+
+    /** The shell is the customer web app. Engineer (/) and maker (/maker/) stay out of this WebView. */
+    static String customerApp(String raw) {
+        String url = raw == null ? "" : raw.trim();
+        if (url.isEmpty()) return "";
+        if (!url.contains("://")) url = "https://" + url;
+        Uri u = Uri.parse(url);
+        String path = u.getPath();
+        if (path == null || !(path.equals("/app") || path.equals("/app/") || path.startsWith("/app/"))) {
+            u = u.buildUpon().path("/app/").build();
+        } else if ("/app".equals(path)) {
+            u = u.buildUpon().path("/app/").build();
+        }
+        return u.toString();
     }
 
     boolean sameOrigin(Uri uri) {
@@ -117,8 +132,7 @@ public class MainActivity extends Activity {
                 .setView(input)
                 .setCancelable(!first)
                 .setPositiveButton(R.string.ok, (d, w) -> {
-                    String url = input.getText().toString().trim();
-                    if (!url.endsWith("/")) url += "/";
+                    String url = customerApp(input.getText().toString());
                     if (!LocalBridge.allowedServer(url)) {
                         Toast.makeText(this, R.string.server_bad, Toast.LENGTH_LONG).show();
                         askServer(first);

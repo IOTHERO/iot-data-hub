@@ -84,6 +84,7 @@ String onlineMsg() {
   d["firmware"] = FW_VERSION;
   String a = settings::cur.localEnabled ? local::addr() : String();
   if (a.length()) d["local_addr"] = a;
+  d["config_rev"] = local::keyRevision();
   String s;
   serializeJson(d, s);
   return s;
@@ -379,7 +380,10 @@ void scheduleRetry(bool wasStable) {
   }
   if (wasStable) attempt = 0;
   // The next server only after a failed attempt; a dropped good session first retries the same.
+  // hub first: after a good session, start again at the first server (the home hub when the
+  // platform said so) before the cloud server
   if (!wasStable) srv = nextServer(srv);
+  else if (local::hubFirst()) srv = nextServer(-1);
   uint32_t ms = retryDelay();
   nextAt = millis() + ms;
   LOGW("mqtt", "link down%s%s, retry in %lu s", err[0] ? ": " : "", err, (unsigned long)(ms / 1000));

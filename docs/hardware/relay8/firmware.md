@@ -243,8 +243,8 @@ fitted, minimum interval). The reply means "accepted", not "switched" (issue H4)
 
 ## 15. Config portal (`portal.cpp`, `data/index.html`)
 
-A single-page app in Persian (RTL) and English, with the Vazirmatn font (Persian glyphs only,
-≈ 21 KB per weight) and no external resources. Pages: dashboard, connection (mode, LAN/Wi-Fi,
+A single-page app in Persian (RTL) and English. Persian uses B Yekan and English uses Arial,
+both from the computer or phone, with no external resources. Pages: dashboard, connection (mode, LAN/Wi-Fi,
 servers, CA, RS-485 with the live register table and start-address presets, link loss), relays
 and test (buttons, pulse, all on/off, walk test, identify, relay settings, interlocks, live
 switch and LAN cable), system (product label with QR, admin and AP passwords, log level,

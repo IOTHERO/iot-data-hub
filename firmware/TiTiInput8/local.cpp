@@ -1,0 +1,396 @@
+// =====================================================================================
+//  local.cpp — کنترل محلی از وای‌فای خانه
+// =====================================================================================
+//
+//  ماژول ورودی فقط «خواندن» محلی دارد: اپ می‌تواند وضعیت ورودی‌ها را بخواند، ولی فرمان
+//  نمی‌پذیرد (ورودی خروجی ندارد؛ /local/v1/command پاسخ 405 می‌دهد). برای خواندن هم امضا لازم است:
+//    ۱) کلید محلی (۳۲ بایت) را فقط هاب به برد و به گوشیِ مجاز می‌دهد (پیام config).
+//    ۲) اپ اول یک «nonce» یک‌بارمصرف می‌گیرد (۳۰ ثانیه اعتبار).
+//    ۳) درخواست با امضای HMAC-SHA256 فرستاده می‌شود تا کسی در شبکه نتواند وضعیت را بخواند.
+//  برد خودش را با mDNS (_titiswitch._tcp) معرفی می‌کند.
+// =====================================================================================
+#include <ArduinoJson.h>
+#include <ESPAsyncWebServer.h>
+#include <ESPmDNS.h>
+#include <Preferences.h>
+#include <WiFi.h>
+#include <mbedtls/base64.h>
+#include <mbedtls/md.h>
+#include <time.h>
+#include "core.h"
+
+namespace local {
+namespace {
+portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
+uint8_t key[32];
+size_t keyLen = 0;
+uint32_t keyVersion = 0;
+uint16_t listenPort = LOCAL_DEFAULT_PORT;
+volatile bool keyChanged = false;
+
+struct LogEntry { uint64_t atMs; char tag[16]; bool value; char by[24]; };
+LogEntry logRing[LOCAL_LOG_ENTRIES];
+uint8_t logCount = 0;
+SemaphoreHandle_t logMtx = nullptr;
+
+AsyncWebServer* server = nullptr;
+bool mdnsOn = false;
+String lastIp;
+
+struct Nonce { char v[24]; uint32_t at; };
+Nonce nonces[LOCAL_MAX_NONCES] = {};
+
+size_t b64urlDecode(const char* in, uint8_t* out, size_t cap) {
+  char buf[64];
+  size_t n = strlen(in);
+  if (n + 4 >= sizeof buf) return 0;
+  for (size_t i = 0; i < n; i++) buf[i] = in[i] == '-' ? '+' : in[i] == '_' ? '/' : in[i];
+  while (n % 4) buf[n++] = '=';
+  buf[n] = 0;
+  size_t olen = 0;
+  if (mbedtls_base64_decode(out, cap, &olen, (const uint8_t*)buf, n) != 0) return 0;
+  return olen;
+}
+
+void b64urlEncode(const uint8_t* in, size_t len, char* out, size_t cap) {
+  size_t olen = 0;
+  mbedtls_base64_encode((uint8_t*)out, cap, &olen, in, len);
+  out[olen] = 0;
+  for (char* p = out; *p; p++) {
+    if (*p == '+') *p = '-';
+    else if (*p == '/') *p = '_';
+    else if (*p == '=') { *p = 0; break; }
+  }
+}
+
+// بررسی امضا: HMAC-SHA256 پیام با کلید محلی، به‌صورت base64url، با مقایسهٔ زمان‌ثابت
+// (تا از طول زمان پاسخ نتوان امضا را حدس زد).
+bool verify(const String& msg, const char* sig) {
+  uint8_t k[32];
+  size_t kl;
+  portENTER_CRITICAL(&mux);
+  memcpy(k, key, sizeof k);
+  kl = keyLen;
+  portEXIT_CRITICAL(&mux);
+  if (!kl || !sig) return false;
+  uint8_t mac[32];
+  mbedtls_md_hmac(mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), k, kl, (const uint8_t*)msg.c_str(),
+                  msg.length(), mac);
+  char expect[48];
+  b64urlEncode(mac, sizeof mac, expect, sizeof expect);
+  size_t n = strlen(expect);
+  if (strlen(sig) != n) return false;
+  uint8_t diff = 0;
+  for (size_t i = 0; i < n; i++) diff |= expect[i] ^ sig[i];   // constant time
+  return diff == 0;
+}
+
+// nonce فقط یک بار و تا LOCAL_NONCE_TTL_MS معتبر است؛ بلافاصله پس از مصرف باطل می‌شود.
+bool takeNonce(const char* n) {
+  uint32_t now = millis();
+  for (Nonce& x : nonces) {
+    if (x.v[0] && now - x.at < LOCAL_NONCE_TTL_MS && !strcmp(x.v, n)) {
+      x.v[0] = 0;                       // one use only
+      return true;
+    }
+  }
+  return false;
+}
+
+void answer(AsyncWebServerRequest* r, int code, JsonDocument& d) {
+  String s;
+  serializeJson(d, s);
+  r->send(code, "application/json", s);
+}
+
+void fail(AsyncWebServerRequest* r, int code, const char* error) {
+  JsonDocument d;
+  d["ok"] = false;
+  d["error"] = error;
+  answer(r, code, d);
+}
+
+void values(JsonObject v) {
+  char k[12];
+  for (uint8_t i = 0; i < DI_COUNT; i++) {
+    if (!di::fitted(i)) continue;
+    snprintf(k, sizeof k, "input_%u", i + 1);
+    v[k] = di::active(i);
+  }
+}
+
+// Collects a POST body (any content type) into the request's temp object.
+void onBody(AsyncWebServerRequest* r, uint8_t* data, size_t len, size_t index, size_t total) {
+  if (total > LOCAL_MAX_BODY) return;
+  if (index == 0) {
+    r->_tempObject = calloc(total + 1, 1);
+  }
+  if (r->_tempObject && index + len <= total) memcpy((char*)r->_tempObject + index, data, len);
+}
+
+bool body(AsyncWebServerRequest* r, JsonDocument& d) {
+  return r->_tempObject && !deserializeJson(d, (const char*)r->_tempObject);
+}
+
+// ماژول ورودی فرمان محلی ندارد: هر درخواست فرمان با 405 رد می‌شود (بدون کار دیگری).
+void handleCommand(AsyncWebServerRequest* r) {
+  fail(r, 405, "read only: this is an input module");
+}
+
+void handleState(AsyncWebServerRequest* r) {
+  JsonDocument b;
+  if (!body(r, b)) return fail(r, 400, "bad request");
+  if (!keySet()) return fail(r, 403, "local control is not set up");
+  const char* nonce = b["nonce"] | "";
+  if (!takeNonce(nonce)) return fail(r, 401, "nonce");
+  String msg = String(settings::cur.deviceId) + "\n" + nonce + "\nstate";
+  if (!verify(msg, b["sig"] | "")) return fail(r, 401, "signature");
+  JsonDocument d;
+  d["ok"] = true;
+  values(d["values"].to<JsonObject>());
+  answer(r, 200, d);
+}
+
+// The phone's clock for a module that has none (signed like a command; never overrides NTP).
+void handleTime(AsyncWebServerRequest* r) {
+  JsonDocument b;
+  if (!body(r, b)) return fail(r, 400, "bad request");
+  if (!keySet()) return fail(r, 403, "local control is not set up");
+  const char* nonce = b["nonce"] | "";
+  if (!takeNonce(nonce)) return fail(r, 401, "nonce");
+  const char* iso = b["time"] | "";
+  String msg = String(settings::cur.deviceId) + "\n" + nonce + "\ntime\n" + iso;
+  if (!verify(msg, b["sig"] | "")) return fail(r, 401, "signature");
+  JsonDocument d;
+  d["ok"] = true;
+  d["set"] = rules::setClock(iso, false);
+  answer(r, 200, d);
+}
+
+void startServer() {
+  server = new AsyncWebServer(listenPort);
+  server->on("/local/v1/time", HTTP_POST, handleTime, nullptr, onBody);
+  server->on("/local/v1/info", HTTP_GET, [](AsyncWebServerRequest* r) {
+    JsonDocument d;
+    d["device_id"] = settings::cur.deviceId;
+    d["firmware"] = FW_VERSION;
+    d["local"] = keySet();
+    answer(r, 200, d);
+  });
+  server->on("/local/v1/nonce", HTTP_GET, [](AsyncWebServerRequest* r) {
+    if (!keySet()) return fail(r, 403, "local control is not set up");
+    uint32_t now = millis();
+    Nonce* slot = nullptr;
+    for (Nonce& x : nonces) {
+      if (x.v[0] && now - x.at >= LOCAL_NONCE_TTL_MS) x.v[0] = 0;
+      if (!x.v[0] && !slot) slot = &x;
+    }
+    if (!slot) return fail(r, 429, "too many open nonces");
+    uint8_t raw[16];
+    esp_fill_random(raw, sizeof raw);
+    b64urlEncode(raw, sizeof raw, slot->v, sizeof slot->v);
+    slot->at = now;
+    JsonDocument d;
+    d["device_id"] = settings::cur.deviceId;
+    d["nonce"] = slot->v;
+    d["ttl_s"] = LOCAL_NONCE_TTL_MS / 1000;
+    answer(r, 200, d);
+  });
+  server->on("/local/v1/command", HTTP_POST, handleCommand, nullptr, onBody);
+  server->on("/local/v1/state", HTTP_POST, handleState, nullptr, onBody);
+  server->onNotFound([](AsyncWebServerRequest* r) { fail(r, 404, "not found"); });
+  server->begin();
+  LOGI("local", "local control on port %u (%s)", listenPort, keySet() ? "key set" : "no key yet");
+}
+
+void startMdns() {
+  if (!MDNS.begin(settings::cur.hostname)) {
+    LOGW("local", "mDNS did not start");
+    return;
+  }
+  MDNS.addService("titiswitch", "tcp", listenPort);
+  MDNS.addServiceTxt("titiswitch", "tcp", "id", String(settings::cur.deviceId));
+  mdnsOn = true;
+}
+
+bool privateIp(const IPAddress& ip) {
+  return ip[0] == 10 || (ip[0] == 172 && (ip[1] & 0xF0) == 16) || (ip[0] == 192 && ip[1] == 168);
+}
+}  // namespace
+
+void begin() {
+  logMtx = xSemaphoreCreateMutex();
+  Preferences p;
+  if (p.begin("loc", true)) {
+    keyLen = p.getBytes("key", key, sizeof key);
+    keyVersion = p.getUInt("ver", 0);
+    listenPort = p.getUShort("port", LOCAL_DEFAULT_PORT);
+    p.end();
+  }
+}
+
+void loop() {
+  if (!settings::cur.localEnabled || !settings::cur.deviceId[0]) return;
+  if (!net::up()) return;
+  if (!server) {
+    startServer();
+    startMdns();
+  }
+  if (keyChanged) {
+    keyChanged = false;
+    for (Nonce& x : nonces) x.v[0] = 0;        // nonces of the old key end with it
+  }
+}
+
+static bool privateV4(const char* s) {
+  int a = -1, b = -1, c = -1, d = -1, n = 0;
+  if (!s || sscanf(s, "%d.%d.%d.%d%n", &a, &b, &c, &d, &n) != 4 || s[n]) return false;
+  auto ok = [](int x) { return x >= 0 && x <= 255; };
+  if (!ok(a) || !ok(b) || !ok(c) || !ok(d)) return false;
+  return a == 10 || (a == 192 && b == 168) || (a == 172 && b >= 16 && b <= 31);
+}
+
+static void pinHub(const char* host, int port) {
+  if (!privateV4(host)) return;
+  Settings next = settings::cur;
+  for (uint8_t i = 0; i < MAX_SERVERS; i++) {
+    if (!next.servers[i].enabled || strcmp(next.servers[i].host, host)) continue;
+    if (i == 0) return;
+    ServerCfg hub = next.servers[i];
+    for (uint8_t k = i; k > 0; k--) next.servers[k] = next.servers[k - 1];
+    next.servers[0] = hub;
+    settings::save(next);
+    return;
+  }
+  ServerCfg hub = {};
+  hub.enabled = true;
+  hub.proto = PROTO_PLATFORM;
+  strlcpy(hub.host, host, sizeof hub.host);
+  hub.port = (port > 0 && port < 65536) ? (uint16_t)port : 1883;
+  hub.tls = false;
+  hub.keepalive = next.servers[0].keepalive ? next.servers[0].keepalive : 30;
+  hub.qos = next.servers[0].qos;
+  strlcpy(hub.user, next.deviceId, sizeof hub.user);
+  strlcpy(hub.pass, next.servers[0].pass, sizeof hub.pass);
+  strlcpy(hub.name, "hub", sizeof hub.name);
+  for (int i = MAX_SERVERS - 1; i > 0; i--) next.servers[i] = next.servers[i - 1];
+  next.servers[0] = hub;
+  settings::save(next);
+}
+
+// پیام config از هاب (از MQTT یا HTTP): {"type":"config","local":{enabled,key,version,port}}
+// یا از هاب مرکزی ساختمان: {"type":"time","server_time":"<ISO UTC>","utc_offset_min":210}.
+// کلید تازه در NVS ذخیره می‌شود؛ nonceهای باز کلید قدیمی باطل می‌شوند. پورت جدید پس از ریست بعدی اعمال می‌شود.
+void applyConfig(const char* json, size_t len) {
+  JsonDocument doc;
+  if (deserializeJson(doc, json, len)) return;
+  if (!strcmp(doc["type"] | "", "time")) {     // هاب مرکزی: ساعت بدون اینترنت (و هر ۶ ساعت)
+    rules::setClock(doc["server_time"] | "", true);
+    if (doc["utc_offset_min"].is<int>()) rules::setOffset(doc["utc_offset_min"].as<int>());
+    return;
+  }
+  JsonVariantConst link = doc["link"];
+  if (link.is<JsonObjectConst>() && link["order"].is<JsonArrayConst>() && link["order"].size()) {
+    const char* first = link["order"][0] | "";
+    Preferences pref;
+    if (pref.begin("loc", false)) {
+      pref.putBool("hub1st", strcmp(first, "hub") == 0);
+      pref.end();
+    }
+    const char* host = link["hub_host"] | "";
+    if (host[0]) pinHub(host, link["hub_port"] | 1883);
+    else if (!strcmp(first, "hub")) {
+      int n = MDNS.queryService("titihub", "tcp");
+      if (n > 0) pinHub(MDNS.IP(0).toString().c_str(), 1883);
+    }
+  }
+  JsonVariantConst l = doc["local"];
+  if (!l.is<JsonObjectConst>()) return;
+  bool enabled = l["enabled"] | false;
+  uint8_t k[32];
+  size_t kl = enabled ? b64urlDecode(l["key"] | "", k, sizeof k) : 0;
+  uint32_t ver = l["version"] | 0;
+  uint16_t prt = l["port"] | LOCAL_DEFAULT_PORT;
+  portENTER_CRITICAL(&mux);
+  bool same = kl == keyLen && !memcmp(k, key, kl) && ver == keyVersion;
+  if (!same) {
+    memcpy(key, k, kl);
+    keyLen = kl;
+    keyVersion = ver;
+  }
+  portEXIT_CRITICAL(&mux);
+  if (same) return;
+  keyChanged = true;
+  Preferences p;
+  if (p.begin("loc", false)) {
+    if (kl) p.putBytes("key", k, kl); else p.remove("key");
+    p.putUInt("ver", ver);
+    p.putUShort("port", prt);
+    p.end();
+  }
+  if (prt != listenPort) LOGI("local", "local port %u used after the next restart", prt);
+  LOGI("local", "local key %s (version %lu)", kl ? "received" : "removed", (unsigned long)ver);
+}
+
+bool keySet() { return keyLen == 32; }
+
+bool hubFirst() {
+  Preferences pref;
+  bool on = false;
+  if (pref.begin("loc", true)) { on = pref.getBool("hub1st", false); pref.end(); }
+  return on;
+}
+
+uint32_t keyRevision() { return keyVersion; }
+uint16_t port() { return listenPort; }
+
+String addr() {
+  if (!net::up()) return String();
+  IPAddress ip;
+  ip.fromString(net::ip());                       // وای‌فای یا LAN، هر کدام فعال است
+  return privateIp(ip) ? ip.toString() : String();
+}
+
+// ثبت یک رویداد بدون سرور. اگر به سرور وصل نیستیم تا اتصال بعدی نگه داشته می‌شود؛ اگر پر شود
+// قدیمی‌ترین حذف می‌شود.
+void log(const char* tag, bool value, const char* by) {
+  if (!logMtx || xSemaphoreTake(logMtx, pdMS_TO_TICKS(50)) != pdTRUE) return;
+  if (logCount == LOCAL_LOG_ENTRIES) {                      // keep the newest
+    memmove(logRing, logRing + 1, sizeof(LogEntry) * (LOCAL_LOG_ENTRIES - 1));
+    logCount--;
+  }
+  LogEntry& e = logRing[logCount++];
+  e.atMs = net::epochMs();
+  strlcpy(e.tag, tag, sizeof e.tag);
+  e.value = value;
+  strlcpy(e.by, by, sizeof e.by);
+  xSemaphoreGive(logMtx);
+  if (cloud::connected()) flushLog();
+}
+
+void flushLog() {
+  if (!logCount || !cloud::connected() || !logMtx) return;
+  if (xSemaphoreTake(logMtx, pdMS_TO_TICKS(50)) != pdTRUE) return;
+  JsonDocument d;
+  JsonArray a = d["entries"].to<JsonArray>();
+  char at[32];
+  for (uint8_t i = 0; i < logCount; i++) {
+    JsonObject o = a.add<JsonObject>();
+    if (logRing[i].atMs) {
+      time_t t = logRing[i].atMs / 1000;
+      struct tm tm;
+      gmtime_r(&t, &tm);
+      strftime(at, sizeof at, "%Y-%m-%dT%H:%M:%SZ", &tm);
+      o["at"] = at;
+    }
+    o["tag"] = logRing[i].tag;
+    o["value"] = logRing[i].value;
+    o["by"] = logRing[i].by;
+  }
+  String body;
+  serializeJson(d, body);
+  bool sent = cloud::publishKind("local_log", body);
+  if (sent) logCount = 0;
+  xSemaphoreGive(logMtx);
+}
+}  // namespace local

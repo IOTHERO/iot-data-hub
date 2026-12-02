@@ -26,7 +26,8 @@ from backend.automations import (
     next_runs,
 )
 from backend.deps import ServicesDep, client_addr, require
-from backend.errors import Conflict, Forbidden, Invalid, NotFound
+from backend.errors import Conflict, Forbidden, Invalid, NotFound, Unavailable
+from backend.hub_relay import modules_on_one_hub
 from backend.rbac import Principal
 from hub import jalali
 from hub.storage.automations import AutomationRecord, HolidayRecord, RunRecord, SceneRecord
@@ -101,6 +102,9 @@ async def _check_refs(svc: ServicesDep, org_id: str, *, writes: list[WriteAction
                 t.min is not None and w.value < t.min or t.max is not None and w.value > t.max):
             raise Invalid(f"{w.tag}: {w.value} is outside {t.min} .. {t.max}",
                           code="invalid_value")
+    if not modules_on_one_hub(svc.ingest.relay.via, svc.ingest.relay.bus, set(ids)):
+        raise Invalid("a scene or a schedule that uses more than one module runs only on a hub, "
+                      "and those modules must be behind the same hub", code="hub_required")
     for scene_id in scenes:
         try:
             scene = await svc.store.automations.scene(None, scene_id)
@@ -361,6 +365,46 @@ async def add_holiday(org_id: str, body: HolidayIn, svc: ServicesDep, p: Manager
                                    client_addr=client_addr(request),
                                    detail={"org_id": org_id, "date": body.date})
     return record
+
+
+class HolidaySync(BaseModel):
+    org_id: str = Field(min_length=1, max_length=64)
+    year: int = Field(ge=1300, le=1500)
+
+
+@router.post("/holidays/sync")
+async def sync_holidays(body: HolidaySync, svc: ServicesDep, p: Manager,
+                        request: Request) -> dict[str, int]:
+    """Pull one Jalali year's official holidays from time.ir into this organization.
+
+    timestamp.ir (https://api.timestamp.ir/v1) is used when time.ir has no key or does not
+    answer. A day already stored, including one somebody added by hand, is left as it is.
+    """
+    import httpx
+
+    from hub.holidays_ir import CalendarError, fetch_year
+
+    added = skipped = 0
+    orgs = _orgs(p, "automation.manage", body.org_id)
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            days = await fetch_year(body.year, client)
+    except CalendarError as exc:
+        raise Unavailable(str(exc), code="calendar_unavailable") from None
+    for day, name in days:
+        try:
+            await svc.store.automations.add_holiday(orgs, body.org_id, day, name, p.user_id)
+            added += 1
+        except PlatformError as exc:
+            if exc.code == "conflict":
+                skipped += 1
+                continue
+            raise _nf(exc) from None
+    svc.automations.forget_holidays()
+    await svc.store.add_auth_audit(
+        "holidays_synced", p.username, user_id=p.user_id, client_addr=client_addr(request),
+        detail={"org_id": body.org_id, "year": body.year, "added": added, "skipped": skipped})
+    return {"added": added, "skipped": skipped}
 
 
 class CalendarDay(BaseModel):

@@ -9,16 +9,15 @@
 :root{--bg:#0a0c11;--bg2:#10131b;--card:rgba(255,255,255,.035);--card2:rgba(255,255,255,.06);--line:rgba(255,255,255,.08);
 --tx:#eef0f6;--mut:#8b93a7;--gold:#d9b46a;--gold2:#f6dfa6;--ok:#36d399;--bad:#ff5d6c;--warn:#ffb547;--info:#6aa8ff;
 --r:18px;--sh:0 10px 40px rgba(0,0,0,.45)}
-/* Persian: Vazirmatn (Google Fonts, OFL; Persian/Arabic characters only, in static/fonts). English and digits: Arial. */
-@font-face{font-family:"Vazirmatn";src:url(/static/fonts/vazirmatn-400.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
-@font-face{font-family:"Vazirmatn";src:url(/static/fonts/vazirmatn-700.woff2) format("woff2");font-weight:600 800;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+/* Persian: B Yekan on this computer, Arabic code points only. English and digits: Arial. */
+@font-face{font-family:"Persian UI";src:local("B Yekan");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{font-family:"Vazirmatn",Arial,"Helvetica Neue",Helvetica,sans-serif;color:var(--tx);background:var(--bg);
+body{font-family:"Persian UI",Arial,sans-serif;color:var(--tx);background:var(--bg);
 background-image:radial-gradient(1200px 600px at 85% -10%,rgba(217,180,106,.13),transparent 60%),
 radial-gradient(900px 500px at -10% 110%,rgba(106,168,255,.08),transparent 60%);background-attachment:fixed;
 font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
-[dir=ltr] body{font-family:Arial,"Helvetica Neue",Helvetica,"Vazirmatn",sans-serif}
+[dir=ltr] body{font-family:"Persian UI",Arial,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 .hide{display:none!important}
 .gold{background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}

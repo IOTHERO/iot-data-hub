@@ -21,6 +21,7 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_titiswitch._tcp</string>
+		<string>_titihub._tcp</string>
 	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>

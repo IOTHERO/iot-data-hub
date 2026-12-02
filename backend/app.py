@@ -47,8 +47,10 @@ from backend.services import Services
 
 log = logging.getLogger(__name__)
 
-# the UIs' own font: not in every platform's type table (Windows has none for it)
+# the UIs' own font: not in every platform's type table (Windows has none for it).
+# nosniff rejects a font the browser cannot type.
 mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("font/ttf", ".ttf")
 
 _SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",

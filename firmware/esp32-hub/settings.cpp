@@ -83,6 +83,7 @@ String settingsJson(bool withSecrets) {
   lo["port"] = S.localPort;
   JsonObject gs = d["gsm"].to<JsonObject>();
   gs["enabled"] = S.gsmEnabled;
+  gs["data"] = S.gsmData;
   gs["apn"] = S.apn;
   gs["smsEnabled"] = S.smsEnabled;
   gs["smsLang"] = S.smsLang;
@@ -229,6 +230,7 @@ String settingsApply(const String &json) {
   JsonObjectConst gs = r["gsm"];
   if (!gs.isNull()) {
     if (gs["enabled"].is<bool>()) n.gsmEnabled = gs["enabled"].as<bool>();
+    if (gs["data"].is<bool>()) n.gsmData = gs["data"].as<bool>();
     if (gs["smsEnabled"].is<bool>()) n.smsEnabled = gs["smsEnabled"].as<bool>();
     String lang;
     if (takeStr(gs, "smsLang", lang)) {

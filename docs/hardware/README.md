@@ -15,8 +15,8 @@ Modules are added **one at a time**. Each one gets a reference page here (from
 | # | Module | Role | Firmware | Product template | Reference |
 |---|---|---|---|---|---|
 | 1 | **TiTi Hub** (central hub, ESP32 + W5500 + GSM + RTC + RS-485) | the building's gateway: MQTT server for modules, scenes, offline control, one device towards the server | `firmware/esp32-hub/` (this repository) | `firmware/esp32-hub/product-template.json` | [hub.md](hub.md) |
-| 2 | DEVICE 8DO (TiTi Relay-8) | 8 relay outputs, standalone or behind the hub (LAN / Wi-Fi / RS-485) | separate repository `TiTiRelay8` | `platform/product-template.json` in that repository | not written yet |
-| 3 | DEVICE 8DI (TiTi Input-8) | 8 read-only digital inputs, standalone or behind the hub | separate repository `TiTiInput8` | `docs/platform/products/titi-input8.json` | not written yet; see `docs/fa/platform/esp32-hub-device-8di.md` |
+| 2 | **DEVICE 8DO** (TiTi Relay-8, ESP32 DevKit + ULN2803 + 8 × 24 V relays + RS-485, W5500 in the LAN revision) | 8 relay outputs, standalone, behind the hub (LAN / Wi-Fi / RS-485) or a Modbus RTU slave for a PLC | `firmware/TiTiRelay8/` (copy of the `TiTiRelay8` repository) | `docs/platform/products/titi-relay8.json` | [relay8.md](relay8.md), detailed analysis in [relay8/](relay8/README.md) |
+| 3 | **DEVICE 8DI** (TiTi Input-8, ESP32 DevKit + 8 × PC817 opto inputs (2 NPN/PNP) + isolated RS-485, W5500 in the LAN revision) | 8 read-only digital inputs with debounce and activation counters, standalone, behind the hub (LAN / Wi-Fi / RS-485) or a Modbus RTU slave | `firmware/TiTiInput8/` (this repository; imported from the uncommitted `3. TiTiInput8` working tree) | `docs/platform/products/titi-input8.json` | [input8.md](input8.md), detailed analysis in [input8/](input8/README.md) |
 
 Design files that exist but are not yet covered by a module (Proteus / Altium sources outside
 this repository): an analog I/O board, an operator panel, the main box, an STM32F407 Ethernet

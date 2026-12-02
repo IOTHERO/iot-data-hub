@@ -72,13 +72,18 @@ async def withdraw(release_id: int, svc: ServicesDep, p: Manager, request: Reque
 
 
 class RolloutIn(BaseModel):
-    device_ids: list[str] | None = Field(default=None, min_length=1, max_length=10_000)
+    device_ids: list[str] | None = Field(default=None, max_length=10_000)
+    limit: int | None = Field(
+        default=None, ge=1, le=10_000,
+        description="this wave only: the first N devices (by id). Call again for the next wave.",
+    )
 
 
 @router.post("/api/platform/firmware/{release_id}/rollout")
 async def rollout(release_id: int, body: RolloutIn, svc: ServicesDep, p: Manager,
                   request: Request) -> dict[str, Any]:
-    return await svc.versions.rollout(p, release_id, body.device_ids, client_addr(request))
+    return await svc.versions.rollout(p, release_id, body.device_ids, client_addr(request),
+                                      body.limit)
 
 
 @router.get("/api/platform/firmware/{release_id}/jobs")
@@ -92,18 +97,29 @@ async def jobs(release_id: int, svc: ServicesDep, p: Manager) -> list[JobRecord]
 
 @router.get("/ingest/v1/devices/{device_id}/firmware/{release_id}")
 async def download(device_id: str, release_id: int, svc: ServicesDep, request: Request,
-                   authorization: Annotated[str | None, Header()] = None) -> Response:
-    """The image of a release the device has an open job for."""
+                   authorization: Annotated[str | None, Header()] = None,
+                   module: Annotated[str | None, Query()] = None) -> Response:
+    """The image of a release the device has an open job for.
+
+    The home hub downloads it with its own credential and ``?module=<id>`` when that module's
+    job is open and this hub is the module's route, then serves the bytes on the LAN.
+    """
     await _device(svc, device_id, authorization, request)
+    owner = device_id
+    if module and module != device_id:
+        if svc.ingest.relay.route(module) != device_id:
+            raise NotFound("no firmware job for this release")
+        owner = module
     if not any(j.release_id == release_id for j in await svc.store.versions.jobs(
-            device_id=device_id, open_only=True)):
+            device_id=owner, open_only=True)):
         raise NotFound("no firmware job for this release")
     release = await svc.store.versions.release(release_id)
     image = await svc.store.versions.image(release_id)
     if release is None or image is None:
         raise NotFound("firmware release not found")
     return Response(image, media_type="application/octet-stream", headers={
-        "X-Firmware-Version": release.version, "X-Firmware-SHA256": release.sha256})
+        "X-Firmware-Version": release.version, "X-Firmware-SHA256": release.sha256,
+        **({"X-Firmware-Signature": release.signature} if release.signature else {})})
 
 
 @router.post("/ingest/v1/devices/{device_id}/ota")

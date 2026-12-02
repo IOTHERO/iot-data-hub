@@ -225,6 +225,8 @@ void loop();
 // پیام کامل config از هاب (JSON: {"type":"config","local":{enabled,key,version,port}}) — از هر Task
 void applyConfig(const char* json, size_t len);
 bool keySet();
+bool hubFirst();                            // سرور گفته اول هاب خانه، بعد خودش
+uint32_t keyRevision();                     // نسخهٔ کلید محلی؛ در state به سرور می‌رود
 uint16_t port();
 String addr();                              // نشانی خصوصی برد در شبکهٔ خانه؛ خالی اگر ندارد
 // تغییری که بدون سرور انجام شد (فرمان محلی یا قاعدهٔ آفلاین)؛ بعداً گزارش می‌شود

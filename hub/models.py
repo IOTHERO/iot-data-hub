@@ -639,6 +639,19 @@ class ModbusConnection(_Strict):
     byte_order: Order = "big"
     word_order: Order = "big"
     max_registers_per_read: int = Field(default=125, ge=1, le=125)
+    tls: bool = Field(
+        default=False,
+        description="Modbus/TCP Security: TLS (IEC 62351-style wrapping, usually port 802). "
+                    "The bytes of the Modbus PDU are unchanged.",
+    )
+    ca_file_env: EnvVarName | None = Field(
+        default=None, description="env var holding the CA file that signed the device certificate")
+
+    @model_validator(mode="after")
+    def _check_tls(self) -> ModbusConnection:
+        if self.ca_file_env and not self.tls:
+            raise ValueError("ca_file_env needs tls: true")
+        return self
 
 
 _SERIAL_PORT_RE = re.compile(
@@ -798,7 +811,11 @@ class OpcUaConnection(_Strict):
 
 class S7Connection(_Strict):
     """S7 over ISO-on-TCP (port 102). Rack/slot: S7-300 0/2, S7-400 see the hardware config,
-    S7-1200/1500 0/1 (or 0/0). LOGO! and S7-200 need other TSAP settings (not supported)."""
+    S7-1200/1500 0/1 (or 0/0). LOGO! and S7-200 need other TSAP settings (not supported).
+
+    python-snap7 speaks classic S7comm, which has no TLS. A PLC on this driver stays in a
+    field zone (hub.zones): the only encrypted path off that zone is the hub's own uplink.
+    """
 
     host: Host
     port: int = Field(default=102, ge=1, le=65535)
@@ -1207,9 +1224,18 @@ class Iec104Connection(_Strict):
     counter_interrogation_interval_s: int = Field(default=900, ge=0, le=86_400)
     stale_after_s: float | None = Field(default=None, ge=1, le=86_400,
                                         description="no frame for this long = offline")
+    tls: bool = Field(
+        default=False,
+        description="IEC 62351-3: TLS under the same 104 ASDUs. The port is the plant's "
+                    "(often 19998); it is not implied by tls: true.",
+    )
+    ca_file_env: EnvVarName | None = Field(
+        default=None, description="env var holding the CA file that signed the outstation")
 
     @model_validator(mode="after")
     def _check_timers(self) -> Iec104Connection:
+        if self.ca_file_env and not self.tls:
+            raise ValueError("ca_file_env needs tls: true")
         if not self.t2_s < self.t1_s:
             raise ValueError("t2 must be shorter than t1 (IEC 60870-5-104)")
         if self.w > self.k * 2 // 3 + 1:
@@ -1234,6 +1260,11 @@ class DeviceBase(_Strict):
     history_heartbeat_s: int = Field(
         default=300, ge=1, le=86_400,
         description="store a sample at least this often even if the value did not change",
+    )
+    zone: str = Field(
+        default="field", pattern=r"^[a-z][a-z0-9_]{0,31}$",
+        description="IEC 62443 zone (config/zones.yaml). Plaintext field buses stay in a "
+                    "zone that has no path to the outside.",
     )
 
     def tag_path(self, tag_name: str) -> str:

@@ -4,7 +4,9 @@ Every transport ends here: the device is authenticated with its credential (plat
 over MQTT the broker does that through the hooks in backend.api.ingest), its messages go to
 its driver, and commands go back over the transport the device is reachable on:
 
-* an open TCP session first (immediate),
+* the home hub first, when the module was last seen behind one (or it is on that hub's RS-485
+  bus); if that hop fails, the device's own link is used;
+* else an open TCP session (immediate),
 * else the platform MQTT broker (``d/<device_id>/cmd``) when the device uses MQTT,
 * else a queue the device fetches over HTTP (``GET /ingest/v1/devices/<id>/commands``).
 
@@ -38,6 +40,21 @@ FAILURES_PER_ADDR = 20          # per 10 minutes
 
 class DeviceAuthError(Exception):
     pass
+
+
+def paths_in_order(*, hub: str | None, tcp: bool, mqtt: bool, http: bool) -> list[str]:
+    """Where a command or a setting is sent. A module behind a hub is reached through the hub
+    first (the hub is its server on the LAN); the device's own link is the fallback."""
+    order: list[str] = []
+    if hub:
+        order.append("hub")
+    if tcp:
+        order.append("tcp")
+    if mqtt:
+        order.append("mqtt")
+    if http:
+        order.append("http")
+    return order
 
 
 class DeviceRateLimited(ValueError):
@@ -194,6 +211,12 @@ class Ingest:
         if isinstance(firmware, str) and firmware.strip():
             await self.svc.store.versions.report_firmware(driver.device.device_id,
                                                           firmware.strip())
+        rev = payload.get("config_rev") if isinstance(payload, dict) else None
+        if isinstance(rev, int):
+            row = (await self.svc.store.home.local_keys(
+                [driver.device.device_id])).get(driver.device.device_id)
+            if row is not None and rev < int(row["version"]):
+                await self.svc.local._push(driver.device.device_id, row)
 
     async def ota(self, driver: NativeDriver, payload: Any) -> str:
         """The device reports on a firmware job: downloading / installed / failed."""
@@ -216,22 +239,14 @@ class Ingest:
         """Offer a firmware job: TCP session, platform broker (d/<id>/ota), else HTTP queue."""
         driver = self.driver(device_id)
         transports = driver.device.connection.transports if driver else ["http"]
-        session = self.tcp.get(device_id)
-        hub_id = self.relay.route(device_id)
-        if session is not None and "tcp" in transports:
-            await session(message)
-            transport = "tcp"
-        elif hub_id is not None:
-            await self.relay.to_module(hub_id, device_id, "ota", message)
-            transport = "hub"
-        elif self._use_mqtt(device_id, transports):
-            await self.mqtt.publish(f"d/{device_id}/ota", message)
-            transport = "mqtt"
-        else:
+        sent = await self._deliver(device_id, transports, message, ota=True)
+        if sent == "http":
+            return "http"
+        if sent is None:
             self.queues.setdefault(device_id, deque(maxlen=MAX_QUEUED)).append(message)
             return "http"
         await self.svc.store.versions.advance_job(UUID(message["job_id"]), device_id, "sent")
-        return transport
+        return sent
 
     async def send_message(self, device_id: str, message: dict[str, Any]) -> str | None:
         """A non-command message for the device (``type``: ``rules`` = its local automations,
@@ -241,22 +256,14 @@ class Ingest:
         if driver is None:
             return None
         transports = driver.device.connection.transports
-        session = self.tcp.get(device_id)
-        if session is not None and "tcp" in transports:
-            await session(message)
-            return "tcp"
-        hub_id = self.relay.route(device_id)
-        if hub_id is not None:
-            await self.relay.to_module(hub_id, device_id, message["type"], message)
-            return "hub"
-        if self._use_mqtt(device_id, transports):
-            await self.mqtt.publish(f"d/{device_id}/{message['type']}", message)
-            return "mqtt"
-        queue = self.queues.setdefault(device_id, deque(maxlen=MAX_QUEUED))
-        for old in [m for m in queue if m.get("type") == message["type"]]:
-            queue.remove(old)                  # only the newest rules / config matter
-        queue.append(message)
-        return "http"
+        sent = await self._deliver(device_id, transports, message, kind=message.get("type"))
+        if sent == "http" or sent is None:
+            queue = self.queues.setdefault(device_id, deque(maxlen=MAX_QUEUED))
+            for old in [m for m in queue if m.get("type") == message["type"]]:
+                queue.remove(old)              # only the newest rules / config matter
+            queue.append(message)
+            return "http"
+        return sent
 
     async def ack(self, driver: NativeDriver, payload: Any, transport: str) -> str:
         """Advance a command from the device's ack; returns the new status (or 'ignored')."""
@@ -284,28 +291,61 @@ class Ingest:
         expires = self.clock() + timedelta(seconds=device.connection.command_timeout_s)
         message = command | {"expires_at": expires.isoformat()}
         transports = device.connection.transports
-        session = self.tcp.get(device.device_id)
-        hub_id = self.relay.route(device.device_id)
-        if session is not None and "tcp" in transports:
-            await session({"type": "command", **message})
-            transport = "tcp"
-        elif hub_id is not None:                     # behind a central hub
-            await self.relay.to_module(hub_id, device.device_id, "cmd", message)
-            transport = "hub"
-        elif self._use_mqtt(device.device_id, transports):
-            await self.mqtt.publish_command(device.device_id, message)
-            transport = "mqtt"
-        elif "http" in transports:
-            queue = self.queues.setdefault(device.device_id, deque(maxlen=MAX_QUEUED))
-            queue.append(message)
+        transport = await self._deliver(device.device_id, transports,
+                                        {"type": "command", **message}, command=message)
+        if transport == "http":
             self.counters["commands"] += 1
             return "http"                     # "sent" once the device fetches it
-        else:
+        if transport is None:
             raise DriverError("the device is not connected on any of its transports")
         self.counters["commands"] += 1
         await self.svc.store.commands.advance(UUID(command["command_id"]), "sent",
                                               self.clock(), transport=transport)
         return transport
+
+    async def _deliver(self, device_id: str, transports: list[str], message: dict[str, Any],
+                       *, command: dict[str, Any] | None = None, kind: str | None = None,
+                       ota: bool = False) -> str | None:
+        """Hub first, then the device's own link. A hub that cannot be reached is skipped,
+        so a module is never stuck behind a hub the broker cannot see. ``http`` means the
+        caller queues the message; None means nothing accepted it."""
+        session = self.tcp.get(device_id)
+        hub_id = self.relay.route(device_id)
+        # commands use HTTP only when the device lists it; firmware offers and settings
+        # (rules, config) keep the HTTP queue as a last resort, as they did before
+        http = "http" in transports if command is not None else True
+        order = paths_in_order(
+            hub=hub_id,
+            tcp=session is not None and "tcp" in transports,
+            mqtt=self._use_mqtt(device_id, transports),
+            http=http)
+        for path in order:
+            try:
+                if path == "hub":
+                    slot = "cmd" if command is not None else ("ota" if ota else kind or "config")
+                    body = command if command is not None else message
+                    await self.relay.to_module(hub_id, device_id, slot, body)
+                elif path == "tcp":
+                    await session(message)
+                elif path == "mqtt":
+                    if command is not None:
+                        await self.mqtt.publish_command(device_id, command)
+                    elif ota:
+                        await self.mqtt.publish(f"d/{device_id}/ota", message)
+                    else:
+                        await self.mqtt.publish(f"d/{device_id}/{kind}", message)
+                else:
+                    if command is not None or ota:
+                        self.queues.setdefault(device_id, deque(maxlen=MAX_QUEUED)).append(
+                            command if command is not None else message)
+                    return "http"
+                return path
+            except ConnectionError:
+                if path != "hub":
+                    raise
+                log.warning("hub %s did not take a message for %s; trying the device link",
+                            hub_id, device_id)
+        return None
 
     async def fetch(self, driver: NativeDriver, limit: int = 20) -> list[dict[str, Any]]:
         """Commands waiting for an HTTP device (they count as sent now); expired ones drop."""

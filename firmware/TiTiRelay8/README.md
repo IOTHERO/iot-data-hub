@@ -52,7 +52,7 @@ The serial log runs at 115200 baud.
 ## Web UI on LittleFS (separate from the firmware)
 
 The menu pages are **not** part of the firmware. They are the files of `data/`
-(`index.html`, `static/qr.js`, the Persian font `static/fonts/vazirmatn-*.woff2`, and `ca.pem` when a
+(`index.html`, `static/qr.js`, and `ca.pem` when a
 device CA is shipped) and live in the LittleFS
 partition (`spiffs`, 128 KB at `0x3D0000`). You can change and upload them without touching the
 firmware, settings or identity. Three ways:
@@ -61,13 +61,11 @@ firmware, settings or identity. Three ways:
    from `data/`, plus `ca.pem` if `certs\ca.crt` exists).
 2. **The portal**, System page: tick "This is the web UI image (LittleFS)" and choose `littlefs.bin`.
 
-**Fonts:** Persian text uses Vazirmatn (Google Fonts, SIL Open Font License, `docs/vazirmatn-OFL.txt`),
-only its Persian/Arabic characters, regular and bold (about 21 KB each); English text and digits use Arial
-from the phone or computer. Nothing is loaded from the internet (the board's own Wi-Fi has none).
+**Fonts:** Persian text uses B Yekan and English text and digits use Arial, both from the phone or
+computer. Nothing is loaded from the internet (the board's own Wi-Fi has none).
 
-**Size:** the partition is 128 KB. `data/` with the fonts is about 133 KB, so the release script
-gzips `index.html` and the scripts (the board sends `*.gz` with `Content-Encoding: gzip`) and the image
-holds about 70 KB. Uploading `data/` as it is (for example with the arduino-littlefs-upload plugin of
+**Size:** the partition is 128 KB. The release script
+gzips `index.html` and the scripts (the board sends `*.gz` with `Content-Encoding: gzip`). Uploading `data/` as it is (for example with the arduino-littlefs-upload plugin of
 Arduino IDE 2) therefore no longer fits: use `flash-web.bat` or the portal. `mklittlefs` ends with exit code 0 even when the partition is full (the image then silently
 lacks files); `build_release.ps1` therefore checks that every file is in the image and stops with an
 error if not. Without the web UI the board shows a small page that can install a LittleFS image.

@@ -93,6 +93,8 @@ class NativeDeviceSim:
     clock_offset_s: float = 0.0             # hub time - own time, from the rules' server_time
     local_log: list[dict[str, Any]] = field(default_factory=list)   # rules run while cut off
     local_key: str | None = None            # from {"type": "config", "local": {...}}
+    link_order: list[str] | None = None     # ["hub", "server"] when a home hub comes first
+    pending_ota: dict[str, Any] | None = None   # an image offered by the home hub on the LAN
     clock: str | None = None                # a time given over the home network (the phone's)
     local_done: list[dict[str, Any]] = field(default_factory=list)  # phone commands, to report
     # an RF module (tags rf_band, rf_learn, rf_learnt, rf_send): a key "pressed" on the remote
@@ -132,8 +134,13 @@ class NativeDeviceSim:
             local = message["local"]
             self.local_key = local.get("key") if local.get("enabled") else None
             self._nonces.clear()                 # nonces of the old key end with it
+            link = message.get("link")
+            if isinstance(link, dict) and isinstance(link.get("order"), list):
+                self.link_order = [str(x) for x in link["order"]]
             if isinstance(message.get("sms"), dict):
                 self.receive({"type": "config", "sms": message["sms"]})
+        elif message.get("type") == "ota":
+            self.pending_ota = message
         elif message.get("type") == "config" and isinstance(message.get("sms"), dict):
             sms = message["sms"]
             new = sms.get("key") if sms.get("enabled") else None
@@ -388,6 +395,10 @@ class NativeDeviceSim:
         r = await client.get(offer["url"], headers=headers)
         digest = hashlib.sha256(r.content).hexdigest()
         ok = r.status_code == 200 and not self.bad_image and digest == offer["sha256"]
+        signature = offer.get("signature")
+        if ok and signature:
+            from hub.firmware_sign import verify_image
+            ok = verify_image(r.content, signature)
         if ok:
             self.firmware = offer["version"]
         await client.post(f"{base}/ota", headers=headers, json={

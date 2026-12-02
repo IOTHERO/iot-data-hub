@@ -17,7 +17,10 @@ between them at any time:
 
 A hub may relay a module only when both have the same owner (the same home): a hub cannot speak
 for someone else's device. The module keeps its own identity, tags, history and commands; only
-the path changes. Whichever path a module used last is the one its commands take.
+the path changes. A command for a module last seen behind its hub (or registered on that
+hub's RS-485 bus) goes to the hub first, and to the module's own link only if the hub hop
+fails. Without a hub, the server only carries command and status: scenes, multi-module
+schedules and RS-485 belong to the hub.
 """
 
 from __future__ import annotations
@@ -37,6 +40,50 @@ MAX_LOG = 100
 HUB_MAX_MODULES = 32        # = MAX_MODULES in firmware/esp32-hub/config.h (checked by a test)
 
 
+def modules_on_one_hub(via: dict[str, str], bus: dict[str, str], device_ids: set[str]) -> bool:
+    """More than one module may share a scene or a schedule only when every one of them is
+    behind the same hub. One module, or none, needs no hub (command and status only)."""
+    if len(device_ids) <= 1:
+        return True
+    hubs: set[str] = set()
+    for device_id in device_ids:
+        hub = bus.get(device_id) or via.get(device_id)
+        if not hub:
+            return False
+        hubs.add(hub)
+    return len(hubs) == 1
+
+
+def firmware_via_hub(offer: dict[str, Any], hub_addr: str | None, *, hub_id: str,
+                     module_id: str, public_url: str = "", hub_port: int = 8080) -> dict[str, Any]:
+    """The down-message that asks the hub to fetch a module image and offer it on the LAN."""
+    release = offer["release_id"]
+    host = str(hub_addr).split(":", 1)[0] if hub_addr else ""
+    lan = f"http://{host}:{hub_port}/fw/{release}" if host else offer["url"]
+    path = f"/ingest/v1/devices/{hub_id}/firmware/{release}?module={module_id}"
+    base = public_url.rstrip("/")
+    return {"type": "firmware", "d": module_id, "p": {
+        "job_id": offer["job_id"], "release_id": release, "version": offer["version"],
+        "sha256": offer["sha256"], "size": offer["size"], "url": lan,
+        "fetch": f"{base}{path}" if base else path}}
+
+
+def sensor_event_allowed(seen_via: str | None, on_bus: bool) -> bool:
+    """A sensor edge is an alarm only when it came through the home hub (or its RS-485 bus)."""
+    return on_bus or seen_via == "hub"
+
+
+def hub_uplink(lan: bool, wifi: bool, gsm_data: bool, registered: bool) -> str:
+    """Which path the hub uses for the server. 4G is only the backup, and only when asked."""
+    if lan:
+        return "lan"
+    if wifi:
+        return "wifi"
+    if gsm_data and registered:
+        return "gsm"
+    return "down"
+
+
 def alias_of(identifier: str, used: set[str]) -> str:
     """A short name for SMS / the hub portal (lowercase letters and digits, at most 8): the end
     of the identifier (R8-000123 -> r8000123), made unique with a digit if needed."""
@@ -52,6 +99,8 @@ class HubRelay:
     def __init__(self, ingest: Any) -> None:
         self.ingest = ingest
         self.via: dict[str, str] = {}               # module id -> the hub it was last seen behind
+        self.bus: dict[str, str] = {}                # RS-485 module id -> its hub (no direct link)
+        self._seen_eid: set[str] = set()             # hub messages already applied (no double run)
         self.status: dict[str, dict[str, Any]] = {}      # hub id -> state, alarms, scene log
         self._allowed: dict[tuple[str, str], tuple[bool, float]] = {}
         self.counters = {"up": 0, "down": 0, "refused": 0}
@@ -77,15 +126,18 @@ class HubRelay:
         for key in [k for k in self._allowed if device_id in k]:
             del self._allowed[key]
         self.via.pop(device_id, None)
+        self.bus.pop(device_id, None)
 
     def hub_online(self, hub_id: str) -> bool:
         return self.status.get(hub_id, {}).get("state") == "online"
 
     def route(self, module_id: str) -> str | None:
         """The hub a command for this module goes through, or None (standalone)."""
-        hub_id = self.via.get(module_id)
+        hub_id = self.bus.get(module_id) or self.via.get(module_id)
         if hub_id is None or not self.hub_online(hub_id):
             return None
+        if self.bus.get(module_id) == hub_id:
+            return hub_id                                 # the bus has no direct path
         if self.ingest.seen_via.get(module_id) != "hub":
             return None                                   # it came back on its own since
         return hub_id
@@ -104,6 +156,13 @@ class HubRelay:
             return
         if not isinstance(data, dict):
             raise ValueError("hub messages are JSON objects")
+        eid = data.get("eid")
+        if isinstance(eid, str) and eid:
+            if eid in self._seen_eid:
+                return
+            self._seen_eid.add(eid)
+            if len(self._seen_eid) > 5000:
+                self._seen_eid.clear()
         status = self._hub(hub_id)
         if kind != "state" or data.get("state") == "online":
             await hub_driver.touch()                      # any message keeps the hub online
@@ -127,7 +186,9 @@ class HubRelay:
             if isinstance(entries, list):
                 for e in entries[:MAX_LOG]:
                     if isinstance(e, dict):
-                        status["scene_log"].append({k: e.get(k) for k in ("at", "scene", "by")})
+                        row = {k: e.get(k) for k in ("at", "scene", "by")}
+                        if row not in status["scene_log"]:
+                            status["scene_log"].append(row)
         elif kind == "ack":
             pass                                          # reserved for hub-level commands
         else:
@@ -161,6 +222,11 @@ class HubRelay:
             await self.down(hub_id, {"type": "registry",
                                      "modules": await self.registry(hub_id)})
             await self.push_hubconfig(hub_id)
+            options = await self.ingest.svc.store.home.options_of(hub_id)
+            scenes = options.get("hub_scenes")
+            if isinstance(scenes, list) and scenes:
+                await self.down(hub_id, {"type": "scenes", "scenes": scenes})
+                self._hub(hub_id)["scenes"] = scenes
         except Exception:                         # noqa: BLE001 - the hub keeps what it has
             log.exception("hub %s: registry / settings not sent", hub_id)
 
@@ -170,14 +236,25 @@ class HubRelay:
         if owner is None:
             return []
         rows = await self.ingest.svc.store.claims.hub_registry(owner, hub_id)
+        self.bus = {m: h for m, h in self.bus.items() if h != hub_id}
         out, used = [], set()
         for r in rows:
             if self.ingest.driver(r["device_id"]) is None:
                 continue                              # not claimed / not switched on
             alias = alias_of(r["identifier"], used)
             used.add(alias)
-            out.append({"id": r["device_id"], "secret_sha256": r["secret_hash"],
-                        "name": r["identifier"][:31], "alias": alias})
+            item: dict[str, Any] = {"id": r["device_id"], "secret_sha256": r["secret_hash"],
+                                    "name": r["identifier"][:31], "alias": alias}
+            options = r.get("options") if isinstance(r.get("options"), dict) else {}
+            bus = options.get("rs485") if isinstance(options, dict) else None
+            if isinstance(bus, dict):
+                addr = bus.get("addr")
+                if isinstance(addr, int) and 1 <= addr <= 247:
+                    item["rtu"] = addr
+                    if bus.get("kind") in ("relay", "input"):
+                        item["kind"] = bus["kind"]
+                    self.bus[r["device_id"]] = hub_id
+            out.append(item)
         if len(out) > HUB_MAX_MODULES:
             log.warning("hub %s: %d devices for its registry, it holds %d; the rest are left out",
                         hub_id, len(out), HUB_MAX_MODULES)
@@ -190,13 +267,20 @@ class HubRelay:
 
     async def send_hubconfig(self, hub_id: str, local: dict[str, Any]) -> None:
         offset = datetime.now(ZoneInfo(self.ingest.svc.settings.timezone)).utcoffset()
-        await self.down(hub_id, {"type": "hubconfig", "local": local,
-                                 "utc_offset_min": int(offset.total_seconds() // 60)
-                                 if offset is not None else 210})
+        message: dict[str, Any] = {
+            "type": "hubconfig", "local": local,
+            "utc_offset_min": int(offset.total_seconds() // 60) if offset is not None else 210}
+        options = await self.ingest.svc.store.home.options_of(hub_id)
+        gsm = options.get("gsm") if isinstance(options.get("gsm"), dict) else None
+        if gsm and gsm.get("contacts"):
+            message["sms"] = {"enabled": bool(gsm.get("enabled", True))}
+            message["contacts"] = gsm["contacts"]
+        await self.down(hub_id, message)
 
     async def scenes(self, hub_id: str, scenes: list[dict[str, Any]]) -> None:
         """The owner's scenes for the hub. The hub runs them (also with no internet); the
         server never runs the same scenes itself (no double run)."""
+        await self.ingest.svc.store.home.merge_options(hub_id, {"hub_scenes": scenes})
         self._hub(hub_id)["scenes"] = scenes
         await self.down(hub_id, {"type": "scenes", "scenes": scenes})
 
@@ -260,6 +344,14 @@ class HubRelay:
     async def to_module(self, hub_id: str, module_id: str, kind: str,
                         payload: dict[str, Any]) -> None:
         await self.down(hub_id, {"type": kind, "d": module_id, "p": payload})
+
+    async def stage_firmware(self, hub_id: str, module_id: str, offer: dict[str, Any],
+                             public_url: str = "") -> None:
+        """Hand a module firmware offer to its hub, which serves the image on the LAN."""
+        status = self.status.get(hub_id) or {}
+        await self.down(hub_id, firmware_via_hub(
+            offer, status.get("local_addr"), hub_id=hub_id, module_id=module_id,
+            public_url=public_url))
 
     def summary(self, hub_id: str) -> dict[str, Any]:
         s = self.status.get(hub_id)

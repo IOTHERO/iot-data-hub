@@ -52,6 +52,20 @@ class LocalControl:
         return {"enabled": True, "key": row["key"], "version": row["version"],
                 "port": LOCAL_PORT}
 
+    def link_for(self, device_id: str) -> dict[str, Any]:
+        """What the device should prefer. A module that belongs to a hub tries that hub
+        first and the cloud server after it. The revision is the local-key version: when it
+        grows, an online device fetches this again."""
+        relay = self.svc.ingest.relay
+        hub = relay.bus.get(device_id) or relay.via.get(device_id)
+        host = None
+        if hub:
+            raw = str((relay.status.get(hub) or {}).get("local_addr") or "")
+            host = raw.split(":")[0] or None
+        return {"order": ["hub", "server"] if hub else ["server"], "hub_id": hub,
+                "hub_host": host, "hub_port": 1883 if hub else None,
+                "timezone": self.svc.settings.timezone}
+
     async def ensure(self, device_ids: list[str]) -> dict[str, dict[str, Any]]:
         """Every device gets a key the first time a phone asks; the device is told at once."""
         rows = await self.store.home.local_keys(device_ids)
@@ -85,7 +99,8 @@ class LocalControl:
             return
         try:
             await self.svc.ingest.send_message(device_id, {"type": "config",
-                                                           "local": self.config(row)})
+                                                           "local": self.config(row),
+                                                           "link": self.link_for(device_id)})
         except Exception:  # noqa: BLE001 - the device also fetches it on its next start
             log.warning("local key of %s not pushed now (device offline?)", device_id)
 

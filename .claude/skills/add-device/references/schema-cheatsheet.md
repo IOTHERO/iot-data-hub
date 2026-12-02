@@ -16,6 +16,7 @@ Contents: Device · Tag (common) · Modbus · MQTT · OPC UA · Siemens S7 · HT
 | `description` | no | |
 | `poll_interval_ms` | no (1000; http 5000; snmp 10 000) | 100–86 400 000; **not for MQTT** |
 | `history_heartbeat_s` | no (300) | 1–86 400: store a sample at least this often even if unchanged |
+| `zone` | no (`field`) | IEC 62443 zone. Plaintext buses (Modbus without `tls`, RTU, S7, FINS, MC, EtherNet/IP, IEC 104 without `tls`, SNMPv2c, OPC UA `None`, plain HTTP) may only use a zone with no outside conduit. `edge` and `platform` are the encrypted uplink. `config/zones.yaml` can replace the three built-in zones. |
 | `connection` | yes | per protocol, below |
 | `tags` | no | list; a device with no tags only gets a warning |
 
@@ -39,7 +40,7 @@ Segment = `[a-z][a-z0-9_]{0,63}`. Tag path = `<site>.<area>.<device_id>.<tag>`.
 
 ## Modbus (`protocol: modbus_tcp`)
 
-Connection: `host` (required, no scheme/path/spaces), `port` (502), `unit_id` (required, 0–255), `framer` (`socket` = Modbus TCP; `rtu` = RTU frames over TCP for transparent serial servers), `timeout_ms` (1000, 50–60 000), `retries` (3, 0–10), `byte_order` (`big`), `word_order` (`big`), `max_registers_per_read` (125, 1–125).
+Connection: `host` (required, no scheme/path/spaces), `port` (502; 802 when `tls: true`), `unit_id` (required, 0–255), `framer` (`socket` = Modbus TCP; `rtu` = RTU frames over TCP for transparent serial servers), `timeout_ms` (1000, 50–60 000), `retries` (3, 0–10), `byte_order` (`big`), `word_order` (`big`), `max_registers_per_read` (125, 1–125), `tls` (false; Modbus/TCP Security, PDU unchanged), `ca_file_env` (only with `tls: true`).
 
 Tag extras: `register_type` (required: `coil` `discrete_input` `holding` `input`), `address` (required, 0-based, 0–65535), `count` (only for `string`, required there; otherwise omit — a mismatching value is an error).
 Optional `bit` (0–15, 0 = LSB): one bit of a `holding`/`input` register as a read-only `bool` (status words).
@@ -68,7 +69,7 @@ Username auth with policy `None` sends the password in clear → validator warni
 
 ## Siemens S7 (`protocol: s7`)
 
-Connection: `host` (required), `port` (102), `rack` (0, 0–7), `slot` (1, 0–31; S7-1200/1500 0/1, S7-300 0/2), `timeout_ms` (2000), `max_bytes_per_read` (200, 16–940), `max_gap_bytes` (16).
+Connection: `host` (required), `port` (102), `rack` (0, 0–7), `slot` (1, 0–31; S7-1200/1500 0/1, S7-300 0/2), `timeout_ms` (2000), `max_bytes_per_read` (200, 16–940), `max_gap_bytes` (16). Classic S7comm has no TLS in this driver; put the PLC in the `field` zone.
 Tag extras: `address` (required), `string_length` (1–254, only and always for `string`).
 Addresses: `DB1.DBX6.2` (bit) `DB1.DBB6` (byte) `DB1.DBW6` (word) `DB1.DBD6` (double word); `M10.0` `MB10` `MW10` `MD10`; inputs `I0.1` `IW64` (also `E`); outputs `Q0.0` `QW2` (also `A`).
 Types per size: X → `bool`; B → `uint16`/`int16` (BYTE/SINT), `int64`/`uint64`/`float64` (8 bytes: LINT/ULINT/LREAL), `string` (S7 STRING); W → `int16`/`uint16`; D → `int32`/`uint32`/`float32` (REAL). Inputs are read-only. PLC side: PUT/GET allowed, DBs **not** optimized.
@@ -100,7 +101,7 @@ Tag extras: `tag` (required, Logix name: `Speed`, `Program:Main.Level`, `Motors[
 
 ## IEC 60870-5-104 (`protocol: iec104`)
 
-The outstation pushes data: no `poll_interval_ms`. Connection: `host` (required), `port` (2404), `common_address` (required, 1–65534), `originator_address` (0), timers `t0_s` 30, `t1_s` 15, `t2_s` 10 (t2 < t1), `t3_s` 20, `k` 12, `w` 8 (w ≤ 2k/3 + 1), `interrogation_interval_s` (900; 0 = at start only), `counter_interrogation_interval_s` (900), `stale_after_s`.
+The outstation pushes data: no `poll_interval_ms`. Connection: `host` (required), `port` (2404; the plant's TLS port, often 19998, when `tls: true`), `common_address` (required, 1–65534), `originator_address` (0), timers `t0_s` 30, `t1_s` 15, `t2_s` 10 (t2 < t1), `t3_s` 20, `k` 12, `w` 8 (w ≤ 2k/3 + 1), `interrogation_interval_s` (900; 0 = at start only), `counter_interrogation_interval_s` (900), `stale_after_s`, `tls` (false; IEC 62351-3 under the same ASDUs), `ca_file_env` (only with `tls: true`).
 Tag extras: `ioa` (required), `type` (required): `single` → `bool`; `double` → `bool` or `uint16` (raw DPI 0–3); `step` → `int16`; `bitstring` → `uint32`; `normalized`/`float` → `float32`/`float64`; `scaled` → `int16`/`int32`; `integrated` (counters) → `int32`/`int64`. Writable only `single`, `double`, `normalized`, `scaled`, `float`; `command_ioa` (writable tags; default the same IOA), `select_before_operate` (false).
 
 ## Cross-file checks (`hub/config_loader.py`)

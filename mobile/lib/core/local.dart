@@ -29,10 +29,12 @@ class LocalKey {
 }
 
 class Readiness {
-  const Readiness(this.ready, this.missing);
+  const Readiness(this.ready, this.missing, {this.guest = false, this.stale = false});
 
   final List<String> ready;
   final List<String> missing;
+  final bool guest;
+  final bool stale;
 
   bool get all => missing.isEmpty && ready.isNotEmpty;
 }
@@ -69,6 +71,7 @@ class LocalControl {
   Map<String, String>? _last;                  // device_id -> host:port that answered last (kept)
   DateTime? _searchedAt;
   DateTime? _scannedAt;
+  bool guestNow = false;
   Future<void>? _searching;
 
   /// How the address of a device is found, in this order, each answer checked with
@@ -93,9 +96,26 @@ class LocalControl {
 
   Future<void> _remember(String id, String addr) async {
     final m = await _lastAddrs();
-    if (m[id] == addr) return;
-    m[id] = addr;
-    await store.set('local.addrs', json.encode(m));
+    if (m[id] != addr) {
+      m[id] = addr;
+      await store.set('local.addrs', json.encode(m));
+    }
+    final seen = _seen();
+    seen[id] = DateTime.now().toUtc().toIso8601String();
+    await store.set('local.seen', json.encode(seen));
+  }
+
+  Map<String, DateTime> _seen() {
+    final raw = store.get('local.seen');
+    final out = <String, DateTime>{};
+    if (raw == null) return out;
+    try {
+      for (final e in (json.decode(raw) as Map).entries) {
+        final at = DateTime.tryParse('${e.value}');
+        if (at != null) out['${e.key}'] = at.toUtc();
+      }
+    } catch (_) {/* start again */}
+    return out;
   }
 
   Future<void> _forget(String id) async {
@@ -232,7 +252,31 @@ class LocalControl {
           (via != null && (last.containsKey(via.deviceId) || _found.containsKey(via.deviceId))));
       (ok ? ready : missing).add(id);
     }
-    return Readiness(ready, missing);
+    final weekAgo = DateTime.now().toUtc().subtract(const Duration(days: 7));
+    final seen = _seen();
+    final stale = deviceIds.any((id) => byId[id] == null) ||
+        seen.values.any((at) => at.isBefore(weekAgo));
+    final guest = guestNow || (byId.isNotEmpty &&
+        byId.keys.every((id) => !last.containsKey(id) && !_found.containsKey(id)));
+    return Readiness(ready, missing, guest: guest, stale: stale);
+  }
+
+  /// The phone is already on the module's setup network. The setup page stays hidden.
+  Future<bool> provisionWifi(String ssid, String pass) async {
+    try {
+      final r = await http
+          .post(
+            Uri.parse('http://192.168.1.100/api/provision'),
+            headers: {'Content-Type': 'application/json'},
+            body: json.encode({'ssid': ssid, 'pass': pass}),
+          )
+          .timeout(const Duration(seconds: 4));
+      if (r.statusCode != 200) return false;
+      final j = json.decode(r.body);
+      return j is Map && j['ok'] == true;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Done whenever the server is reachable: find every keyed device now so the addresses are
@@ -240,15 +284,20 @@ class LocalControl {
   Future<void> prepare() async {
     final all = await keys();
     await _discover();
+    var reached = 0;
     for (final k in all) {
-      await _address(k, deep: false);
+      if (await _address(k, deep: false) != null) reached++;
     }
     final lost = {for (final k in all) if (!_found.containsKey(k.deviceId) && (await _lastAddrs())[k.deviceId] == null) k.deviceId};
     if (lost.isNotEmpty) await _scan(lost);
     for (final id in lost) {
       final a = _found[id];
-      if (a != null) await _remember(id, a);
+      if (a != null) {
+        await _remember(id, a);
+        reached++;
+      }
     }
+    guestNow = all.isNotEmpty && reached == 0;
     // the phone's clock for the devices that have none (at most every six hours each)
     for (final k in all) {
       final at = _timeSent[k.deviceId];

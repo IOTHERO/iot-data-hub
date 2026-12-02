@@ -292,7 +292,7 @@ static bool serveFile(String path) {
 static void fallbackPage() {            // no web UI on flash yet: a page that can install it
   srv.send(200, "text/html; charset=utf-8",
            "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
-           "<title>TiTi Hub</title><body style='font-family:Arial;background:#0a0c11;color:#eee;padding:24px'>"
+           "<title>TiTi Hub</title><style>@font-face{font-family:\"Persian UI\";src:local(\"B Yekan\");font-weight:100 900;unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC}body{font-family:\"Persian UI\",Arial,sans-serif;background:#0a0c11;color:#eee;padding:24px}</style><body>"
            "<h2>TiTi Hub</h2><p>Web UI image (LittleFS) is not installed. Upload littlefs.bin below "
            "(POST /api/ota?fs=1 with the X-Auth token), or flash it with the release scripts.</p>");
 }

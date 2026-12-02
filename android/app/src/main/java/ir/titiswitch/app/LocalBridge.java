@@ -21,9 +21,12 @@ import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -34,6 +37,7 @@ import javax.crypto.spec.SecretKeySpec;
  *  request(id, method, url, body, timeoutMs)  HTTP to a device on the home network only
  *                                              (private IPv4 / IPv6 or a .local name)
  *  discover(id, timeoutMs)                    mDNS: _titiswitch._tcp with TXT id=<device_id>
+ *  scan(id, wantedJson, timeoutMs)            /24 probe of GET /local/v1/info when multicast is blocked
  *  hmac(key, message)                         HMAC-SHA256, base64url (hub.platform.local_sign)
  *
  * Answers go back through window.__titiDone(id, status, text). Every call is refused unless the
@@ -139,6 +143,64 @@ final class LocalBridge {
         int half = Math.max(500, timeoutMs / 2);
         main.post(() -> new Discovery(id, half, SERVICE, all,
                 () -> new Discovery(id, half, HUB_SERVICE, all, null).start()).start());
+    }
+
+    /** When the router drops multicast: ask each address of this phone's /24 who it is. */
+    @JavascriptInterface
+    public void scan(String id, String wantedJson, int timeoutMs) {
+        if (!trusted()) { done(id, 0, "[]"); return; }
+        pool.execute(() -> {
+            JSONArray found = new JSONArray();
+            ExecutorService workers = Executors.newFixedThreadPool(24);
+            try {
+                JSONArray wanted = new JSONArray(wantedJson == null ? "[]" : wantedJson);
+                Set<String> ids = new HashSet<>();
+                for (int i = 0; i < wanted.length(); i++) ids.add(wanted.getString(i));
+                WifiManager wifi = (WifiManager) activity.getApplicationContext()
+                        .getSystemService(Context.WIFI_SERVICE);
+                int ip = wifi == null ? 0 : wifi.getConnectionInfo().getIpAddress();
+                if (ids.isEmpty() || ip == 0) { done(id, 200, "[]"); return; }
+                String prefix = (ip & 0xff) + "." + ((ip >> 8) & 0xff) + "." + ((ip >> 16) & 0xff);
+                for (int host = 1; host < 255; host++) {
+                    final String addr = prefix + "." + host;
+                    workers.execute(() -> probeInfo(addr, ids, found));
+                }
+                int wait = Math.min(Math.max(timeoutMs, 1000), 12000);
+                workers.shutdown();
+                workers.awaitTermination(wait, TimeUnit.MILLISECONDS);
+            } catch (Exception ignored) {
+                // an empty list: the app keeps the last address it already checked
+            } finally {
+                workers.shutdownNow();
+            }
+            done(id, 200, found.toString());
+        });
+    }
+
+    private static void probeInfo(String host, Set<String> ids, JSONArray found) {
+        if (!privateHost(host)) return;
+        HttpURLConnection c = null;
+        try {
+            synchronized (found) { if (found.length() >= ids.size()) return; }
+            c = (HttpURLConnection) new URL("http://" + host + ":8080/local/v1/info").openConnection();
+            c.setConnectTimeout(350);
+            c.setReadTimeout(500);
+            c.setInstanceFollowRedirects(false);
+            if (c.getResponseCode() != 200) return;
+            JSONObject j = new JSONObject(read(c.getInputStream()));
+            String who = j.optString("device_id", "");
+            if (who.isEmpty()) who = j.optString("hub_id", "");
+            if (!ids.contains(who)) return;
+            JSONObject o = new JSONObject();
+            o.put("device_id", who);
+            o.put("host", host);
+            o.put("port", 8080);
+            synchronized (found) { found.put(o); }
+        } catch (Exception ignored) {
+            // nobody at this address
+        } finally {
+            if (c != null) c.disconnect();
+        }
     }
 
     @JavascriptInterface

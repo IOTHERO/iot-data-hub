@@ -72,6 +72,11 @@ static constexpr uint8_t PIN_CONFIG = 26;                    // کلید کان�
 #ifndef HAS_LAN
 #define HAS_LAN 1
 #endif
+// DS3231 on this board. The pin map is not in the repository, so the driver stays off.
+// Do not invent GPIOs here and do not copy another board's clock pins.
+#ifndef HAS_RTC
+#define HAS_RTC 0
+#endif
 static constexpr int8_t PIN_ETH_SCK  = 25;
 static constexpr int8_t PIN_ETH_MOSI = 33;
 static constexpr int8_t PIN_ETH_CS   = 32;
