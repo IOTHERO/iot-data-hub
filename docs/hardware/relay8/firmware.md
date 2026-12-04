@@ -176,8 +176,13 @@ The 20 KB NVS of the Minimal SPIFFS scheme is tight for a 12 KB rules blob plus 
 
 ## 10. MQTT client (`cloud.cpp`)
 
-- Up to 4 servers tried in order. A failed attempt moves to the next server. A session that held
-  for ≥ 60 s retries the same server first.
+- Up to 4 server slots. The cloud address stays on the module. While a hub answers mDNS on this
+  LAN (`_titihub._tcp`) and the module has not been told to ignore it, that hub is the only MQTT
+  uplink: a failed attempt retries the hub, and a live cloud session is closed so the module can
+  use the hub. The cloud server is used when the hub has been unseen for 90 s, when the hub
+  refuses the module's login (the hub is tried again after 2 min), or when the portal's advanced
+  "ignore hub" preference is on. A cloud session that held for ≥ 60 s retries that same server
+  first. Internet loss alone does not move the module off a live hub.
 - Retry delays follow the hub contract (`simulators/native_device.py: reconnect_delay`): first
   0–10 s at random, then 10, 20, 40 … s up to 300 s, ±20 %.
 - Per server: platform or generic protocol, host, port, TLS, user, password, client id, topic

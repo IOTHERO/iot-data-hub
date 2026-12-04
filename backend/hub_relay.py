@@ -68,9 +68,20 @@ def firmware_via_hub(offer: dict[str, Any], hub_addr: str | None, *, hub_id: str
         "fetch": f"{base}{path}" if base else path}}
 
 
-def sensor_event_allowed(seen_via: str | None, on_bus: bool) -> bool:
-    """A sensor edge is an alarm only when it came through the home hub (or its RS-485 bus)."""
-    return on_bus or seen_via == "hub"
+def sensor_event_allowed(seen_via: str | None, on_bus: bool, *,
+                         behind_hub: bool = False) -> bool:
+    """An alarm edge counts on the module's one active path.
+
+    The RS-485 bus and a report that arrived through the home hub always count. While
+    that hub is online, a leftover direct connection must not raise a second alarm.
+    Alone (no hub, or the hub is offline and the module fell back to the cloud), the
+    module's own link does.
+    """
+    if on_bus or seen_via == "hub":
+        return True
+    if behind_hub:
+        return False
+    return seen_via in ("http", "mqtt", "tcp")
 
 
 def hub_uplink(lan: bool, wifi: bool, gsm_data: bool, registered: bool) -> str:
@@ -132,14 +143,19 @@ class HubRelay:
         return self.status.get(hub_id, {}).get("state") == "online"
 
     def route(self, module_id: str) -> str | None:
-        """The hub a command for this module goes through, or None (standalone)."""
+        """The one path for this module: its hub, or None when the module is on its own link.
+
+        A module that last reported through the hub is reached only through that hub.
+        When the hub is offline, or the module's latest report came in on its own link
+        (the hub left the LAN, or the module is set to ignore it), the command goes direct.
+        """
         hub_id = self.bus.get(module_id) or self.via.get(module_id)
         if hub_id is None or not self.hub_online(hub_id):
             return None
         if self.bus.get(module_id) == hub_id:
             return hub_id                                 # the bus has no direct path
         if self.ingest.seen_via.get(module_id) != "hub":
-            return None                                   # it came back on its own since
+            return None                                   # cloud link, or the hub was ignored
         return hub_id
 
     def _hub(self, hub_id: str) -> dict[str, Any]:

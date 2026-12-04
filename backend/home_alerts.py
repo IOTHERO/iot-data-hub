@@ -167,8 +167,11 @@ class HomeAlerts:
             was = self._last.get(s.tag, True)       # unknown: do not alarm on start-up
             self._last[s.tag] = on
             if on and not was and self.armed(found[0], found[3]):
+                relay = self.svc.ingest.relay
                 via = self.svc.ingest.seen_via.get(found[1])
-                if not sensor_event_allowed(via, found[1] in self.svc.ingest.relay.bus):
+                hub_id = relay.bus.get(found[1]) or relay.via.get(found[1])
+                behind = hub_id is not None and relay.hub_online(hub_id)
+                if not sensor_event_allowed(via, found[1] in relay.bus, behind_hub=behind):
                     continue
                 self._spawn(self._trip(found, s.timestamp))
 

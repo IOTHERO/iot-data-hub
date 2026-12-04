@@ -5,7 +5,7 @@ Hub, or works as a Modbus RTU slave for the hub or a PLC.
 
 | | |
 |---|---|
-| Firmware | `firmware/TiTiRelay8/` (Arduino; copy of `IOTHERO/TiTiRelay8` at `7cbbe2e`; version in `config.h` `FW_VERSION` = 1.0.0) |
+| Firmware | `firmware/TiTiRelay8/` (Arduino; copy of `IOTHERO/TiTiRelay8` at `7cbbe2e`; `config.h` `FW_VERSION` = 1.0.0, `FW_MODEL` = `TR8-CPU`) |
 | Server side | `hub/drivers/native.py`, `backend/mqtt_ingest.py`, `backend/hub_relay.py`, `backend/api/local.py` / `home.py` / `versions.py`; the `modbus_rtu` and `mqtt` drivers for YAML devices |
 | Contract (source of truth) | `firmware/TiTiRelay8/README.md`, `docs/platform.md` "Device connectivity", [relay8/interfaces.md](relay8/interfaces.md) |
 | Reference model | `simulators/titi_relay8.py` (8DO in the native simulator: `simulators/native_device.py`) |
@@ -54,8 +54,9 @@ repository), 152 × 87 mm, 2 layers. Full analysis: [relay8/hardware.md](relay8/
   DevKit's micro-USB. LAN revision: RJ45 on a W5500 module.
 - **Revisions:** 14021011 has an 8-way DIP switch (AD1..AD7 on GPIO 36, 39, 34, 35, 32, 33, 25;
   AD8 on 26). The LAN revision (change sheet `firmware/TiTiRelay8/docs/hardware-lan-rev-fa.md`)
-  replaces AD1..AD7 with a W5500 and keeps one config switch on GPIO26. The current firmware
-  default `HAS_LAN 1` is for the LAN revision only (issue H1).
+  replaces AD1..AD7 with a W5500. The config switch is GPIO39 and W5500 reset is GPIO26.
+  Relay 8 stays on GPIO12 until that pin is reworked. `HAS_LAN 0` skips the reset pulse;
+  the config switch is still read on GPIO39.
 
 ### Pins
 
@@ -74,15 +75,15 @@ repository), 152 × 87 mm, 2 layers. Full analysis: [relay8/hardware.md](relay8/
 | RS-485 DE + /RE | `PIN_RS485_SE` | 4 | 10 k pull-down: receive during boot |
 | RS-485 RX (from RO) | `PIN_RS485_RX` | 16 | UART2; swapped with TX by `mbSwapRxTx` |
 | RS-485 TX (to DI) | `PIN_RS485_TX` | 17 | |
-| Config switch | `PIN_CONFIG` | 26 | to +3.3 V, 4.7 k pull-down, ON = HIGH (DIP position 8 on rev 14021011) |
+| Config switch | `PIN_CONFIG` | 39 | input-only; external 4.7 k pull-down, switch to +3.3 V, ON = HIGH; firmware `INPUT` |
 | W5500 SCK | `PIN_ETH_SCK` | 25 | LAN revision only (DIP AD7 on 14021011) |
 | W5500 MOSI | `PIN_ETH_MOSI` | 33 | LAN revision only (DIP AD6) |
 | W5500 CS | `PIN_ETH_CS` | 32 | 10 k pull-up; LAN revision only (DIP AD5) |
 | W5500 MISO | `PIN_ETH_MISO` | 35 | input-only pin |
 | W5500 INT | `PIN_ETH_INT` | 34 | input-only pin, 10 k pull-up required |
-| W5500 reset | `PIN_ETH_RST` | -1 | not wired |
+| W5500 reset | `PIN_ETH_RST` | 26 | external 10 k pull-up, active LOW; firmware pulses it, then `ETH.begin` with rst = -1 |
 
-Free: GPIO36 and 39 (inputs only; a divider from +VREL there would watch the coil supply).
+Free: GPIO36 (input only). GPIO39 is the config switch.
 
 ### LEDs and config switch
 
@@ -202,7 +203,7 @@ until it may really be switched (CLAUDE.md rule 4). Example in
 | Minimum interval / stagger (defaults) | `DEFAULT_MIN_INTERVAL_MS` = 100 ms / `DEFAULT_STAGGER_MS` = 30 ms |
 | State saved after / at most every | `RELAY_STATE_STABLE_MS` = 3000 / `RELAY_STATE_MIN_GAP_MS` = 10000 ms |
 | Telemetry period (default) / minimum gap | `DEFAULT_TELEMETRY_S` = 30 s / `MQTT_TELEMETRY_MIN_GAP_MS` = 250 ms |
-| MQTT servers / remembered command ids | `MAX_SERVERS` = 4 / `MQTT_SEEN_IDS` = 24 |
+| MQTT servers / remembered command ids | `MAX_SERVERS` = 4, one live uplink / `MQTT_SEEN_IDS` = 24 |
 | MQTT receive buffer | `MQTT_RX_BUFFER` = 12288 bytes |
 | Rules: message / count / running at once | `RULES_MAX_JSON_BYTES` = 12288 / `RULES_MAX_COUNT` = 32 / `RULES_MAX_RUNS` = 8 |
 | Local API port / nonces / nonce life / log entries | `LOCAL_DEFAULT_PORT` = 8080 / `LOCAL_MAX_NONCES` = 16 / `LOCAL_NONCE_TTL_MS` = 30000 / `LOCAL_LOG_ENTRIES` = 40 |

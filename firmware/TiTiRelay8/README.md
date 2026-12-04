@@ -165,7 +165,7 @@ the production console erases the identity.
 | `settings.cpp` | Saving and loading the settings (versioned, update-safe), identity backup, label, CA |
 | `relays.cpp` | Relays: command queue, interlock, pulse, spacing, state saving |
 | `net.cpp` | LAN (W5500) and Wi-Fi, automatic choice, and the clock |
-| `cloud.cpp` | MQTT link to the servers |
+| `cloud.cpp` | MQTT: one uplink, the hub on the LAN or the cloud server |
 | `hubapi.cpp` | HTTPS to the hub: local key, rules, firmware update |
 | `local.cpp` | Local control over the home Wi-Fi |
 | `rules.cpp` | Offline rules |
@@ -220,7 +220,8 @@ internet for NTP; the command tag `identify` blinks both LEDs for 10 s.
    `admin` (change it on the System page).
 2. **Connection** page: choose **Network / MQTT** or **RS-485 / Modbus RTU**.
 3. Network: LAN, Wi-Fi or automatic; Wi-Fi: scan, pick the network, enter the password, optional backup network, DHCP or static IP,
-   NTP. Then the servers: up to 4, tried in order. Each server has protocol, host, port, TLS,
+   NTP. Then the servers: up to 4. The cloud address stays here. A hub on this LAN is the only link
+   while it is up; the cloud is used when that hub is gone. Each server has protocol, host, port, TLS,
    user/password, client id, topic prefix, keepalive and QoS. **Save**, then **Test Wi-Fi** /
    **Test** a server.
 4. RS-485: the Modbus address (1..247), baud, parity, stop bits, response delay,

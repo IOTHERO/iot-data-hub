@@ -41,6 +41,7 @@ SETTINGS = {
     "apiUrl": "https://mqtt.example.com",
     "localEnabled": True,
     "otaEnabled": True,
+    "link": {"ignoreHub": False},
     "mb": {"addr": 1, "baud": 9600, "parity": 0, "stopBits": 1, "respDelayMs": 0, "swap": False,
            "wordSwap": False, "base": [0, 0, 0, 0], "lenient": False},
     "inputs": {
@@ -109,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         p = url.path
         if p == "/api/info":
-            return self._json({"fw": "1.0.0", "model": "TI8-ESP32", "name": SETTINGS["deviceName"],
+            return self._json({"fw": "1.0.0", "model": "TI8-CPU", "name": SETTINGS["deviceName"],
                                "mac": "AA:BB:CC:DD:A1:B2"})
         if p == "/api/mock/toggle":
             flip(int(parse_qs(url.query).get("i", ["0"])[0]) % 8)

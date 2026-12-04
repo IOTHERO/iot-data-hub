@@ -17,7 +17,7 @@ tplEveningOn:"روشن شدن چراغ در ساعت مشخص",tplNightOff:"خا
 lan:"شبکهٔ LAN (W5500)",netMode:"اولویت شبکه",nm0:"اول LAN، وای‌فای پشتیبان",nm1:"اول وای‌فای",nm2:"فقط LAN",nm3:"فقط وای‌فای",dhcp:"دریافت خودکار IP (DHCP)",subnet:"Subnet",gateway:"گیت‌وی",hostname:"نام میزبان",
 wifiNet:"شبکهٔ وای‌فای",scan:"جستجو",scanning:"در حال جستجو…",noNets:"شبکه‌ای پیدا نشد",ssid:"نام شبکه (SSID)",password:"رمز",backupNet:"شبکهٔ پشتیبان (اختیاری)",savedPass:"•••••• (ذخیره شده — برای تغییر بنویسید)",
 server:"سرور (OPC / پلتفرم)",serverSub:"هاب خودش را با این شناسه به سرور معرفی می‌کند و پیام ماژول‌ها را می‌رساند. خالی یا غیرفعال: هاب تنها در شبکهٔ محلی کار می‌کند.",srvEnabled:"اتصال به سرور فعال",smsLang:"زبان پیامک هشدار",smsLangEn:"انگلیسی (۱۶۰ نویسه)",smsLangFa:"فارسی (۷۰ نویسه)",holidays:"تعطیلات اضافه (قمری و خاص؛ هر خط یک تاریخ شمسی)",holidaysHelp:"تعطیلات ثابت شمسی (نوروز، ۱۲ و ۱۳ فروردین، ۱۴ و ۱۵ خرداد، ۲۲ بهمن، ۲۹ اسفند) داخل هاب هست. تعطیلات قمری هر سال را اینجا یا از سرور وارد کنید. سناریو با «calendar.holidays» آن‌ها را رد یا فقط همان روزها را اجرا می‌کند.",tplWorkdays:"فقط روزهای کاری (بدون تعطیلات)، ماه‌های مهر تا اسفند",tls:"اتصال امن (TLS، گواهی همیشه بررسی می‌شود)",caPem:"گواهی CA اختصاصی (PEM، اختیاری؛ خالی = CAهای عمومی داخلی)",clearCa:"پاک کردن گواهی",hubId:"شناسهٔ هاب (Hub ID)",hubSecret:"رمز هاب",host:"آدرس سرور",port:"پورت",prefix:"پیشوند تاپیک",keepalive:"Keepalive (ثانیه)",lostAlarm:"هشدار قطع سرور بعد از (ثانیه، ۰ = بدون هشدار)",
-modBroker:"سرور محلی ماژول‌ها",modBrokerSub:"ماژول‌ها «سرور» خود را روی آدرس این هاب و همین پورت تنظیم می‌کنند.",offlineS:"قطع‌شدن ماژول بعد از (ثانیه)",
+modBroker:"سرور محلی ماژول‌ها",modBrokerSub:"ماژول‌های همین شبکه فقط به این هاب وصل می‌شوند و اتصال جدا به سرور ابری باز نمی‌کنند. آدرس و پورت همین‌جا است.",offlineS:"قطع‌شدن ماژول بعد از (ثانیه)",
 phoneApi:"کنترل از گوشی (شبکهٔ محلی)",phoneApiSub:"اپ فلاتر با کلید امضا مستقیم به هاب وصل می‌شود؛ بدون اینترنت هم کار می‌کند.",localEnabled:"کنترل محلی فعال",showKeys:"نمایش کلیدها",newKey:"کلید تازهٔ گوشی",keyNote:"کلید گوشی و کلید پیامک را فقط در اپ مدیر وارد کنید.",
 ntp:"سرور زمان (NTP)",utcOffset:"اختلاف از UTC (دقیقه؛ ایران ۲۱۰)",
 gsm:"مودم GSM",gsmEnabled:"مودم فعال",simPin:"PIN سیم‌کارت (اگر دارد)",smsEnabled:"فرمان و هشدار با پیامک",smsHelp:"فرمان پیامکی امضا دارد و فقط از شماره‌های مجاز پذیرفته می‌شود: HUB شمارنده نام.تگ=مقدار امضا. پیامک هشدار انگلیسی کوتاه است.",
@@ -29,9 +29,16 @@ unsaved:"تغییرات ذخیره نشده",discard:"لغو",
 rsTitle:"راه‌اندازی مجدد",rsText:"هاب دوباره راه‌اندازی می‌شود. ماژول‌ها چند ثانیه بعد دوباره وصل می‌شوند. اگر کلید کانفیگ روشن بماند، دوباره وارد حالت پیکربندی می‌شود.",rsGo:"ریست کن",cancel:"انصراف",restarting:"در حال راه‌اندازی مجدد…",
 facTitle:"بازگشت به تنظیمات کارخانه",facText:"همهٔ تنظیمات، فهرست ماژول‌ها و سناریوها پاک می‌شود. برای تأیید RESET را بنویسید.",
 adminDef:"رمز مدیر هنوز پیش‌فرض است. در صفحهٔ سیستم آن را تغییر دهید.",cfgStill:"کلید کانفیگ روشن است. پس از پایان تنظیمات آن را خاموش و هاب را ریست کنید.",rtcWarn:"ساعت RTC زمان را از دست داده است (باتری CR2032؟). تا رسیدن زمان درست، سناریوهای زمانی اجرا نمی‌شوند.",
-al_rtc_lost:"ساعت RTC زمان را از دست داده است",al_no_time:"ساعت معتبر نیست؛ سناریوهای زمانی اجرا نمی‌شوند",al_gsm_down:"مودم GSM در شبکه ثبت نیست",al_no_link:"هیچ ارتباط شبکه‌ای نیست",al_config_on:"کلید کانفیگ هنوز روشن است",al_default_pass:"رمز مدیر پیش‌فرض است",al_cloud_lost:"ارتباط با سرور قطع است (هاب محلی کار می‌کند)",
+al_rtc_lost:"ساعت RTC زمان را از دست داده است",al_no_time:"ساعت معتبر نیست؛ سناریوهای زمانی اجرا نمی‌شوند",al_gsm_down:"مودم GSM در شبکه ثبت نیست",al_gsm_power:"ولتاژ تغذیهٔ مودم کم است",al_no_link:"هیچ ارتباط شبکه‌ای نیست",al_config_on:"کلید کانفیگ هنوز روشن است",al_default_pass:"رمز مدیر پیش‌فرض است",al_cloud_lost:"ارتباط با سرور قطع است (هاب محلی کار می‌کند)",
 sent:"ارسال شد",failed:"ناموفق",ok:"موفق",uploading:"در حال ارسال…",done:"انجام شد؛ هاب ریست می‌شود",
-d:"روز",h:"ساعت",m:"دقیقه",addedRow:"ردیف اضافه شد"},
+d:"روز",h:"ساعت",m:"دقیقه",addedRow:"ردیف اضافه شد",
+findMods:"جستجوی ماژول‌های شبکه",findModsSub:"ماژول‌های ورودی و خروجی که روی همین شبکه تنظیم و وصل شده‌اند اینجا دیده می‌شوند. هر کدام را که خواستید اضافه کنید، رمزش را از برچسب ماژول بنویسید و ذخیره کنید.",
+scanManual:"جستجوی دستی",scanAutoOff:"جستجوی خودکار خاموش",scanAutoOn:"جستجوی خودکار روشن",noFound:"ماژولی روی شبکه پیدا نشد.",kindIn:"ورودی",kindOut:"خروجی",kindMod:"ماژول",already:"قبلاً اضافه شده",addThis:"افزودن به هاب",addedNeedSecret:"به فهرست اضافه شد. رمز دستگاه را بنویسید و ذخیره کنید.",
+sceneFromApp:"سناریوها از اپ مشتری می‌آیند و اینجا دیده و ویرایش می‌شوند. با قطع اینترنت هم روی همین هاب اجرا می‌مانند. اگر اپ دوباره بفرستد، فهرست با نسخهٔ اپ یکی می‌شود.",sceneName:"نام سناریو",sceneJsonTitle:"ویرایش پیشرفته (JSON)",
+serverRole:"وقتی اینترنت هست، هاب به همین یک سرور وصل می‌شود و داده را می‌رساند.",hubIsServer:"اگر اینترنت قطع شود، همین هاب جای سرور را می‌گیرد: ماژول‌ها، سناریوها و کنترل گوشی روی شبکهٔ محلی ادامه پیدا می‌کنند. قطع اینترنت ماژول را به سرور ابری برنمی‌گرداند.",
+gsmData:"اینترنت سیم‌کارت، فقط وقتی LAN و وای‌فای هر دو قطع باشند",gsmDataHelp:"فقط برای MQTT بدون TLS. پیامک مستقل از این گزینه کار می‌کند.",gsmOp:"اپراتور",gsmCsq:"قدرت سیگنال (CSQ، ۰ تا ۳۱)",gsmMv:"ولتاژ تغذیه",newSmsKey:"کلید تازهٔ پیامک",
+contactsFromApp:"این شماره‌ها از اپ مشتری می‌آیند و اینجا دیده و ویرایش می‌شوند. فقط همین شماره‌ها فرمان پیامکی می‌فرستند یا هشدار می‌گیرند.",noContacts:"هنوز شماره‌ای ثبت نشده است.",
+fromApp:"تنظیمات مشتری روی این هاب",fromAppSub:"سناریو، شمارهٔ مجاز و تعطیلات از اپ مشتری به هاب می‌رسد و همین‌جا دیده می‌شود. با قطع اینترنت همین تنظیمات روی هاب می‌ماند و هاب کار سرور را انجام می‌دهد.",holidayCount:"تعطیلات اضافه"},
 en:{
 loginSub:"Enter the admin password to configure the hub",adminPass:"Admin password",signIn:"Sign in",wrongPass:"Wrong password",locked:"Too many wrong passwords; wait a minute",
 dash:"Dashboard",mods:"Modules",scenes:"Scenes",conn:"Connection",gsmNav:"SMS & clock",sys:"System",restart:"Restart",cfgSwitch:"Config switch",on:"ON",off:"OFF",live:"Live",offline:"Offline",
@@ -49,7 +56,7 @@ tplEveningOn:"Light on at a set time",tplNightOff:"Everything off at a set time"
 lan:"LAN (W5500)",netMode:"Network priority",nm0:"LAN first, Wi-Fi backup",nm1:"Wi-Fi first",nm2:"LAN only",nm3:"Wi-Fi only",dhcp:"Automatic IP (DHCP)",subnet:"Subnet",gateway:"Gateway",hostname:"Host name",
 wifiNet:"Wi-Fi network",scan:"Scan",scanning:"Scanning…",noNets:"No networks found",ssid:"Network (SSID)",password:"Password",backupNet:"Backup network (optional)",savedPass:"•••••• (saved — type to change)",
 server:"Server (OPC / platform)",serverSub:"The hub introduces itself to the server with this id and carries the modules' messages. Off or empty: the hub works on the local network only.",srvEnabled:"Server link enabled",smsLang:"Alarm SMS language",smsLangEn:"English (160 characters)",smsLangFa:"Persian (70 characters)",holidays:"Extra holidays (lunar and special; one Jalali date per line)",holidaysHelp:"The fixed solar holidays (Nowruz, 12-13 Farvardin, 14-15 Khordad, 22 Bahman, 29 Esfand) are built in. Add each year's lunar holidays here or from the server. A scene with calendar.holidays skips them, or runs only on them.",tplWorkdays:"Working days only (no holidays), Mehr to Esfand",tls:"Secure link (TLS, the certificate is always checked)",caPem:"Private CA certificate (PEM, optional; empty = built-in public CAs)",clearCa:"Clear certificate",hubId:"Hub ID",hubSecret:"Hub secret",host:"Server address",port:"Port",prefix:"Topic prefix",keepalive:"Keepalive (s)",lostAlarm:"Alarm when the server is lost for (s, 0 = none)",
-modBroker:"Local server for modules",modBrokerSub:"Modules set their \"server\" to this hub's address and this port.",offlineS:"Module offline after (s)",
+modBroker:"Local server for modules",modBrokerSub:"Modules on this network connect only to this hub and do not also open the cloud server. The address and port are here.",offlineS:"Module offline after (s)",
 phoneApi:"Phone control (local network)",phoneApiSub:"The Flutter app reaches the hub directly with a signed key; it works with no internet.",localEnabled:"Local control enabled",showKeys:"Show keys",newKey:"New phone key",keyNote:"Enter the phone key and SMS key only in the admin app.",
 ntp:"Time server (NTP)",utcOffset:"Offset from UTC (minutes; Iran 210)",
 gsm:"GSM modem",gsmEnabled:"Modem enabled",simPin:"SIM PIN (if any)",smsEnabled:"SMS commands and alarms",smsHelp:"SMS commands are signed and accepted only from allowed numbers: HUB counter name.tag=value signature. Alarm SMS are short English texts.",
@@ -61,9 +68,16 @@ unsaved:"Unsaved changes",discard:"Discard",
 rsTitle:"Restart",rsText:"The hub restarts. Modules reconnect a few seconds later. If the config switch stays ON the hub comes back in config mode.",rsGo:"Restart",cancel:"Cancel",restarting:"Restarting…",
 facTitle:"Factory reset",facText:"All settings, the module list and scenes are erased. Type RESET to confirm.",
 adminDef:"The admin password is still the default. Change it on the System page.",cfgStill:"The config switch is ON. When done, turn it OFF and restart.",rtcWarn:"The RTC lost its time (CR2032 battery?). Time scenes do not run until a correct time arrives.",
-al_rtc_lost:"RTC lost its time",al_no_time:"No valid clock: time scenes will not run",al_gsm_down:"GSM modem not registered",al_no_link:"No network link",al_config_on:"Config switch is still ON",al_default_pass:"Admin password is the default",al_cloud_lost:"Server link lost (the hub keeps working locally)",
+al_rtc_lost:"RTC lost its time",al_no_time:"No valid clock: time scenes will not run",al_gsm_down:"GSM modem not registered",al_gsm_power:"GSM supply voltage is low",al_no_link:"No network link",al_config_on:"Config switch is still ON",al_default_pass:"Admin password is the default",al_cloud_lost:"Server link lost (the hub keeps working locally)",
 sent:"Sent",failed:"Failed",ok:"OK",uploading:"Uploading…",done:"Done; the hub restarts",
-d:"d",h:"h",m:"min",addedRow:"Row added"}};
+d:"d",h:"h",m:"min",addedRow:"Row added",
+findMods:"Modules on this network",findModsSub:"Input and output modules that are already set up and connected on this network show up here. Add the ones you want, type the secret from the module label, and save.",
+scanManual:"Search now",scanAutoOff:"Automatic search off",scanAutoOn:"Automatic search on",noFound:"No module found on the network.",kindIn:"Input",kindOut:"Output",kindMod:"Module",already:"Already added",addThis:"Add to hub",addedNeedSecret:"Added to the list. Type the device secret and save.",
+sceneFromApp:"Scenes come from the customer app. They are shown and edited here, and they keep running on this hub when the internet is down. A new push from the app replaces this list.",sceneName:"Scene name",sceneJsonTitle:"Advanced edit (JSON)",
+serverRole:"While the internet is up, the hub connects to this one server and carries the data.",hubIsServer:"When the internet is cut, this hub takes the server's place: modules, scenes and phone control keep working on the local network. Losing the internet does not send the modules to the cloud.",
+gsmData:"SIM data only when both LAN and Wi-Fi are down",gsmDataHelp:"Plain MQTT only, not TLS. SMS does not depend on this.",gsmOp:"Operator",gsmCsq:"Signal (CSQ, 0 to 31)",gsmMv:"Supply voltage",newSmsKey:"New SMS key",
+contactsFromApp:"These numbers come from the customer app. They are shown and edited here. Only these numbers may send an SMS command or receive an alarm.",noContacts:"No number yet.",
+fromApp:"Customer settings on this hub",fromAppSub:"Scenes, allowed numbers and holidays arrive from the customer app and are shown here. When the internet is down they stay on the hub, and the hub does the server's job.",holidayCount:"Extra holidays"}};
 let lang=(()=>{try{return localStorage.getItem("lang")||"fa"}catch(e){return"fa"}})();
 const t=k=>(T[lang]&&T[lang][k])||T.en[k]||k;
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -172,6 +186,12 @@ function render(){
   for(const a of ST.alarms){const key="al_"+a.code;const txt=T[lang][key]||(a.code.startsWith("module_")?(lang==="fa"?"ماژول قطع شد: ":"Module offline: ")+a.code.slice(7):a.text);
     L.appendChild(el("div","alert "+(a.acked?"info":"bad"),txt+"  ("+clockText(a.at,h.utc_offset_min)+")"))}
   $("#gsmState").textContent=h.gsm_enabled?(h.gsm_up?(h.gsm_operator||"")+" · CSQ "+h.gsm_csq:t("notConnected")):t("disabled");
+  if($("#gsmOp"))$("#gsmOp").textContent=h.gsm_operator||"—";
+  if($("#gsmCsq"))$("#gsmCsq").textContent=h.gsm_enabled?String(h.gsm_csq):"—";
+  if($("#gsmMv"))$("#gsmMv").textContent=h.gsm_mv?h.gsm_mv+" mV":"—";
+  if($("#custScenes"))$("#custScenes").textContent=String(ST.scenes.length);
+  if($("#custContacts"))$("#custContacts").textContent=String(S&&S.gsm&&S.gsm.contacts?S.gsm.contacts.length:0);
+  if($("#custHolidays"))$("#custHolidays").textContent=String(S&&S.holidays?S.holidays.length:0);
   $("#ckTime").textContent=h.clock_valid?clockText(h.time,h.utc_offset_min):"—";
   $("#ckSrc").textContent=t({none:"srcNone",rtc:"srcRtc",ntp:"srcNtp",server:"srcServer",phone:"srcPhone",portal:"srcPortal"}[h.clock_source]||"srcNone");
   $("#ckRtc").textContent=h.rtc?(h.rtc_lost?t("rtcLost"):(h.rtc_temp===h.rtc_temp?h.rtc_temp.toFixed(1)+" °C":"OK")):t("rtcNone");
@@ -183,6 +203,7 @@ function renderModules(){
   for(const m of ST.modules){
     const c=el("div","mod"+(m.online?" on":""));const hd=el("div","hd");
     hd.append(el("span","dot "+(m.online?"ok":"bad")),el("b",null,m.name||m.id),el("small",null,(m.alias?m.alias+" · ":"")+m.id));
+    if(m.kind)hd.appendChild(el("span","chip",m.kind==="input"?t("kindIn"):m.kind==="relay"?t("kindOut"):t("kindMod")));
     if(m.addr)hd.appendChild(el("span","chip",m.addr));if(m.fw)hd.appendChild(el("span","chip","FW "+m.fw));
     hd.appendChild(el("span","chip",m.age_s>=0?m.age_s+" "+t("secAgo"):"—"));c.appendChild(hd);
     const v=el("div","vals");const tags=Object.keys(m.values||{});
@@ -192,7 +213,7 @@ function renderModules(){
         b.onclick=async()=>{try{await api("/api/command",{target:m.id+":"+tag,value:!val});toast(t("sent"),"ok")}catch(e){toast(t("failed")+": "+e.message,"bad")}};v.appendChild(b)}
       else{const ch=el("span","vchip",tag);ch.appendChild(el("b",null,String(val)));v.appendChild(ch)}}
     c.appendChild(v);box.appendChild(c)}
-  if(!regDirty){REG=ST.modules.map(m=>({id:m.id,name:m.name,alias:m.alias,rtu:m.rtu||"",secret:"",secretSet:m.secretSet,isNew:false}));buildReg()}
+  if(!regDirty){REG=ST.modules.map(m=>({id:m.id,name:m.name,alias:m.alias,rtu:m.rtu||"",secret:"",secretSet:m.secretSet,isNew:false,kind:m.kind||""}));buildReg()}
 }
 /* ---------- module registry ---------- */
 function buildReg(){
@@ -204,7 +225,7 @@ function buildReg(){
     const td=el("td"),del=el("button","btn sm red",t("remove"));del.onclick=()=>{REG.splice(i,1);regDirty=true;buildReg()};td.appendChild(del);tr.appendChild(td);b.appendChild(tr)});
 }
 async function saveReg(){
-  const out=REG.map(r=>{const o={id:r.id.trim(),name:r.name||"",alias:r.alias||""};if(r.secret)o.secret=r.secret;if(+r.rtu>0)o.rtu=+r.rtu;return o});
+  const out=REG.map(r=>{const o={id:r.id.trim(),name:r.name||"",alias:r.alias||""};if(r.secret)o.secret=r.secret;if(+r.rtu>0)o.rtu=+r.rtu;if(r.kind)o.kind=r.kind;return o});
   try{await api("/api/modules",out);regDirty=false;toast(t("saved"),"ok");await poll()}catch(e){toast(t("invalid")+(e.field||e.message),"bad")}
 }
 /* ---------- scenes ---------- */
@@ -218,29 +239,84 @@ tplWorkdays:{id:"workdays",name:"Workdays 07:00",enabled:true,trigger:{type:"tim
 tplAllOff:{id:"all_off",name:"All off",enabled:true,trigger:{type:"manual"},actions:[{type:"write",device:"m1",tag:"relay_1",value:false},{type:"write",device:"m1",tag:"relay_2",value:false},{type:"write",device:"m1",tag:"relay_3",value:false},{type:"write",device:"m1",tag:"relay_4",value:false}]}};
 function buildTemplates(){const s=$("#tplSel");if(!s)return;s.innerHTML="";for(const k of Object.keys(TPL)){const o=el("option",null,t(k));o.value=k;s.appendChild(o)}}
 async function loadScenes(){try{SC=await api("/api/scenes");scenesLoaded=true;$("#sceneJson").value=JSON.stringify(SC,null,1);renderScenes()}catch(e){}}
+function syncSceneJson(){const j=$("#sceneJson");if(j)j.value=JSON.stringify(SC,null,1)}
 function renderScenes(){
-  const box=$("#sceneList");if(!box)return;box.innerHTML="";
+  const box=$("#sceneList");if(!box)return;
+  if(box.querySelector(":focus"))return;
+  box.innerHTML="";
   if(!SC.length)box.appendChild(el("p",null,t("noScenes")));
   const live=ST?ST.scenes:[];
-  SC.forEach((s,i)=>{const running=live.some(x=>x.id===s.id&&x.running);const d=el("div","sc"+(running?" run":""));
-    const nm=el("b",null,s.name||s.id);nm.appendChild(el("small",null,t({time:"tTime",interval:"tInterval",value:"tValue",event:"tEvent",manual:"tManual"}[s.trigger&&s.trigger.type]||"tManual")+(s.trigger&&s.trigger.at?" · "+s.trigger.at:"")));
-    const tg=el("label","tg"),cb=el("input");cb.type="checkbox";cb.checked=s.enabled!==false;tg.append(cb,el("i"));
-    cb.onchange=async()=>{s.enabled=cb.checked;try{await api("/api/scenes",SC);$("#sceneJson").value=JSON.stringify(SC,null,1);toast(t("saved"),"ok")}catch(e){toast(t("invalid")+e.message,"bad")}};
-    const run=el("button","btn sm",running?t("running"):t("run"));run.onclick=async()=>{try{await api("/api/scene/run",{id:s.id});toast(t("sent"),"ok")}catch(e){toast(t("failed")+": "+e.message,"bad")}};
-    d.append(nm,tg,run);box.appendChild(d)});
+  SC.forEach(s=>{const running=live.some(x=>x.id===s.id&&x.running);const d=el("div","sc"+(running?" run":""));
+    const col=el("div");col.style.flex="1";col.style.minWidth="180px";
+    const name=el("input","in");name.value=s.name||"";name.placeholder=t("sceneName");
+    name.oninput=()=>{s.name=name.value;syncSceneJson()};
+    const kind=t({time:"tTime",interval:"tInterval",value:"tValue",event:"tEvent",manual:"tManual"}[s.trigger&&s.trigger.type]||"tManual");
+    col.append(name,el("small",null,kind+" · "+(s.id||"")));
+    if(s.trigger&&s.trigger.type==="time"){const at=el("input","in ltr");at.value=s.trigger.at||"";at.placeholder="18:30";at.style.maxWidth="140px";at.style.marginTop="8px";
+      at.oninput=()=>{s.trigger.at=at.value;syncSceneJson()};col.appendChild(at)}
+    const tg=el("label","tg"),cb=el("input");cb.type="checkbox";cb.checked=s.enabled!==false;tg.append(el("span",null,t("enabled")),cb,el("i"));
+    cb.onchange=async()=>{s.enabled=cb.checked;syncSceneJson();try{await api("/api/scenes",SC);toast(t("saved"),"ok")}catch(e){toast(t("invalid")+e.message,"bad")}};
+    const run=el("button","btn sm",running?t("running"):t("run"));run.type="button";run.onclick=async()=>{try{await api("/api/scene/run",{id:s.id});toast(t("sent"),"ok")}catch(e){toast(t("failed")+": "+e.message,"bad")}};
+    d.append(col,tg,run);box.appendChild(d)});
 }
 async function saveScenes(){
   let j;try{j=JSON.parse($("#sceneJson").value||"[]")}catch(e){$("#sceneMsg").textContent="JSON: "+e.message;return}
   try{await api("/api/scenes",j);SC=j;$("#sceneMsg").textContent=t("saved");toast(t("saved"),"ok");renderScenes()}catch(e){$("#sceneMsg").textContent=t("invalid")+e.message}
 }
 /* ---------- contacts ---------- */
+function svgIcon(id){
+  const s=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  s.setAttribute("viewBox","0 0 24 24");s.setAttribute("width","26");s.setAttribute("height","26");
+  const u=document.createElementNS("http://www.w3.org/2000/svg","use");u.setAttribute("href","#"+id);s.appendChild(u);return s;
+}
 function buildContacts(){
   const b=$("#ctBody");if(!b||!S)return;b.innerHTML="";const list=S.gsm.contacts||(S.gsm.contacts=[]);
-  list.forEach((c,i)=>{const tr=el("tr");
-    const txt=(key,ltr)=>{const td=el("td"),x=el("input","in"+(ltr?" ltr":""));x.value=c[key]||"";x.oninput=()=>{c[key]=x.value;dirty()};td.appendChild(x);return td};
-    const chk=key=>{const td=el("td"),x=el("input");x.type="checkbox";x.checked=!!c[key];x.onchange=()=>{c[key]=x.checked;dirty()};td.appendChild(x);return td};
-    tr.append(txt("name"),txt("number",true),chk("commands"),chk("alarms"));
-    const td=el("td"),del=el("button","btn sm red",t("remove"));del.onclick=()=>{list.splice(i,1);buildContacts();dirty()};td.appendChild(del);tr.appendChild(td);b.appendChild(tr)});
+  if(!list.length){b.appendChild(el("p",null,t("noContacts")));return}
+  const head=el("div","cthead");
+  for(const k of ["name","phone","cmds","alarmsShort"])head.appendChild(el("span",null,t(k)));
+  head.appendChild(el("span"));b.appendChild(head);
+  list.forEach((c,i)=>{const row=el("div","ct");
+    const name=el("input","in");name.value=c.name||"";name.setAttribute("aria-label",t("name"));name.oninput=()=>{c.name=name.value;dirty()};
+    const num=el("input","in ltr");num.value=c.number||"";num.placeholder="+98912…";num.setAttribute("aria-label",t("phone"));num.oninput=()=>{c.number=num.value;dirty()};
+    const flag=(key,label)=>{const w=el("label","tg"),x=el("input");x.type="checkbox";x.checked=!!c[key];x.onchange=()=>{c[key]=x.checked;dirty()};w.append(el("span",null,label),x,el("i"));return w};
+    const del=el("button","btn red",t("remove"));del.type="button";del.onclick=()=>{list.splice(i,1);buildContacts();dirty()};
+    row.append(name,num,flag("commands",t("cmds")),flag("alarms",t("alarmsShort")),del);b.appendChild(row)});
+}
+/* ---------- modules on the LAN ---------- */
+let scanAuto=false,scanT=0,scanGen=0,scanReady=false,found=[];
+function nextAlias(){const used=new Set(REG.map(r=>r.alias));for(let i=1;i<100;i++)if(!used.has("m"+i))return"m"+i;return""}
+function stopAuto(){
+  scanAuto=false;if(scanT)clearInterval(scanT);scanT=0;
+  const b=$("#scanAuto");if(!b)return;b.classList.remove("on");b.dataset.t="scanAutoOff";b.textContent=t("scanAutoOff");
+}
+function foldSearch(open){
+  const card=$("#findCard");if(!card)return;
+  card.classList.toggle("shut",!open);
+  if(!open){scanGen++;scanReady=false;stopAuto()}
+}
+function drawFound(){
+  const box=$("#foundMods");if(!box)return;box.innerHTML="";
+  if(!found.length){box.appendChild(el("p",null,t("noFound")));return}
+  const known=new Set([].concat(ST?ST.modules.map(m=>m.id):[],REG.map(r=>r.id)).filter(Boolean));
+  for(const f of found){const knownOne=!!(f.id&&known.has(f.id));
+    const d=el("div","found"+(f.kind==="input"?" in":" out")+(knownOne?" have":""));
+    const ico=el("div","ico");ico.appendChild(svgIcon(f.kind==="input"?"i-rl":"i-rs"));
+    if(!knownOne)ico.appendChild(el("span","live"));
+    const meta=el("div","meta");const kind=f.kind==="input"?t("kindIn"):f.kind==="relay"?t("kindOut"):t("kindMod");
+    meta.append(el("b",null,f.name||f.id||f.host||"—"),el("small",null,kind+(f.addr?" · "+f.addr:"")+(knownOne?" · "+t("already"):"")));
+    d.append(ico,meta);
+    if(!knownOne){const b=el("button","btn pri",t("addThis"));b.type="button";
+      b.onclick=()=>{if(f.id&&REG.some(r=>r.id===f.id))return;REG.push({id:f.id||"",name:f.name||"",alias:nextAlias(),rtu:"",secret:"",secretSet:false,isNew:true,kind:f.kind||""});regDirty=true;buildReg();toast(t("addedNeedSecret"),"ok");drawFound()};
+      d.appendChild(b)}
+    box.appendChild(d)}
+}
+async function scanOnce(){
+  const box=$("#foundMods");if(!box)return;
+  const gen=++scanGen;
+  const card=$("#findCard");if(card)card.classList.remove("shut");
+  box.innerHTML="";box.appendChild(el("span","spin"));
+  try{const j=await api("/api/modules/scan");if(gen!==scanGen)return;found=j.found||[];scanReady=true;drawFound()}
+  catch(e){if(gen!==scanGen)return;scanReady=false;box.innerHTML="";toast(t("failed"),"bad")}
 }
 /* ---------- wifi scan ---------- */
 async function scan(){
@@ -292,12 +368,23 @@ $("#enrollBtn").onclick=async()=>{try{await api("/api/enroll",{});await poll()}c
 $("#ackBtn").onclick=async()=>{try{await api("/api/alarms/ack",{});await poll()}catch(e){}};
 $("#regAdd").onclick=()=>{REG.push({id:"",name:"",alias:"",rtu:"",secret:"",secretSet:false,isNew:true});regDirty=true;buildReg()};
 $("#regSave").onclick=saveReg;
-$("#tplAdd").onclick=()=>{let j=[];try{j=JSON.parse($("#sceneJson").value||"[]")}catch(e){}const k=$("#tplSel").value,tp=JSON.parse(JSON.stringify(TPL[k]));let n=1,id=tp.id;while(j.some(x=>x.id===id))id=tp.id+(++n);tp.id=id;j.push(tp);$("#sceneJson").value=JSON.stringify(j,null,1)};
+$("#tplAdd").onclick=()=>{let j=[];try{j=JSON.parse($("#sceneJson").value||"[]")}catch(e){return}const k=$("#tplSel").value,tp=JSON.parse(JSON.stringify(TPL[k]));let n=1,id=tp.id;while(j.some(x=>x.id===id))id=tp.id+(++n);tp.id=id;j.push(tp);SC=j;syncSceneJson();renderScenes()};
 $("#sceneSave").onclick=saveScenes;
 $("#ctAdd").onclick=()=>{if(!S.gsm.contacts)S.gsm.contacts=[];if(S.gsm.contacts.length>=10)return;S.gsm.contacts.push({name:"",number:"",commands:true,alarms:true});buildContacts();dirty()};
 $("#caClear").onclick=()=>{S.cloud.clearCa=true;S.cloud.ca="";dirty();toast(t("unsaved"))};
 $("#holidays").addEventListener("input",e=>{S.holidays=e.target.value.split("\n").map(x=>x.trim()).filter(Boolean);dirty()});
 $("#scanBtn").onclick=scan;$("#keyShow").onclick=showKeys;$("#keyNew").onclick=newKey;
+if($("#findToggle"))$("#findToggle").onclick=()=>{const card=$("#findCard");foldSearch(card.classList.contains("shut"))};
+if($("#scanMods"))$("#scanMods").onclick=()=>{
+  const open=$("#findCard")&&!$("#findCard").classList.contains("shut");
+  if(scanAuto){stopAuto();scanOnce();return}
+  if(open&&scanReady){foldSearch(false);return}
+  scanOnce()};
+if($("#scanAuto"))$("#scanAuto").onclick=()=>{
+  if(scanAuto){foldSearch(false);return}
+  scanAuto=true;const b=$("#scanAuto");b.classList.add("on");b.dataset.t="scanAutoOn";b.textContent=t("scanAutoOn");
+  scanOnce();scanT=setInterval(()=>{if(page==="mods"&&scanAuto&&$("#findCard")&&!$("#findCard").classList.contains("shut"))scanOnce()},10000)};
+if($("#smsKeyNew"))$("#smsKeyNew").onclick=async()=>{try{await api("/api/settings",{gsm:{newKey:true}});toast(t("saved"),"ok")}catch(e){toast(t("failed"),"bad")}};
 $("#setTime").onclick=async()=>{try{await api("/api/time",{utc:Math.floor(Date.now()/1000)});toast(t("saved"),"ok");await poll()}catch(e){toast(t("failed"),"bad")}};
 $("#otaBtn").onclick=uploadOta;$("#bkBtn").onclick=backup;$("#rsFile").onchange=e=>{if(e.target.files[0])restoreFile(e.target.files[0])};
 $("#facBtn").onclick=()=>modal(t("facTitle"),t("facText"),t("factory"),async v=>{try{await api("/api/factory",{confirm:v});toast(t("restarting"));setTimeout(()=>location.reload(),6000)}catch(e){toast(t("failed"),"bad")}},true);

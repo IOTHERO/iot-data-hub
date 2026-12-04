@@ -101,8 +101,11 @@ class LocalControl {
       await store.set('local.addrs', json.encode(m));
     }
     final seen = _seen();
-    seen[id] = DateTime.now().toUtc().toIso8601String();
-    await store.set('local.seen', json.encode(seen));
+    seen[id] = DateTime.now().toUtc();
+    await store.set(
+      'local.seen',
+      json.encode({for (final e in seen.entries) e.key: e.value.toIso8601String()}),
+    );
   }
 
   Map<String, DateTime> _seen() {

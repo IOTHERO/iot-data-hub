@@ -76,7 +76,7 @@ The start address of each table is set in the portal (`mb.base`), as in TiTiRela
 | `digital_inputs.cpp` | the eight inputs: sampling, debounce, activation counters |
 | `settings.cpp` | saving and loading settings (versioned), identity backup, label, CA |
 | `net.cpp` | LAN (W5500) and Wi-Fi, clock |
-| `cloud.cpp` | MQTT link to the servers |
+| `cloud.cpp` | MQTT: one uplink, the hub on the LAN or the cloud server |
 | `hubapi.cpp` | HTTPS to the hub: local key, firmware update |
 | `local.cpp` | read-only local status over the home Wi-Fi |
 | `rules.cpp` | clock from the hub; rules are ignored in this version |

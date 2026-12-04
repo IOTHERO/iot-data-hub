@@ -37,21 +37,23 @@ this revision; DIP 8 = config switch).
 | RS-485 DE+/RE | `PIN_RS485_SE` | 4 | HIGH = send; 10 k pull-down |
 | RS-485 RX | `PIN_RS485_RX` | 16 | UART2; swap with TX in the portal if needed |
 | RS-485 TX | `PIN_RS485_TX` | 17 | UART2 |
-| Config switch | `PIN_CONFIG` | 26 | DIP 8 to 3.3 V, 4.7 k pull-down, ON = HIGH |
+| Config switch | `PIN_CONFIG` | 39 | input-only; external 4.7 k pull-down, switch to +3.3 V, ON = HIGH; firmware `INPUT` |
 | W5500 SCK | `PIN_ETH_SCK` | 25 | LAN revision only (no PCB yet) |
 | W5500 MOSI | `PIN_ETH_MOSI` | 33 | LAN revision only |
 | W5500 CS | `PIN_ETH_CS` | 32 | LAN revision only |
 | W5500 MISO | `PIN_ETH_MISO` | 35 | LAN revision only |
 | W5500 INT | `PIN_ETH_INT` | 34 | LAN revision only, needs a 10 k pull-up |
-| W5500 RST | `PIN_ETH_RST` | -1 | not wired |
+| W5500 RST | `PIN_ETH_RST` | 26 | external 10 k pull-up, active LOW; firmware pulses it, then `ETH.begin` with rst = -1 |
 
 Inputs (`DI_PINS`): i1 GPIO5, i2 18, i3 19, i4 21, i5 22, i6 23, i7 13, i8 GPIO36 —
 full map in [`input8/channel-map.md`](input8/channel-map.md). Input 8 left GPIO12 (a boot strap
 that sits HIGH when the contact is open). GPIO36 is input-only, so the channel's pull-up has to
 move with the wire; the firmware does not enable an internal pull on it. PCB 14021011 still shows
 MCU_DI8 on GPIO12 and must be reworked before this firmware is flashed on it. W5500 uses the
-former address-switch pins (SCK 25, MOSI 33, CS 32, MISO 35, INT 34); config stays on 26; GPIO39
-stays free. Flash: Minimal SPIFFS (2 × 1.9 MB app, 128 KB LittleFS at 0x3D0000).
+former address-switch pins (SCK 25, MOSI 33, CS 32, MISO 35, INT 34). The config switch is
+GPIO39 and W5500 reset is GPIO26. `HAS_LAN 0` skips the reset pulse and still reads the
+switch on GPIO39. Flash: Minimal SPIFFS (2 × 1.9 MB app, 128 KB LittleFS
+at 0x3D0000).
 
 ## 3. Interfaces and ports
 
@@ -123,7 +125,7 @@ SHA-256 checked but not signed.
 | Sampling period | `DI_SAMPLE_MS` 2 ms, polled in `loop` |
 | Debounce | `DEFAULT_DI_DEBOUNCE_MS` 20 ms (1–5000) → ≈25 Hz maximum |
 | Telemetry period | `DEFAULT_TELEMETRY_S` 30 s (5–3600); minimum gap `MQTT_TELEMETRY_MIN_GAP_MS` 250 ms |
-| Servers | `MAX_SERVERS` 4, tried in order |
+| Servers | `MAX_SERVERS` 4. A hub seen on the LAN is the only uplink; the cloud address is the fallback |
 | Offline log | `LOCAL_LOG_ENTRIES` 40 |
 | Offline rules | `RULES_MAX_COUNT` 32, `RULES_MAX_JSON_BYTES` 12 KB |
 | Modbus | 1200–115200 baud, `MB_INPUT_COUNT` 26 input registers, frame 256 bytes |

@@ -117,6 +117,8 @@ void toJson(const Settings& s, JsonObject o, bool withSecrets) {
   o["apiUrl"] = s.apiUrl;
   o["localEnabled"] = s.localEnabled;
   o["otaEnabled"] = s.otaEnabled;
+  JsonObject l = o["link"].to<JsonObject>();
+  l["ignoreHub"] = local::ignoreHub();
   JsonObject m = o["mb"].to<JsonObject>();
   m["addr"] = s.mbAddr;
   m["baud"] = s.mbBaud;
@@ -149,7 +151,7 @@ void toJson(const Settings& s, JsonObject o, bool withSecrets) {
 }
 
 void fromJson(Settings& s, JsonObjectConst o) {
-  str(o, "deviceName", s.deviceName, sizeof s.deviceName);
+  // deviceName and input names come from the server (names in config), not from this menu.
   num(o, "mode", s.mode);
   JsonObjectConst w = o["wifi"];
   if (w) {
@@ -221,11 +223,6 @@ void fromJson(Settings& s, JsonObjectConst o) {
     num(in, "debounceMs", s.diDebounceMs);
     num(in, "activeHigh", s.diActiveHigh);
     num(in, "pull", s.diPull);
-    JsonArrayConst items = in["items"];
-    for (uint8_t i = 0; i < DI_COUNT && i < items.size(); i++) {
-      JsonObjectConst it = items[i];
-      str(it, "name", s.diName[i], sizeof s.diName[i]);
-    }
   }
   JsonObjectConst sy = o["system"];
   if (sy) {
@@ -233,6 +230,16 @@ void fromJson(Settings& s, JsonObjectConst o) {
     secret(sy, "apPass", s.apPass, sizeof s.apPass);
     secret(sy, "adminPass", s.adminPass, sizeof s.adminPass);
   }
+}
+
+// A backup file holds the channel names. The menu does not, so only restore calls this.
+void restoreOwned(Settings& s, JsonObjectConst o) {
+  str(o, "deviceName", s.deviceName, sizeof s.deviceName);
+  JsonObjectConst inputs = o["inputs"];
+  if (!inputs) return;
+  JsonArrayConst items = inputs["items"];
+  for (uint8_t i = 0; i < DI_COUNT && i < items.size(); i++)
+    str(items[i], "name", s.diName[i], sizeof s.diName[i]);
 }
 
 // ── وضعیت منو ────────────────────────────────────────────────────────────────────────────
@@ -397,6 +404,11 @@ void onApEvent(arduino_event_id_t ev, arduino_event_info_t info) {
   }
 }
 
+void applyLinkPref(JsonObjectConst o) {
+  JsonObjectConst l = o["link"];
+  if (l && l["ignoreHub"].is<bool>()) local::setIgnoreHub(l["ignoreHub"].as<bool>());
+}
+
 void routes() {
   // ظاهر منو در LittleFS است (data/index.html)؛ در غیر این صورت صفحهٔ ساده‌ای که امکان نصب تصویر
   // LittleFS را می‌دهد.
@@ -494,17 +506,19 @@ void routes() {
     }
     bool ok = settings::save(*s);
     delete s;
+    if (ok) applyLinkPref(in);
     logx::setLevel(settings::cur.logLevel);
     ok ? sendOk(r) : sendError(r, 500, "storage");
   }, 8192);
 
   jsonRoute("/api/restore", [](AsyncWebServerRequest* r, JsonObjectConst in) {
-    Settings* s = new Settings;
-    settings::defaults(*s);
+    Settings* s = new Settings(settings::cur);   // names stay when the file does not carry them
     fromJson(*s, in);
+    restoreOwned(*s, in);
     String err;
     bool ok = settings::validate(*s, err) && settings::save(*s);
     delete s;
+    if (ok) applyLinkPref(in);
     ok ? sendOk(r) : sendError(r, 400, "invalid", err.c_str());
   }, 8192);
 

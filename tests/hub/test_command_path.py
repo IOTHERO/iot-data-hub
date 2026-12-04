@@ -63,9 +63,13 @@ def test_hub_sim_offers_the_image_on_the_lan() -> None:
     assert mod.pending_ota["url"] == "http://192.168.1.20:8080/fw/3"
 
 
-def test_sensor_events_need_the_hub() -> None:
-    assert sensor_event_allowed("mqtt", False) is False
+def test_sensor_events_follow_the_active_path() -> None:
+    assert sensor_event_allowed("http", False) is True
+    assert sensor_event_allowed("mqtt", False) is True
+    assert sensor_event_allowed("tcp", False) is True
+    assert sensor_event_allowed("mqtt", False, behind_hub=True) is False
     assert sensor_event_allowed("hub", False) is True
+    assert sensor_event_allowed("hub", False, behind_hub=True) is True
     assert sensor_event_allowed(None, True) is True
     assert sensor_event_allowed(None, False) is False
 

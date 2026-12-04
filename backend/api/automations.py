@@ -367,6 +367,20 @@ async def add_holiday(org_id: str, body: HolidayIn, svc: ServicesDep, p: Manager
     return record
 
 
+@router.delete("/organizations/{org_id}/holidays/{holiday_id}", status_code=204)
+async def remove_holiday(org_id: str, holiday_id: int, svc: ServicesDep, p: Manager,
+                         request: Request) -> None:
+    """Remove a holiday this home added. Official and platform days stay."""
+    removed = await svc.store.automations.delete_holiday(
+        _orgs(p, "automation.manage", org_id), org_id, holiday_id)
+    if not removed:
+        raise NotFound("holiday not found")
+    svc.automations.forget_holidays()
+    await svc.store.add_auth_audit(
+        "holiday_deleted", p.username, user_id=p.user_id, client_addr=client_addr(request),
+        detail={"org_id": org_id, "holiday_id": holiday_id})
+
+
 class HolidaySync(BaseModel):
     org_id: str = Field(min_length=1, max_length=64)
     year: int = Field(ge=1300, le=1500)

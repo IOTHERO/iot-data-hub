@@ -285,6 +285,7 @@ async def save_label(device_id: str, key: str, body: LabelIn, svc: ServicesDep,
     pulse = (body.pulse_s or 1.0) if body.mode == "momentary" else None
     await svc.store.home.save_label(owner, device_id, key, name=name, icon=body.icon,
                                     favorite=body.favorite, mode=body.mode, pulse_s=pulse)
+    await svc.local.push_config(device_id)   # the module shows this name, and no longer edits it
     if svc.home_alerts is not None:
         svc.home_alerts.changed()           # a sensor may have become (or stopped being) an alarm
     return {"device_id": device_id, "key": key, "name": name, "icon": body.icon,

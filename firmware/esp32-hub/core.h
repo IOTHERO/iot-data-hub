@@ -141,6 +141,7 @@ String netAddr();                            // main IP address, "" when none
 String netJson();
 void netScanStart();                         // Wi-Fi scan in the background
 String netScanJson();                        // {"busy":bool,"nets":[{ssid,rssi,open}]}
+String moduleScanJson();                     // mDNS _titiswitch._tcp: {found:[{id,kind,name,addr,port}]}
 
 // ------------------------------------------------------------------ broker, server link ---------
 void brokerBegin();

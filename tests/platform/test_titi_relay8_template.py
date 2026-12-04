@@ -25,6 +25,15 @@ def test_same_template_as_the_firmware() -> None:
         FIRMWARE_COPY.read_text(encoding="utf-8"))
 
 
+def test_channels_are_named_outputs_and_the_maker_owns_the_coils(template: ProductTemplate) -> None:
+    assert [t.display_name["fa"] for t in template.tags if t.key in RELAYS] == [
+        "خروجی ۱", "خروجی ۲", "خروجی ۳", "خروجی ۴",
+        "خروجی ۵", "خروجی ۶", "خروجی ۷", "خروجی ۸"]
+    assert template.relays is not None
+    assert template.relays.min_interval_ms == 100 and template.relays.stagger_ms == 30
+    assert template.relays.power_on == [0] * 8 and template.relays.interlock == [0] * 8
+
+
 def test_eight_writable_relays_and_a_hidden_uptime(template: ProductTemplate) -> None:
     outputs = [t for t in template.tags if t.kind is TagKind.DIGITAL_OUTPUT]
     assert [t.key for t in outputs] == RELAYS

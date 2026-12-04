@@ -262,7 +262,7 @@ export function energyPage() {
   return page;
 }
 
-// --- a home's settings: name, place, tariff ---------------------------------------------------
+// --- a home's settings: name, place, tariff, this year's holidays ---------------------------
 
 export function homeSettings(state, orgId) {
   const page = h("div", { class: "page" }, header(t("homeset.title"), "#/me"), loading());
@@ -338,9 +338,72 @@ export function homeSettings(state, orgId) {
         h("div", { class: "two" }, labelled(t("homeset.peak_from"), peakFrom), labelled(t("homeset.peak_to"), peakTo)),
         h("div", { class: "two" }, labelled(t("homeset.factor"), factor), labelled(t("homeset.tax"), tax)),
         labelled(t("homeset.fixed"), fixed)),
-      save, owner && !me?.personal ? del : null, connectionSection(orgId));
+      save, owner && !me?.personal ? del : null, holidaySection(orgId, owner), connectionSection(orgId));
   })();
   return page;
+}
+
+function jalaliYear() {
+  const raw = new Intl.DateTimeFormat("en-u-ca-persian",
+    { timeZone: "Asia/Tehran", year: "numeric" }).format(new Date());
+  const year = Number(raw.replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/\D/g, ""));
+  return year >= 1300 && year <= 1500 ? year : 1405;
+}
+
+function holidaySection(orgId, owner) {
+  const box = h("section", { class: "card stack" }, h("h2", { class: "h2" }, t("auto.holidays")));
+  const body = h("div", { class: "stack" });
+  const draw = async () => {
+    const year = jalaliYear();
+    let rows = [];
+    try {
+      rows = await api("GET", `/api/platform/organizations/${orgId}/holidays?year=${year}`);
+    } catch { rows = []; }
+    const add = h("button", { class: "btn block", disabled: !owner }, icon("plus"), t("mobile.holiday_add"));
+    add.addEventListener("click", async () => { if (await addHoliday(orgId, year)) draw(); });
+    const lines = rows.map((day) => {
+      const remove = owner && day.source === "organization" && day.holiday_id != null
+        ? h("button", { type: "button", class: "icon-btn", "aria-label": t("auto.delete") }, icon("trash"))
+        : null;
+      if (remove) remove.addEventListener("click", async () => {
+        const answer = await dialog(t("auto.delete"), h("p", {}, day.name),
+          [["cancel", t("common.cancel")], ["delete", t("auto.delete"), "danger"]]);
+        if (answer !== "delete") return;
+        try {
+          await api("DELETE", `/api/platform/organizations/${orgId}/holidays/${day.holiday_id}`);
+          toast(t("common.saved"), "ok");
+          draw();
+        } catch (err) { toast(errorText(err), "err"); }
+      });
+      return h("div", { class: "reading" },
+        h("span", { class: "row" }, icon(day.source === "organization" ? "home" : "star"),
+          h("span", {}, day.name)),
+        h("span", { class: "row" }, h("span", { class: "tiny muted ltr" }, num(day.date)), remove));
+    });
+    fill(body, ...lines, add);
+  };
+  draw();
+  put(box, body);
+  return box;
+}
+
+async function addHoliday(orgId, year) {
+  const date = input({ dir: "ltr", value: `${year}/`, maxlength: 10, placeholder: "1405/07/13",
+    "aria-label": t("mobile.holiday_date") });
+  const nameIn = input({ maxlength: 80, "aria-label": t("contacts.name") });
+  for (;;) {
+    const answer = await dialog(t("mobile.holiday_add"), h("div", { class: "stack" },
+      labelled(t("mobile.holiday_date"), date), labelled(t("contacts.name"), nameIn)),
+      [["cancel", t("common.cancel")], ["save", t("common.save"), "primary"]]);
+    if (answer !== "save") return false;
+    const raw = date.value.trim().replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+    try {
+      await api("POST", `/api/platform/organizations/${orgId}/holidays`,
+        { date: raw, name: nameIn.value.trim() || t("auto.holidays") });
+      toast(t("common.saved"), "ok");
+      return true;
+    } catch (err) { toast(errorText(err), "err"); }
+  }
 }
 
 /** People without an account whom the home alerts by SMS or a call (a neighbour), who may run

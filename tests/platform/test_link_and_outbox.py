@@ -47,6 +47,39 @@ def test_module_keeps_hub_then_server() -> None:
     assert device.link_order == ["hub", "server"]
 
 
+def test_one_uplink_follows_the_hub() -> None:
+    device = NativeDeviceSim("d1", "secret", {"relay_1": False})
+    device.receive({"type": "config", "local": {"enabled": False},
+                    "link": {"order": ["hub", "server"], "exclusive": True,
+                             "hub_host": "192.168.1.20"}})
+    assert device.link_order == ["hub", "server"]
+    assert device.link_exclusive is True
+    assert device.uplink() == "hub"
+    device.hub_gone()
+    assert device.uplink() == "server"
+    device.hub_back()
+    assert device.uplink() == "hub"
+    device.ignore_hub = True
+    assert device.uplink() == "server"
+    device.ignore_hub = False
+    device.note_hub_refused()
+    assert device.uplink() == "server"
+    device.hub_back()
+    assert device.uplink() == "hub"
+
+
+def test_firmware_keeps_one_uplink() -> None:
+    for name in ("TiTiRelay8", "TiTiInput8"):
+        local = (ROOT / "firmware" / name / "local.cpp").read_text(encoding="utf-8")
+        cloud = (ROOT / "firmware" / name / "cloud.cpp").read_text(encoding="utf-8")
+        page = (ROOT / "firmware" / name / "data" / "index.html").read_text(encoding="utf-8")
+        assert "hub1st" in local and "nohub" in local
+        assert "hubAlive" in local and "noteHubRefused" in local and "leaveHub" in local
+        assert "hubAlive" in cloud and "leaveHub" in cloud
+        assert 'data-k="link.ignoreHub"' in page
+    assert '"exclusive": owned' in (ROOT / "backend" / "local.py").read_text(encoding="utf-8")
+
+
 def test_firmware_asks_the_hub_first_and_hides_the_setup_page() -> None:
     relay_local = (ROOT / "firmware" / "TiTiRelay8" / "local.cpp").read_text(encoding="utf-8")
     relay_cloud = (ROOT / "firmware" / "TiTiRelay8" / "cloud.cpp").read_text(encoding="utf-8")

@@ -93,7 +93,10 @@ class NativeDeviceSim:
     clock_offset_s: float = 0.0             # hub time - own time, from the rules' server_time
     local_log: list[dict[str, Any]] = field(default_factory=list)   # rules run while cut off
     local_key: str | None = None            # from {"type": "config", "local": {...}}
-    link_order: list[str] | None = None     # ["hub", "server"] when a home hub comes first
+    link_order: list[str] | None = None     # ["hub", "server"] when a home hub owns the module
+    link_exclusive: bool = False            # hub on the LAN is the only uplink
+    hub_present: bool = False               # mDNS still sees that hub (cleared by hub_gone)
+    ignore_hub: bool = False                # advanced: stay on the cloud even if a hub is here
     pending_ota: dict[str, Any] | None = None   # an image offered by the home hub on the LAN
     clock: str | None = None                # a time given over the home network (the phone's)
     local_done: list[dict[str, Any]] = field(default_factory=list)  # phone commands, to report
@@ -111,6 +114,27 @@ class NativeDeviceSim:
         if self._outbox is None:
             self._outbox = asyncio.Queue()
         return self._outbox
+
+    def uplink(self) -> str:
+        """The single live path. A hub on the LAN is the only uplink; the cloud is used when
+        the hub is gone, refused the module, or the advanced ignore is on."""
+        order = list(self.link_order or ["server"])
+        if not self.ignore_hub and self.hub_present and order[:1] == ["hub"]:
+            return "hub"
+        rest = [item for item in order if item != "hub"]
+        return rest[0] if rest else "server"
+
+    def hub_gone(self) -> None:
+        """The hub has been missing longer than the hold. The module uses the cloud."""
+        self.hub_present = False
+
+    def hub_back(self) -> None:
+        """The hub is on the LAN again. The module drops the cloud and uses only the hub."""
+        self.hub_present = True
+
+    def note_hub_refused(self) -> None:
+        """The hub rejected the login. Use the cloud, then try the hub again later."""
+        self.hub_present = False
 
     def report(self, **changes: Any) -> None:
         """A value changed on the device (an input, a local rule): telemetry goes out now."""
@@ -137,6 +161,8 @@ class NativeDeviceSim:
             link = message.get("link")
             if isinstance(link, dict) and isinstance(link.get("order"), list):
                 self.link_order = [str(x) for x in link["order"]]
+                self.link_exclusive = bool(link.get("exclusive", False))
+                self.hub_present = bool(self.link_order and self.link_order[0] == "hub")
             if isinstance(message.get("sms"), dict):
                 self.receive({"type": "config", "sms": message["sms"]})
         elif message.get("type") == "ota":

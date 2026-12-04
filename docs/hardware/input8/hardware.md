@@ -166,27 +166,25 @@ From the schematic symbol's pin table, checked against the IPC-356 netlist.
 | 14 | 22 | MCU_DI5 | input 5 | i5 = 22 ✓ |
 | 15 | 23 | MCU_DI6 | input 6 | i6 = 23 ✓ |
 | 16 | EN | — | | |
-| 17 | 36 | MCU_AD1 | DIP AD1 | LAN rev: free |
-| 18 | 39 | MCU_AD2 | DIP AD2 | LAN rev: free |
+| 17 | 36 | MCU_AD1 | DIP AD1 | LAN rev: input 8 (`DI_PINS[7]`) |
+| 18 | 39 | MCU_AD2 | DIP AD2 | LAN rev: config switch (`PIN_CONFIG 39`) |
 | 19 | 34 | MCU_AD3 | DIP AD3 | LAN rev: W5500 INT |
 | 20 | 35 | MCU_AD4 | DIP AD4 | LAN rev: W5500 MISO |
 | 21 | 32 | MCU_AD5 | DIP AD5 | LAN rev: W5500 CS |
 | 22 | 33 | MCU_AD6 | DIP AD6 | LAN rev: W5500 MOSI |
 | 23 | 25 | MCU_AD7 | DIP AD7 | LAN rev: W5500 SCK |
-| 24 | 26 | MCU_AD8 | DIP AD8 = config switch | `PIN_CONFIG 26` ✓ |
+| 24 | 26 | MCU_AD8 | DIP AD8 = config switch on 14021011 | LAN rev: W5500 RST (`PIN_ETH_RST 26`) |
 | 25 | 27 | via R55 | RUN LED | `PIN_LED_RUN 27` ✓ |
 | 26 | 14 | via R54 | DATA LED | `PIN_LED_DATA 14` ✓ |
-| 27 | **12** | MCU_DI8 | input 8 (**MTDI strapping pin**) | i8 = 12 ✓ |
+| 27 | **12** | MCU_DI8 | input 8 on 14021011 (**MTDI strapping pin**) | firmware i8 is GPIO36; GPIO12 must stay LOW at boot |
 | 28 | 13 | MCU_DI7 | input 7 | i7 = 13 ✓ |
 | 30 | VIN | VCC/VDD | DevKit supply input | |
 
-The firmware pin map matches this PCB. The firmware, however, is already written for the **LAN
-revision** (W5500 on the former DIP pins, `HAS_LAN 1`); that revision exists only as a change sheet
-(`firmware/TiTiInput8/docs/hardware-lan-rev-fa.md`) and has **no layout yet**. On the 14021011 board, GPIO 34 and 35 have the DIP
-pull-downs, so the W5500 needs the PCB change before `HAS_LAN 1` can work. With `HAS_LAN 1` on this
-board, `ETH.begin` fails and the firmware falls back to Wi-Fi only. That is harmless, but build with
-`HAS_LAN 0` for the DIP revision. The DIP switch itself is ignored by the firmware (address from the
-portal).
+This table is the 14021011 netlist. The firmware is written for the LAN revision: W5500 on the
+former address pins, config switch on GPIO39, W5500 reset on GPIO26, input 8 on GPIO36. That
+revision is the change sheet `firmware/TiTiInput8/docs/hardware-lan-rev-fa.md` and has no layout
+yet. The confirmed wiring is the config switch on GPIO39 and W5500 reset on GPIO26.
+`HAS_LAN 0` skips the reset pulse and still reads the switch on GPIO39.
 
 ## 5. RS-485
 

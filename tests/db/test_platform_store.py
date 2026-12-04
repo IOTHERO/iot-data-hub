@@ -272,6 +272,7 @@ async def test_yaml_sync_leaves_platform_alone(store: Any) -> None:
 
 async def test_rollback_refused_with_platform_data(store: Any, database_url: str) -> None:
     await _orgs(store)
+    rollback(database_url, "0024_holiday_delete")
     rollback(database_url, "0023_firmware_signature")
     rollback(database_url, "0022_security_modes")
     rollback(database_url, "0021_alerts_remotes")

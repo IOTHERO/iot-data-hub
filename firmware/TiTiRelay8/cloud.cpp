@@ -4,8 +4,9 @@
 //
 //  فهرست تاپیک‌ها و قالب پیام‌ها در core.h (بخش cloud) آمده است. نکته‌های مهم این فایل:
 //
-//  ● چند سرور: سرورها به ترتیب امتحان می‌شوند؛ پس از شکست، سرور بعدی. اگر اتصالی که مدتی
-//    پایدار بود قطع شود، اول دوباره همان سرور امتحان می‌شود.
+//  ● یک مسیر: اگر هاب همین شبکه روشن باشد فقط همان وصل است. سرور ابری وقتی استفاده می‌شود که
+//    هاب مدتی دیده نشود، ماژول را نپذیرد، یا نادیده‌گرفتن هاب روشن باشد. نشست پایدارِ همان
+//    سرور ابری، بعد از قطع، اول دوباره همان را امتحان می‌کند.
 //  ● تلاش مجدد طبق قرارداد سرور: اولین تلاش بعد از ۰ تا ۱۰ ثانیه تصادفی، بعد دو برابر تا ۵ دقیقه
 //    (±۲۰٪)، تا با برگشت برق هزاران دستگاه هم‌زمان به سرور نچسبند.
 //  ● فرمان تکراری: MQTT با QoS 1 ممکن است یک پیام را دو بار برساند؛ شناسهٔ فرمان‌های اخیر
@@ -369,7 +370,60 @@ uint32_t retryDelay() {
   return ms;
 }
 
+bool namedHub(int8_t i) {
+  return i >= 0 && i < MAX_SERVERS && !strcmp(settings::cur.servers[i].name, "hub");
+}
+
+// A live hub is the only server. After the hold, an auth refusal, or ignore, only the cloud
+// is used. Before the first sighting the saved hub address is still tried, then the cloud.
+int8_t pickServer(int8_t failed, bool wasStable) {
+  if (namedHub(failed) && err[0] && strstr(err, "username/password")) local::noteHubRefused();
+  int8_t hub = local::hubServerIndex();
+  if (local::hubAlive() && hub >= 0) return hub;
+  if (local::leaveHub()) {
+    if (wasStable && failed >= 0 && !namedHub(failed)) return failed;
+    int8_t cloud = local::cloudServerIndex(failed);
+    if (cloud >= 0) return cloud;
+    return nextServer(failed);
+  }
+  if (!wasStable && namedHub(failed)) {
+    int8_t cloud = local::cloudServerIndex(failed);
+    if (cloud >= 0) return cloud;
+  }
+  if (wasStable && failed >= 0 && !namedHub(failed)) return failed;
+  return nextServer(failed);
+}
+
+// While up: move cloud -> hub once the hub is back, and hub -> cloud once the hold expires.
+bool followHub(uint32_t now) {
+  if (srv < 0 || testIdx >= 0) return false;
+  int8_t hub = local::hubServerIndex();
+  if (!namedHub(srv) && local::hubAlive() && hub >= 0 && (uint32_t)(now - upAt) >= 5000) {
+    LOGI("mqtt", "hub is on this network; closing the direct server link");
+    teardown();
+    srv = hub;
+    attempt = 0;
+    state = WAIT;
+    nextAt = now + 300;
+    return true;
+  }
+  if (namedHub(srv) && local::leaveHub()) {
+    int8_t cloud = local::cloudServerIndex(srv);
+    if (cloud >= 0) {
+      LOGI("mqtt", "hub left this network; using the server directly");
+      teardown();
+      srv = cloud;
+      attempt = 0;
+      state = WAIT;
+      nextAt = now + 300;
+      return true;
+    }
+  }
+  return false;
+}
+
 void scheduleRetry(bool wasStable) {
+  int8_t failed = srv;
   teardown();
   state = WAIT;
   if (testIdx >= 0) {
@@ -379,11 +433,7 @@ void scheduleRetry(bool wasStable) {
     return;
   }
   if (wasStable) attempt = 0;
-  // The next server only after a failed attempt; a dropped good session first retries the same.
-  // hub first: after a good session, start again at the first server (the home hub when the
-  // platform said so) before the cloud server
-  if (!wasStable) srv = nextServer(srv);
-  else if (local::hubFirst()) srv = nextServer(-1);
+  srv = pickServer(failed, wasStable);
   uint32_t ms = retryDelay();
   nextAt = millis() + ms;
   LOGW("mqtt", "link down%s%s, retry in %lu s", err[0] ? ": " : "", err, (unsigned long)(ms / 1000));
@@ -518,6 +568,7 @@ void loop() {
         scheduleRetry(now - upAt >= MQTT_STABLE_MS);
         break;
       }
+      if (followHub(now)) break;
       uint32_t ch = relays::changes();
       bool changed = ch != lastChanges;
       if ((changed && now - lastTelemetry >= MQTT_TELEMETRY_MIN_GAP_MS) ||

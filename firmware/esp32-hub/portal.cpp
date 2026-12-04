@@ -315,6 +315,7 @@ void portalBegin(bool configMode) {
   srv.on("/api/scene/run", HTTP_POST, onSceneRun);
   srv.on("/api/alarms/ack", HTTP_POST, []() { if (needAuth()) { alarmAckAll(); ok(); } });
   srv.on("/api/enroll", HTTP_POST, []() { if (needAuth()) { enrollmentOpen(120); ok(); } });
+  srv.on("/api/modules/scan", HTTP_GET, []() { if (needAuth()) sendJsonText(200, moduleScanJson()); });
   srv.on("/api/time", HTTP_POST, onTime);
   srv.on("/api/wifi/scan", HTTP_ANY, onWifiScan);
   srv.on("/api/log", HTTP_GET, onLog);

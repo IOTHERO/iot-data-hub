@@ -18,7 +18,7 @@ No datasheet, BOM spreadsheet or test report of the board exists in the project 
 | Revision | What | Firmware build |
 |---|---|---|
 | **14021011** (Jan 2024), the PCB that exists | 8-way DIP switch U6 (AD1..AD7 = Modbus address, AD8 = config mode), no Ethernet | `HAS_LAN 0` (see issue H1) |
-| LAN revision (change sheet, not laid out yet) | U6 and its 4.7 k pull-downs removed. A W5500 module uses the freed GPIOs. One config switch stays on GPIO26 | `HAS_LAN 1` (the default in `config.h`) |
+| LAN revision (change sheet, not laid out yet) | U6 and its 4.7 k pull-downs removed. A W5500 module uses the freed GPIOs. Config switch moves to GPIO39; W5500 RST uses GPIO26 | `HAS_LAN 1` (the default in `config.h`) |
 
 ## 2. Block diagram
 
@@ -115,14 +115,14 @@ ESP32 comes from the DevKit's own LDO.
 | 14 | D22 | 22 | MCU_DI5 | relay 5 | same |
 | 15 | D23 | 23 | MCU_DI6 | relay 6 | same |
 | 16 | EN | – | n.c. | – (reset only by the DevKit button) | same |
-| 17 | VP | 36 | MCU_AD1 | DIP AD1 (input only) | free |
-| 18 | VN | 39 | MCU_AD2 | DIP AD2 (input only) | free |
+| 17 | VP | 36 | MCU_AD1 | DIP AD1 (input only) | free (input only) |
+| 18 | VN | 39 | MCU_AD2 | DIP AD2 (input only) | config switch (`PIN_CONFIG`) |
 | 19 | D34 | 34 | MCU_AD3 | DIP AD3 | W5500 INT (needs a 10 k pull-up) |
 | 20 | D35 | 35 | MCU_AD4 | DIP AD4 | W5500 MISO |
 | 21 | D32 | 32 | MCU_AD5 | DIP AD5 | W5500 CS (10 k pull-up) |
 | 22 | D33 | 33 | MCU_AD6 | DIP AD6 | W5500 MOSI |
 | 23 | D25 | 25 | MCU_AD7 | DIP AD7 | W5500 SCK |
-| 24 | D26 | 26 | MCU_AD8 | DIP AD8 = **config switch** | config switch |
+| 24 | D26 | 26 | MCU_AD8 | DIP AD8 = config switch on 14021011 | W5500 RST (`PIN_ETH_RST`) |
 | 25 | D27 | 27 | R55 → RUN LED | `PIN_LED_RUN` | same |
 | 26 | D14 | 14 | R54 → DATA LED | `PIN_LED_DATA` | same |
 | 27 | D12 | 12 | MCU_DI8 | relay 8 (MTDI strapping pin) | same |
@@ -130,8 +130,9 @@ ESP32 comes from the DevKit's own LDO.
 | 29 | GND | – | GND | – | – |
 | 30 | VIN | – | VCC/VDD (buck output) | – | – |
 
-The current firmware (`HAS_LAN 1`) no longer reads AD1..AD7, but the 14021011 board still has
-them. See issue **H1** before flashing it onto a board with the DIP switch.
+The current firmware (`HAS_LAN 1`) reads the config switch on GPIO39 and drives W5500 reset on
+GPIO26. Relay 8 stays on GPIO12 until that pin is reworked. `HAS_LAN 0` skips the reset pulse
+and still reads GPIO39.
 
 **Strapping and boot pins.**
 
@@ -223,7 +224,7 @@ the TVS then have no reference (issue M1). The MAX485 is also a 5 V part (4.75�
 | Item | Hardware | Firmware |
 |---|---|---|
 | U6 8-way DIP (rev 14021011) | common to +3.3V, 4.7 k pull-downs R24..R27, R45..R48; ON = HIGH | AD8 (GPIO26) = config switch, read with debounce and a 9-sample majority at power-up. AD1..AD7 are not read by the current firmware (Modbus discrete inputs 0..6 always read 0) |
-| Config switch (LAN revision) | a single switch on GPIO26, common +3.3V, 4.7 k pull-down | same |
+| Config switch (LAN revision) | a single switch on GPIO39, common +3.3V, external 4.7 k pull-down, ON = HIGH | `pinMode(INPUT)`; GPIO39 has no internal pull |
 | PWR LED | from +VREL via R53 | – (hardware) |
 | RUN LED | GPIO27 via R55 (2.2 k per `config.h`) | health: double blink = portal, 1 Hz = healthy, 5 Hz = fault |
 | DATA LED | GPIO14 via R54 | link: steady = connected / Modbus master heard in the last 5 s, flicker = traffic |
@@ -240,13 +241,13 @@ From `firmware/TiTiRelay8/docs/hardware-lan-rev-fa.md` and `config.h`:
 | SCSn | 32 | 10 k pull-up to 3.3 V (chip deselected during reset) |
 | MISO | 35 | input-only pin, fine for MISO |
 | INTn | 34 | **10 k pull-up required** (GPIO34 has no internal pull) |
-| RSTn | not wired (`PIN_ETH_RST -1`); 10 k pull-up + 100 nF | GPIO36/39 cannot drive it (input only) |
+| RSTn | GPIO26, external 10 k pull-up, active LOW (`PIN_ETH_RST 26`) | firmware drives HIGH before `pinMode`, pulses 10 ms, then calls `ETH.begin` with rst = -1 |
 | 3V3 | ≈ 150 mA | the 3.3 V supply must have headroom (ESP32 + W5500 ≈ 500 mA peak); 10 µF + 100 nF at the module |
 
 Layout notes from the sheet: keep SPI traces under 5 cm and away from the coil and ULN2803 traces.
 Put the RJ45 with magnetics on the board edge, away from the 220 V relay terminals, and respect
 creepage between the relay section and LAN. Tie the RJ45 shield to GND through 1 nF / 2 kV.
-GPIO36 and 39 remain free (inputs only).
+GPIO36 remains free (input only). GPIO39 is the config switch.
 
 ## 9. Bill of materials (rev 14021011, from the netlist)
 

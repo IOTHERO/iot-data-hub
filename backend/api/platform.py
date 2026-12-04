@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from backend.deps import ServicesDep, client_addr, require
 from backend.errors import ApiError, Conflict, Forbidden, Invalid, NotFound
+from backend.names import channel_rows
 from backend.rbac import Principal
 from hub.models import SEGMENT_PATTERN
 from hub.platform.devices import (
@@ -293,6 +294,7 @@ async def publish_version(product_id: UUID, version: int, svc: ServicesDep, p: M
     await svc.store.add_auth_audit("product_version_published", p.username, user_id=p.user_id,
                                    client_addr=client_addr(request),
                                    detail={"product_id": str(product_id), "version": version})
+    await svc.local.push_product(product_id)   # coil timing rides with the rest of the config
     return record
 
 
@@ -470,6 +472,19 @@ async def get_device(device_id: str, svc: ServicesDep, p: Reader) -> PlatformDev
         return await svc.store.platform.device(_orgs(p, "product.read"), device_id)
     except PlatformError as exc:
         raise _api_error(exc) from None
+
+
+@router.get("/devices/{device_id}/channels")
+async def device_channels(device_id: str, svc: ServicesDep, p: Reader) -> list[dict[str, Any]]:
+    """Each channel's maker name and the name the buyer set, for the maker's device page."""
+    try:
+        record = await svc.store.platform.device(_orgs(p, "product.read"), device_id)
+    except PlatformError as exc:
+        raise _api_error(exc) from None
+    template = await svc.store.platform.template(record.product_id, record.version)
+    owner = await svc.store.accounts.owner_org(None, device_id)
+    labels = await svc.store.home.labels([owner], [device_id]) if owner else {}
+    return channel_rows(device_id, template.tags, labels)
 
 
 class DevicePatch(BaseModel):

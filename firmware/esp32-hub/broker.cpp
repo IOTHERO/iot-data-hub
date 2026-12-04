@@ -593,6 +593,7 @@ String modulesStateJson() {
     o["alias"] = m.alias;
     o["secretSet"] = m.secret.length() > 0 || m.secretHash.length() > 0;
     if (m.rtu) o["rtu"] = m.rtu;
+    o["kind"] = m.input ? "input" : "relay";
     o["online"] = m.online;
     o["age_s"] = m.lastSeenMs ? (long)((now - m.lastSeenMs) / 1000) : -1;
     o["addr"] = m.addr;

@@ -178,13 +178,14 @@ automation builder.
 - **L7.** Telemetry carries no RSSI, heap, reset reason or safe-mode flag. The hub sees a
   restart only as an `uptime_s` drop. Add them as hidden tags (template + firmware together).
 - **L8.** No contact feedback and no +VREL monitoring: a welded contact or a lost 24 V is
-  invisible. A divider from +VREL to GPIO36/39 (free on both revisions) would cover the supply.
+  invisible. A divider from +VREL to GPIO36 (free on the relay module) would cover the supply.
+  GPIO39 is the config switch.
 - **L9.** `GET /local/v1/info` answers without authentication (device id and firmware). This is
   by design for discovery. Document it in the security assessment.
 - **L10.** The sketch in this repository is a copy (README, "Upstream"). A change made only here
   or only upstream makes them drift. Compare the commit in `README.md` when touching either.
 - **L11.** The flashing guide (`firmware/TiTiRelay8/docs/flash-fa.md`) still says "DIP switch 8" for the
-  config switch. Correct for rev 14021011, but the LAN revision has a single switch.
+  config switch. Correct for rev 14021011. The LAN revision uses one switch on GPIO39.
 
 ## Verified to be fine
 

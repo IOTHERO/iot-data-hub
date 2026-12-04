@@ -95,14 +95,7 @@ async def device_config(device_id: str, svc: ServicesDep, request: Request,
     from backend.api.ingest import _device
 
     await _device(svc, device_id, authorization, request)
-    local = (await svc.store.home.local_keys([device_id])).get(device_id)
-    sms = await svc.store.home.sms(device_id)
-    local_cfg = svc.local.config(local)
-    return {"type": "config", "local": local_cfg,
-            "link": svc.local.link_for(device_id) | {
-                "rev": local_cfg.get("version") or 0},
-            "sms": {"enabled": True, "key": sms["key"], "device_id": device_id} if sms
-            else {"enabled": False}}
+    return await svc.local.document(device_id)
 
 
 @router.post("/ingest/v1/devices/{device_id}/local_log")

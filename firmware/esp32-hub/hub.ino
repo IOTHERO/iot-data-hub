@@ -262,6 +262,7 @@ String hubStatusJson() {
   d["gsm_up"] = gsmUp();
   d["gsm_csq"] = gsmSignal();
   d["gsm_operator"] = gsmOperator();
+  d["gsm_mv"] = gsmVbatMv();
   d["clock_valid"] = clockValid();
   d["clock_source"] = clockSource();
   d["time"] = (long)nowUtc();

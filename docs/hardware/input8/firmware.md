@@ -1,6 +1,6 @@
 # TiTi Input-8 — firmware analysis
 
-Firmware 1.0.0 (`FW_MODEL TI8-ESP32`), Arduino-ESP32 core 3.x, ESP32 Dev Module, partition scheme
+Firmware 1.0.0 (`FW_MODEL TI8-CPU`), Arduino-ESP32 core 3.x, ESP32 Dev Module, partition scheme
 **Minimal SPIFFS** (1.9 MB app × 2 for OTA, 128 KB LittleFS at 0x3D0000). Libraries: ArduinoJson 7,
 ESP Async WebServer 3, Async TCP 3; ESP-IDF `esp-mqtt`, `esp_http_client`, mbedTLS. About
 3,800 lines of C++ plus a 92 KB single-page web UI.
@@ -19,7 +19,7 @@ were removed.
 | `digital_inputs.cpp` | 82 | the eight inputs: sampling, polarity, debounce, activation counters |
 | `settings.cpp` | 397 | defaults, validation, versioned NVS blob, identity backup keys, label, CA |
 | `net.cpp` | 245 | W5500 LAN + Wi-Fi station (main/backup SSID), auto fail-over, NTP |
-| `cloud.cpp` | 447 | MQTT client: up to 4 servers in order, platform or generic topics |
+| `cloud.cpp` | 447 | MQTT client: one uplink, the hub on the LAN or the cloud server |
 | `hubapi.cpp` | 243 | HTTPS to the hub: local key, offline rules, firmware download (own task) |
 | `local.cpp` | 336 | signed local HTTP API on the home network (read-only), mDNS, offline event log |
 | `rules.cpp` | 333 | offline rules (Jalali calendar, holidays) while the server is unreachable |
@@ -34,7 +34,7 @@ were removed.
 
 | Condition at power-up | Mode | What runs |
 |---|---|---|
-| config switch (DIP 8, GPIO26) ON, or no link chosen yet | **Portal** | AP `TiTi-I8-XXXX` (WPA2, default `titi1234`), `http://192.168.1.100/`, admin `admin`; inputs keep sampling and show live; no telemetry |
+| config switch (GPIO39) ON, or no link chosen yet | **Portal** | AP `TiTi-I8-XXXX` (WPA2, default `titi1234`), `http://192.168.1.100/`, admin `admin`; inputs keep sampling and show live; no telemetry |
 | `mode = wifi` | **Network** | LAN/Wi-Fi + MQTT + hub API + local API + offline rules |
 | `mode = rs485` | **RS-485** | Modbus RTU slave task only (no network at all) |
 

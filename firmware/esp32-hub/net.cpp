@@ -137,6 +137,35 @@ void netScanStart() {
   WiFi.scanNetworks(true);
 }
 
+// Modules announce _titiswitch._tcp with id, kind and name. The query blocks briefly,
+// so the portal calls it only when the user searches.
+String moduleScanJson() {
+  int n = MDNS.queryService("titiswitch", "tcp");
+  JsonDocument d;
+  JsonArray a = d["found"].to<JsonArray>();
+  for (int i = 0; i < n && i < 32; i++) {
+    JsonObject o = a.add<JsonObject>();
+    o["host"] = MDNS.hostname(i);
+    o["addr"] = MDNS.address(i).toString();
+    o["port"] = MDNS.port(i);
+    String id, kind, name;
+    int nt = MDNS.numTxt(i);
+    for (int t = 0; t < nt; t++) {
+      String key = MDNS.txtKey(i, t);
+      String val = MDNS.txt(i, t);
+      if (key == "id") id = val;
+      else if (key == "kind") kind = val;
+      else if (key == "name") name = val;
+    }
+    o["id"] = id;
+    o["kind"] = kind;
+    o["name"] = name;
+  }
+  String out;
+  serializeJson(d, out);
+  return out;
+}
+
 String netScanJson() {
   int n = WiFi.scanComplete();
   JsonDocument d;
