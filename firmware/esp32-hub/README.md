@@ -78,8 +78,9 @@ the image on the portal's System page ("web UI image" switch).
 ## What it does
 
 - **Modules:** they connect to the hub as their MQTT server (host = hub address, port 1883, username =
-  device id, password = device secret, empty topic prefix). Registered modules connect; an unknown
-  module is accepted only while enrollment is open. The hub keeps each module's online state,
+  device id, password = device secret, empty topic prefix). While this hub is on the LAN and has
+  accepted the module, that module keeps no second MQTT session to the cloud. Registered modules
+  connect; an unknown module is accepted only while enrollment is open. The hub keeps each module's online state,
   address, firmware and latest values, and raises an alarm when one is silent for
   `moduleOfflineS` (90 s).
 - **Server link:** one MQTT connection as `h/<hubId>/...` (see the contract document). The

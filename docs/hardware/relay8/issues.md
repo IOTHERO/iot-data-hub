@@ -184,8 +184,9 @@ automation builder.
   by design for discovery. Document it in the security assessment.
 - **L10.** The sketch in this repository is a copy (README, "Upstream"). A change made only here
   or only upstream makes them drift. Compare the commit in `README.md` when touching either.
-- **L11.** The flashing guide (`firmware/TiTiRelay8/docs/flash-fa.md`) still says "DIP switch 8" for the
-  config switch. Correct for rev 14021011. The LAN revision uses one switch on GPIO39.
+- **L11.** Closed. The flashing guide names the config switch as GPIO39 and the W5500 reset as
+  GPIO26. Relay 8 stays on GPIO12. On rev 14021011 the same switch was DIP position 8 (GPIO26);
+  that board is built with `HAS_LAN 0`.
 
 ## Verified to be fine
 

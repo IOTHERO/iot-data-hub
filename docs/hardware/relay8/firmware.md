@@ -251,8 +251,10 @@ fitted, minimum interval). The reply means "accepted", not "switched" (issue H4)
 A single-page app in Persian (RTL) and English. Persian uses B Yekan and English uses Arial,
 both from the computer or phone, with no external resources. Pages: dashboard, connection (mode, LAN/Wi-Fi,
 servers, CA, RS-485 with the live register table and start-address presets, link loss), relays
-and test (buttons, pulse, all on/off, walk test, identify, relay settings, interlocks, live
-switch and LAN cable), system (product label with QR, admin and AP passwords, log level,
+and test (buttons, pulse, all on/off, walk test, identify, live switch and LAN cable; channel
+names are read-only). Coil interval, stagger, power-on and interlock pairs are set on the maker
+product and applied from the published version. A backup restores names and those coil settings;
+system (product label with QR, admin and AP passwords, log level,
 firmware / LittleFS upload, backup / restore / factory reset, live log). Authentication: admin
 password → 32-hex token (8 h, 4 sessions) in `X-Auth`. Lockout after 5 wrong passwords for 60 s.
 WebSocket `/ws` (4 viewers) pushes state every 400 ms. Secrets are never sent to the browser

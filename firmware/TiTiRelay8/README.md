@@ -183,11 +183,11 @@ To change a pin, a timing or a default, edit `config.h` only. (The files were me
 | LED DATA / RUN | 14 / 27 |
 | RS-485 DE+RE (SE) | 4 |
 | RS-485 RX ← RO (U2RXD) / TX → DI (U2TXD) | 16 / 17; "Swap RX/TX" in the portal if a board is wired the other way |
-| Config switch (the old DIP 8) | 26 |
+| Config switch | 39 (input only, no internal pull; external 4.7 kΩ pulldown, ON = HIGH) |
 | LAN W5500 (SPI): SCK / MOSI / CS | 25 / 33 / 32 |
 | LAN W5500: MISO / INT | 35 / 34 (input-only pins) |
-| LAN W5500: RST | not wired (`PIN_ETH_RST -1`; give a GPIO if the board has one) |
-| Free (input only) | 36, 39 |
+| LAN W5500: RST | 26 (output, active LOW, external 10 kΩ pull-up; not a strap pin) |
+| Free (input only) | 36 |
 
 The address DIP switch (AD1..AD7) is gone: the Modbus address is set in the portal, and its pins
 drive the W5500 LAN module. Only the config switch stays. A board without a W5500 is built with
@@ -207,10 +207,12 @@ The same board works two ways, with the same settings except the server address:
 | **Standalone** (no hub bought) | the platform server, port 8883, TLS | `d/<id>/...` straight to the server |
 | **Behind the central hub** | the hub's LAN address, port 1883, no TLS, empty prefix | `d/<id>/...` to the hub, which carries them as `h/<hub>/up` |
 
-Put the server as server 2 behind a hub: if the hub is down the board falls back to the server.
-The server routes each command the way the board was last heard (hub or direct). Behind a hub,
-the hub gives the clock (`config` message `{"type": "time", ...}`) because there may be no
-internet for NTP; the command tag `identify` blinks both LEDs for 10 s.
+The cloud address stays in the server list. While a hub answers on this LAN, that hub is the
+only MQTT link. The module uses the cloud when the hub has been unseen for about 90 s, when the
+hub refuses the login (it tries the hub again after about 2 min), or when the advanced "ignore
+hub" box is on. Losing the internet does not move the module off a live hub. The hub gives the
+clock (`config` message `{"type": "time", ...}`) because there may be no internet for NTP; the
+command tag `identify` blinks both LEDs for 10 s.
 
 ## Scenario
 
@@ -228,8 +230,11 @@ internet for NTP; the command tag `identify` blinks both LEDs for 10 s.
    RX/TX swap. The register map is on the page.
 5. Both modes: **link loss** action (keep, all OFF, preset) after N seconds without server/master.
 6. **Relays & test**: one button per relay, live state, pulse, all ON/OFF, walk test, identify,
-   the live config switch and LAN cable. Relay settings: name, power-on behaviour (last state / OFF / ON),
-   interlock pairs, minimum interval, coil stagger.
+   the live config switch and LAN cable. Channel names are shown and are not edited here: the
+   customer sets them in the home app, and the maker name comes with the product. Coil timing
+   (minimum interval, stagger, power-on, interlock pairs) is set on the maker product page and
+   arrives with the published version. A backup restores names and those coil settings; a menu
+   save does not change them.
 7. **Restart**: the dialog shows the config switch live and asks whether it was turned off.
    With it OFF the board starts in the chosen mode.
 
