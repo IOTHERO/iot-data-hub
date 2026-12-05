@@ -30,6 +30,15 @@ log = logging.getLogger(__name__)
 MAX_IMAGE = 16 * 1024 * 1024
 
 
+def stage_devices(eligible: list[str], limit: int | None) -> tuple[list[str], list[str]]:
+    """This wave, then the devices that wait for the next one. Order is the device id, so two
+    calls with the same limit pick the same first wave."""
+    ordered = sorted(eligible)
+    if limit is None:
+        return ordered, []
+    return ordered[:limit], ordered[limit:]
+
+
 class VersionService:
     def __init__(self, svc: Any) -> None:
         self.svc = svc
@@ -135,10 +144,16 @@ class VersionService:
         if sha256 is not None and sha256.lower() != digest:
             raise Invalid("the image does not match the given SHA-256 (damaged upload?)",
                           code="checksum_mismatch")
+        from hub.firmware_sign import sign_image
+        try:
+            signature = sign_image(image)
+        except OSError as exc:
+            raise Invalid(str(exc), code="signing_key") from exc
         try:
             release = await self.store.versions.add_release(
                 product_id=product_id, version=version, notes=notes, sha256=digest,
-                image=image, min_template_version=min_template_version, user_id=p.user_id)
+                signature=signature, image=image, min_template_version=min_template_version,
+                user_id=p.user_id)
         except PlatformError as exc:
             raise Conflict(str(exc), code=exc.code) from None
         await self.store.add_auth_audit(
@@ -162,7 +177,7 @@ class VersionService:
                                         detail={"release_id": release_id})
 
     async def rollout(self, p: Principal, release_id: int, device_ids: list[str] | None,
-                      client_addr: str | None) -> dict[str, Any]:
+                      client_addr: str | None, limit: int | None = None) -> dict[str, Any]:
         release = await self._release(p, release_id)
         if release.status != "released":
             raise Conflict("the release was withdrawn", code="withdrawn")
@@ -179,6 +194,8 @@ class VersionService:
                                 "reason": "only native devices take firmware from the hub"})
             else:
                 eligible.append(d["device_id"])
+        eligible, later = stage_devices(eligible, limit)
+        skipped += [{"device_id": d, "reason": "later wave"} for d in later]
         jobs = {d: uuid.uuid4() for d in eligible}
         made = await self.store.versions.create_jobs(release_id, jobs, p.user_id)
         skipped += [{"device_id": d, "reason": "an update is already running"}
@@ -191,9 +208,20 @@ class VersionService:
         return {"jobs": len(made), "skipped": skipped}
 
     async def offer(self, device_id: str, job_id: UUID, release: Any) -> None:
-        """Tell the device (it may be offline: the HTTP queue keeps it)."""
+        """Tell the device. A module behind a hub gets the image from that hub; the device
+        queue keeps a direct offer when the hub is offline."""
         message = {"type": "ota", "job_id": str(job_id), "release_id": release.release_id,
                    "version": release.version, "sha256": release.sha256,
-                   "size": release.size_bytes,
+                   "signature": release.signature, "size": release.size_bytes,
                    "url": f"/ingest/v1/devices/{device_id}/firmware/{release.release_id}"}
+        relay = getattr(getattr(self.svc, "ingest", None), "relay", None)
+        hub = relay.route(device_id) if relay is not None else None
+        if hub:
+            try:
+                await relay.stage_firmware(
+                    hub, device_id, message, public_url=self.svc.settings.public_url or "")
+                return
+            except ConnectionError:
+                log.warning("hub %s offline; firmware for %s stays on the device queue",
+                            hub, device_id)
         await self.svc.ingest.send_ota(device_id, message)

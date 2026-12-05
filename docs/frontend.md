@@ -14,7 +14,7 @@ default language; English is one click away on the sign-in page and under *My ac
 | Hash routing (`#/alarms`) | no server-side routes needed; every page can be bookmarked |
 | Calm grey screens, colour only for abnormal states (ISA-101 style) | an alarm or a faulted device stands out from across the control room |
 | Plant calendar and time zone | Jalali (Solar Hijri) dates in Persian, Gregorian in English, always in `HUB_TIMEZONE` |
-| System fonts (Vazirmatn when installed, else Segoe UI / Tahoma) | no font download; install Vazirmatn on operator PCs for the best Persian rendering |
+| Arial for English and digits, B Yekan for Persian | both are fonts installed on the PC; nothing is downloaded |
 
 ## 2. Pages
 

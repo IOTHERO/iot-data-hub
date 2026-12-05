@@ -20,9 +20,24 @@ android {
         buildConfig true
     }
 
+    signingConfigs {
+        release {
+            def store = project.findProperty("RELEASE_STORE")
+            if (store) {
+                storeFile file(store)
+                storePassword project.findProperty("RELEASE_STORE_PASSWORD")
+                keyAlias project.findProperty("RELEASE_KEY_ALIAS")
+                keyPassword project.findProperty("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
+            if (project.hasProperty("RELEASE_STORE")) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

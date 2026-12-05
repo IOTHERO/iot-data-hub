@@ -191,7 +191,13 @@
     "hint": "Identifier and activation code are both on the device's label. The code works once.",
     "tap_to_scan": "Tap the frame to scan",
     "scan_title": "Scan the QR code on the device label",
-    "or_manual": "or type it in"
+    "or_manual": "or type it in",
+    "wifi": "Send the home Wi-Fi",
+    "ssid": "Home Wi-Fi name",
+    "wifi_pass": "Home Wi-Fi password",
+    "wifi_help": "After the QR code: if the phone is on the device's setup network, send the home Wi-Fi. The setup page stays hidden.",
+    "wifi_skip": "The device did not take the Wi-Fi. Join its setup network and try again.",
+    "wifi_sent": "The device has the home Wi-Fi"
   },
   "me": {
     "homes": "Homes and organizations",
@@ -662,7 +668,16 @@
     "on_device": "on device",
     "how": "Turn on “run on the device” in an automation",
     "mode": "Local mode: no internet; devices are switched over the home Wi-Fi",
-    "readonly": "No internet; showing the last known state"
+    "readonly": "No internet; showing the last known state",
+    "ready": "Ready: your devices keep working over the home Wi-Fi even without the internet",
+    "not_ready": "{n} device(s) are not ready for use without the internet. Open the app once on the home Wi-Fi and they are prepared automatically.",
+    "stale": "A device key is missing, or this phone has not seen the device for a week. Open the app on the home Wi-Fi.",
+    "guest": "This looks like a guest network: the phone cannot see the devices. Use the home Wi-Fi."
+  },
+  "link": {
+    "up": "Connected",
+    "local": "Local only",
+    "down": "Cut off"
   },
   "out": {
     "rename": "Output name and icon",
@@ -1008,6 +1023,24 @@
     "scenes": "Hub scenes",
     "scene_log": "What the hub ran",
     "scene_sent": "Sent to the hub",
-    "help": "The hub keeps the building running with no internet: its scenes run on the hub, the phone controls through it on the home network."
+    "help": "The hub keeps the building running with no internet: its scenes run on the hub, the phone controls through it on the home network.",
+    "offline_ok": "Runs without the internet",
+    "edit": "Hub scene",
+    "scene_name": "Scene name",
+    "scene_time": "Time (empty = manual)",
+    "scene_manual": "Manual only",
+    "scene_save": "Save on the hub",
+    "scene_module": "Module",
+    "scene_tag": "Output",
+    "sms": "Hub SMS numbers",
+    "sms_number": "Mobile number",
+    "sms_name": "Name",
+    "sms_alarms": "Alarm texts",
+    "sms_commands": "Command texts",
+    "sms_saved": "Saved for the hub modem",
+    "rs485": "RS-485 module",
+    "rs485_addr": "Bus address",
+    "rs485_kind": "Module kind",
+    "rs485_saved": "The hub will learn this address"
   }
 }

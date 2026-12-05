@@ -83,6 +83,7 @@ String settingsJson(bool withSecrets) {
   lo["port"] = S.localPort;
   JsonObject gs = d["gsm"].to<JsonObject>();
   gs["enabled"] = S.gsmEnabled;
+  gs["data"] = S.gsmData;
   gs["apn"] = S.apn;
   gs["smsEnabled"] = S.smsEnabled;
   gs["smsLang"] = S.smsLang;
@@ -229,6 +230,7 @@ String settingsApply(const String &json) {
   JsonObjectConst gs = r["gsm"];
   if (!gs.isNull()) {
     if (gs["enabled"].is<bool>()) n.gsmEnabled = gs["enabled"].as<bool>();
+    if (gs["data"].is<bool>()) n.gsmData = gs["data"].as<bool>();
     if (gs["smsEnabled"].is<bool>()) n.smsEnabled = gs["smsEnabled"].as<bool>();
     String lang;
     if (takeStr(gs, "smsLang", lang)) {
@@ -310,6 +312,7 @@ String registryJson(bool withSecrets) {
     o["name"] = m.name;
     o["alias"] = m.alias;
     if (m.rtu) o["rtu"] = m.rtu;
+    if (m.input) o["kind"] = "input";
     if (withSecrets) {
       if (m.secret.length()) o["secret"] = m.secret;
       if (m.secretHash.length()) o["secret_sha256"] = m.secretHash;
@@ -335,6 +338,9 @@ String registryApply(const String &json, bool keepLocalRtu) {
     int rtu = o["rtu"] | 0;
     if (rtu < 0 || rtu > 247) return "rtu";
     m.rtu = (uint8_t)rtu;
+    String kind = o["kind"] | "";
+    if (kind.length() && kind != "relay" && kind != "input") return "kind";
+    m.input = kind == "input";
     String secret = o["secret"] | "";
     String hash = o["secret_sha256"] | "";
     hash.toLowerCase();
@@ -350,6 +356,7 @@ String registryApply(const String &json, bool keepLocalRtu) {
       keep.name = m.name;
       keep.alias = m.alias;
       if (o["rtu"].is<int>() || !keepLocalRtu) keep.rtu = m.rtu;     // the server does not know rtu
+      if (o["kind"].is<const char*>() || !keepLocalRtu) keep.input = m.input;
       if (secret.length()) { keep.secret = secret; keep.secretHash = ""; }
       else if (hash.length()) { keep.secretHash = hash; keep.secret = ""; }
       m = keep;

@@ -72,7 +72,8 @@ def connection_key(device: ModbusDevice | ModbusRtuDevice) -> tuple[str, ...]:
     c = device.connection
     if isinstance(device, ModbusRtuDevice):
         return ("serial", c.port.lower())  # type: ignore[union-attr]
-    return ("tcp", c.host.lower(), str(c.port), c.framer)  # type: ignore[union-attr]
+    return ("tcp", c.host.lower(), str(c.port), c.framer,  # type: ignore[union-attr]
+            "tls" if c.tls else "plain")  # type: ignore[union-attr]
 
 
 def _make_client(device: ModbusDevice | ModbusRtuDevice
@@ -87,8 +88,16 @@ def _make_client(device: ModbusDevice | ModbusRtuDevice
                                        reconnect_delay=0)
     tc = device.connection
     framer = FramerType.RTU if tc.framer == "rtu" else FramerType.SOCKET
-    return AsyncModbusTcpClient(tc.host, port=tc.port, framer=framer, timeout=timeout_s,
-                                retries=retries, reconnect_delay=0)
+    client = AsyncModbusTcpClient(tc.host, port=tc.port, framer=framer, timeout=timeout_s,
+                                  retries=retries, reconnect_delay=0)
+    if tc.tls:
+        from hub.net_tls import client_context
+
+        try:
+            client.comm_params.sslctx = client_context(tc.ca_file_env)
+        except OSError as exc:
+            raise DriverError(str(exc)) from exc
+    return client
 
 
 async def _acquire(device: ModbusDevice | ModbusRtuDevice) -> _Connection:

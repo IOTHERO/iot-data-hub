@@ -200,7 +200,20 @@ class Api {
     try {
       final r = await call('GET', '/api/platform/my/local-keys') as Map<String, dynamic>;
       await local.saveKeys(r['devices'] as List);
-    } catch (_) {}
+    } catch (_) {
+      return;
+    }
+    // find the devices on the home Wi-Fi now, while it is easy: the addresses are then known
+    // when the internet goes away (Phase 1: control without internet)
+    unawaited(local.prepare().then((_) => refreshReadiness()).catchError((_) {}));
+  }
+
+  /// "Ready for use without the internet": which of the devices this phone can switch locally.
+  final ValueNotifier<Readiness?> readiness = ValueNotifier(null);
+
+  Future<void> refreshReadiness([Iterable<String>? ids]) async {
+    final all = ids ?? [for (final k in await local.keys()) k.deviceId];
+    readiness.value = await local.readiness(all);
   }
 
   Future<dynamic> _send(String method, String path, Object? body, {bool auth = true}) async {

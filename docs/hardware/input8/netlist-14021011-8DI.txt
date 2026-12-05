@@ -1,0 +1,272 @@
+# Parts and nets of the 8DI PCB, revision 14021011, parsed from the Proteus Specctra export
+# (Mahdiyan/8 DI/14021011 8DI.EDF). Pin numbers are 0-based (pin N here = pin N+1 on the part).
+
+# COMPONENTS 151
+C1                                1206_C1                      front
+C2                                1206_C2                      front
+C3                                1206_C3                      front
+C4                                1206_C4                      front
+C5                                1206_C5                      front
+C6                                ELEC-RAD30_C6                front
+C7                                CAPPM7344X310N_C7            front
+C8                                ELEC-RAD30_C8                front
+C9                                ELEC-RAD30_C9                front
+C10                               ELEC-RAD25_C10               front
+C11                               CAP_EEEFK1E221V_C11          front
+C12                               1206_C12                     front
+C13                               1206_C13                     front
+C14                               1206_C14                     front
+C15                               CAP_EEEFK1E221V_C15          front
+C19                               CAPPM7344X310N_C19           front
+D1                                DO214_D1                     front
+D2                                LEDC3216X130_D2              front
+D3                                DO214_D3                     front
+D4                                DO214_D4                     front
+D5                                LEDC3216X130_D5              front
+D6                                DO214_D6                     front
+D7                                DO214_D7                     front
+D8                                LEDC3216X130_D8              front
+D9                                DO27_D9                      front
+D10                               DO214_D10                    front
+D11                               LEDC3216X130_D11             front
+D12                               SOT95P240X115-3N_D12         front
+D13                               DO214_D13                    front
+D14                               LEDC3216X130_D14             front
+D19                               DO214_D19                    front
+D20                               LEDC3216X130_D20             front
+D21                               DO214_D21                    front
+D22                               DO214_D22                    front
+D23                               LEDC3216X130_D23             front
+D24                               LEDC3216X130_D24             front
+D25                               DO214_D25                    front
+D26                               LEDC3216X130_D26             front
+D27                               DO214_D27                    front
+D28                               LEDC3216X130_D28             front
+DATA                              DO214_DATA                   front
+EMI2                              EMI-1A_EMI2                  front
+F1                                FUSE_F1                      front
+ID1                               DO214_ID1                    front
+ID2                               DO214_ID2                    front
+ID3                               DO214_ID3                    front
+ID4                               DO214_ID4                    front
+ID5                               DO214_ID5                    front
+ID7                               DO214_ID7                    front
+ID8                               DO214_ID8                    front
+ID9                               DO214_ID9                    front
+IN1                               PHONIX 3 PIN_IN1             front
+IN2                               PHONIX 3 PIN_IN2             front
+IN3                               PHONIX 2PIN_IN3              front
+IN4                               PHONIX 2PIN_IN4              front
+IN5                               PHONIX 2PIN_IN5              front
+IN6                               PHONIX 2PIN_IN6              front
+IN7                               PHONIX 2PIN_IN7              front
+IN8                               PHONIX 2PIN_IN8              front
+K1                                KEY_KESHOE 6PIN_K1           front
+K2                                KEY_KESHOE 6PIN_K2           front
+L1                                1206_L1                      front
+L2                                1206_L2                      front
+L3                                1206_L3                      front
+L4                                1206_L4                      front
+L5                                1206_L5                      front
+L7                                INDP145128X550_L7            front
+L8                                1206_L8                      front
+L9                                1206_L9                      front
+L10                               1206_L10                     front
+PORT                              PHONIX 2PIN_PORT             front
+PWR                               DO214_PWR                    front
+R1                                1206_R1                      front
+R2                                1206_R2                      front
+R3                                1206_R3                      front
+R4                                1206_R4                      front
+R5                                1206_R5                      front
+R6                                1206_R6                      front
+R7                                1206_R7                      front
+R8                                1206_R8                      front
+R9                                1206_R9                      front
+R10                               1206_R10                     front
+R11                               1206_R11                     front
+R12                               1206_R12                     front
+R13                               1206_R13                     front
+R14                               1206_R14                     front
+R15                               1206_R15                     front
+R16                               1206_R16                     front
+R17                               1206_R17                     front
+R18                               1206_R18                     front
+R19                               1206_R19                     front
+R20                               1206_R20                     front
+R21                               1206_R21                     front
+R22                               1206_R22                     front
+R23                               1206_R23                     front
+R24                               1206_RES_R24                 front
+R25                               1206_RES_R25                 front
+R26                               1206_RES_R26                 front
+R27                               1206_RES_R27                 front
+R28                               1206_R28                     front
+R29                               1206_RES_R29                 front
+R35                               1206_R35                     front
+R36                               1206_R36                     front
+R37                               1206_R37                     front
+R38                               1206_R38                     front
+R39                               1206_R39                     front
+R40                               1206_R40                     front
+R41                               1206_R41                     front
+R42                               1206_R42                     front
+R43                               1206_R43                     front
+R44                               1206_R44                     front
+R45                               1206_RES_R45                 front
+R46                               1206_RES_R46                 front
+R47                               1206_RES_R47                 front
+R48                               1206_RES_R48                 front
+R49                               1206_R49                     front
+R50                               1206_RES_R50                 front
+R51                               1206_RES_R51                 front
+R52                               1206_RES_R52                 front
+R53                               1206_RES_R53                 front
+R54                               1206_RES_R54                 front
+R55                               1206_RES_R55                 front
+R56                               1206_R56                     front
+R57                               1206_R57                     front
+R58                               1206_R58                     front
+R59                               1206_R59                     front
+R60                               1206_R60                     front
+R61                               1206_R61                     front
+R62                               1206_R62                     front
+R63                               1206_RES_R63                 front
+R64                               1206_R64                     front
+R65                               1206_RES_R65                 front
+R66                               1206_R66                     front
+RUN                               DO214_RUN                    front
+U1                                ESP - WROOM - 32_U1          front
+U2                                DIL04-SMD_U2                 front
+U3                                DIL04-SMD_U3                 front
+U4                                DIL04-SMD_U4                 front
+U5                                DIL04-SMD_U5                 front
+U6                                SOP254P980X450-16N_U6        front
+U7                                DIL04-SMD_U7                 front
+U8                                SOIC127P600X175-8N_U8        front
+U9                                DIL04-SMD_U9                 front
+U10                               DIL04-SMD_U10                front
+U11                               LM2596S33_U11                front
+U12                               SOIC127P1031X264-16N_U12     front
+U13                               SOT229P700X180-4N_U13        front
+U14                               DIL04-SMD_U14                front
+U15                               DIL04-SMD_U15                front
+U16                               DIL04-SMD_U16                front
+VIN                               PHONIX 3 PIN_VIN             front
+
+# NETS
+#00004: U1-25 R54-0
+#00005: U1-24 R55-0
+#00040: VIN-0 F1-1
+#00041: F1-0 D6-1 D9-0
+#00044: EMI2-1 C9-0 U11-0 C3-0
+#00045: U11-1 L7-0 D3-1
+#00047: IN5-1 L1-0
+#00048: L1-1 R1-0
+#00049: R1-1 R2-0
+#00050: R2-1 D1-1 D2-0
+#00051: D1-0 U2-1 R3-1
+#00052: D2-1 U2-0
+#00057: IN5-0 ID1-1
+#00059: ID1-0 R5-1
+#00060: IN6-1 L2-0
+#00061: L2-1 R6-0
+#00062: R6-1 R7-0
+#00063: R7-1 D4-1 D5-0
+#00064: D4-0 U3-1 R8-1
+#00065: D5-1 U3-0
+#00070: IN6-0 ID2-1
+#00072: ID2-0 R10-1
+#00073: IN7-1 L3-0
+#00074: L3-1 R11-0
+#00075: R11-1 R12-0
+#00076: R12-1 D7-1 D8-0
+#00077: D7-0 U4-1 R13-1
+#00078: D8-1 U4-0
+#00083: IN7-0 ID3-1
+#00085: ID3-0 R15-1
+#00086: IN8-1 L4-0
+#00087: L4-1 R16-0
+#00088: R16-1 R17-0
+#00089: R17-1 D10-1 D11-0
+#00090: D10-0 U5-1 R18-1
+#00091: D11-1 U5-0
+#00096: IN8-0 ID4-1
+#00098: ID4-0 R20-1
+#00099: K1-0 L5-0
+#00100: L5-1 R21-0
+#00101: R21-1 R22-0
+#00102: R22-1 D13-1 D14-0
+#00103: D13-0 U7-1 R23-1
+#00104: D14-1 U7-0
+#00105: K1-5 U7-3 R28-1
+#00111: IN1-0 ID5-1
+#00112: IN3-1 L8-0
+#00113: L8-1 R35-0
+#00114: R35-1 R36-0
+#00115: R36-1 D19-1 D20-0
+#00116: D19-0 U9-1 R37-1
+#00117: D20-1 U9-0
+#00122: IN3-0 ID7-1
+#00124: ID7-0 R39-1
+#00125: IN4-1 L9-0
+#00126: L9-1 R40-0
+#00127: R40-1 R41-0
+#00128: R41-1 D22-1 D23-0
+#00129: D22-0 U10-1 R42-1
+#00130: D23-1 U10-0
+#00135: IN4-0 ID8-1
+#00137: ID8-0 R44-1
+#00145: U12-8 U12-15 D12-2 R51-0 C12-0 C13-1 C19-1
+#00146: U12-9 U12-14 R50-1 C12-1 C13-0 C19-0
+#00147: PORT-0 U12-10 U12-13 D12-0 R50-0 R52-1 U8-6
+#00148: PORT-1 U12-11 U12-12 D12-1 R51-1 R52-0 U8-5
+#00149: R53-1 PWR-0
+#00151: R54-1 DATA-0
+#00153: R55-1 RUN-0
+#00160: IN1-1 K1-1
+#00161: IN1-2 R29-0
+#00163: K1-2 R57-0
+#00164: R57-1 D21-0 U15-1
+#00165: D24-1 D21-1 U15-0
+#00166: D24-0 R58-1
+#00167: K1-3 U15-3 R59-1
+#00171: K2-0 L10-0
+#00172: L10-1 R56-0
+#00173: R56-1 R60-0
+#00174: R60-1 D25-1 D26-0
+#00175: D25-0 R61-1 U14-1
+#00176: D26-1 U14-0
+#00177: K2-5 U14-3 R62-1
+#00183: IN2-0 ID9-1
+#00184: IN2-1 K2-1
+#00185: IN2-2 R63-0
+#00187: K2-2 R64-0
+#00188: D27-0 R64-1 U16-1
+#00189: D28-1 D27-1 U16-0
+#00190: R65-1 D28-0
+#00191: K2-3 R66-1 U16-3
++3.3V: U6-0 U6-1 U6-2 U6-3 U6-4 U6-5 U6-6 U6-7 U13-1 U13-3 C15-0 C15-1 C14-0 U12-1 U12-6 C5-0 C7-0 R4-0 R9-0 R14-0 R19-0 R38-0 R43-0 R59-0 R28-0 R62-0 R66-0 U8-7
++INPUT: D9-1 C6-0 C8-0 C2-0 R53-0 EMI2-0 ID5-0 ID9-0 R20-0 R15-0 R10-0 R5-0 R39-0 R44-0 R58-0 R65-0
+-INPUT: VIN-2 D6-0 C6-1 C8-1 C2-1 EMI2-2 R29-1 R63-1 R61-0 R3-0 R8-0 R13-0 R18-0 R23-0 R37-0 R42-0
+ADM_RXD: U1-6 U12-2 U8-3
+ADM_SE: U1-4 U12-3 U12-4 R49-1 U8-1 U8-2
+ADM_TXD: U1-5 U12-5 U8-0
+GND: U1-1 U1-28 PWR-1 EMI2-3 C9-1 U11-2 U11-4 U11-5 U11-6 U11-7 D3-0 C10-1 C4-1 C11-2 C11-3 C1-1 U13-0 C15-2 C15-3 C14-1 U12-0 U12-7 C5-1 C7-1 R49-0 U9-2 U10-2 U2-2 U3-2 U4-2 U5-2 U7-2 U15-2 U14-2 R24-1 R25-1 R26-1 R27-1 R45-1 R46-1 R47-1 R48-1 C3-1 DATA-1 RUN-1 U16-2 U8-4
+MCU_AD1: U6-15 U1-16 R24-0
+MCU_AD2: U6-14 U1-17 R25-0
+MCU_AD3: U6-13 U1-18 R26-0
+MCU_AD4: U6-12 U1-19 R27-0
+MCU_AD5: U6-11 U1-20 R45-0
+MCU_AD6: U6-10 U1-21 R46-0
+MCU_AD7: U6-9 U1-22 R47-0
+MCU_AD8: U6-8 U1-23 R48-0
+MCU_DI1: K1-4 U1-7
+MCU_DI2: K2-4 U1-8
+MCU_DI3: U1-9 U9-3 R38-1
+MCU_DI4: U1-10 U10-3 R43-1
+MCU_DI5: U1-13 U2-3 R4-1
+MCU_DI6: U1-14 U3-3 R9-1
+MCU_DI7: U1-27 U4-3 R14-1
+MCU_DI8: U1-26 U5-3 R19-1
+VCC/VDD: U1-29 U11-3 L7-1 C10-0 C4-0 C11-0 C11-1 C1-0 U13-2

@@ -23,6 +23,7 @@ class ReleaseRecord(BaseModel):
     version: str
     notes: str | None = None
     sha256: str
+    signature: str | None = None
     size_bytes: int
     min_template_version: int | None = None
     status: str
@@ -40,7 +41,7 @@ class JobRecord(BaseModel):
     error: str | None = None
 
 
-_RELEASE_COLS = ("release_id, product_id, version, notes, sha256, size_bytes, "
+_RELEASE_COLS = ("release_id, product_id, version, notes, sha256, signature, size_bytes, "
                  "min_template_version, status, created_at")
 JOB_ORDER = {"pending": 0, "sent": 1, "downloading": 2, "installed": 3, "failed": 3,
              "cancelled": 3}
@@ -113,15 +114,16 @@ class VersionStore:
     # --- firmware -----------------------------------------------------------------------------
 
     async def add_release(self, *, product_id: UUID, version: str, notes: str | None,
-                          sha256: str, image: bytes, min_template_version: int | None,
+                          sha256: str, signature: str | None, image: bytes,
+                          min_template_version: int | None,
                           user_id: int | None) -> ReleaseRecord:
         try:
             async with self._conn() as conn:
                 row = await (await conn.execute(
                     "INSERT INTO firmware_releases (product_id, version, notes, sha256, "
-                    "size_bytes, image, min_template_version, created_by) VALUES "
-                    f"(%s,%s,%s,%s,%s,%s,%s,%s) RETURNING {_RELEASE_COLS}",  # nosec B608
-                    (product_id, version, notes, sha256, len(image), image,
+                    "signature, size_bytes, image, min_template_version, created_by) VALUES "
+                    f"(%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING {_RELEASE_COLS}",  # nosec B608
+                    (product_id, version, notes, sha256, signature, len(image), image,
                      min_template_version, user_id))).fetchone()
         except psycopg.errors.UniqueViolation:
             raise PlatformError(f"version {version} exists for this product",

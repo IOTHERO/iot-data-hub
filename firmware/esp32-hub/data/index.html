@@ -9,16 +9,15 @@
 :root{--bg:#0a0c11;--bg2:#10131b;--card:rgba(255,255,255,.035);--card2:rgba(255,255,255,.06);--line:rgba(255,255,255,.08);
 --tx:#eef0f6;--mut:#8b93a7;--gold:#d9b46a;--gold2:#f6dfa6;--ok:#36d399;--bad:#ff5d6c;--warn:#ffb547;--info:#6aa8ff;
 --r:18px;--sh:0 10px 40px rgba(0,0,0,.45)}
-/* Persian: Vazirmatn (Google Fonts, OFL; Persian/Arabic characters only, in static/fonts). English and digits: Arial. */
-@font-face{font-family:"Vazirmatn";src:url(/static/fonts/vazirmatn-400.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
-@font-face{font-family:"Vazirmatn";src:url(/static/fonts/vazirmatn-700.woff2) format("woff2");font-weight:600 800;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+/* Persian: B Yekan on this computer, Arabic code points only. English and digits: Arial. */
+@font-face{font-family:"Persian UI";src:local("B Yekan");font-weight:100 900;font-style:normal;font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FEFC}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{font-family:"Vazirmatn",Arial,"Helvetica Neue",Helvetica,sans-serif;color:var(--tx);background:var(--bg);
+body{font-family:"Persian UI",Arial,sans-serif;color:var(--tx);background:var(--bg);
 background-image:radial-gradient(1200px 600px at 85% -10%,rgba(217,180,106,.13),transparent 60%),
 radial-gradient(900px 500px at -10% 110%,rgba(106,168,255,.08),transparent 60%);background-attachment:fixed;
 font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
-[dir=ltr] body{font-family:Arial,"Helvetica Neue",Helvetica,"Vazirmatn",sans-serif}
+[dir=ltr] body{font-family:"Persian UI",Arial,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 .hide{display:none!important}
 .gold{background:linear-gradient(135deg,var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -75,6 +74,10 @@ label.f>span{display:block;font-size:12px;color:var(--mut);margin-bottom:6px}
 .in,select.in,textarea.in{width:100%;padding:11px 14px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid var(--line);outline:none;transition:.2s}
 .in:focus{border-color:rgba(217,180,106,.6);box-shadow:0 0 0 4px rgba(217,180,106,.12)}
 .in.ltr{direction:ltr;text-align:left}
+[dir=rtl] .in.ltr[type=password]{text-align:right}
+.pw .in{padding-inline-end:44px}
+[dir=rtl] .pw .in{direction:ltr;text-align:right}
+[dir=ltr] .pw .in{direction:ltr;text-align:left}
 textarea.in{min-height:110px;font-family:Consolas,monospace;font-size:12px;direction:ltr}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px}
 .pw{position:relative}.pw .eye{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);cursor:pointer;padding:6px}
@@ -224,6 +227,36 @@ main,.card,.grid>*{min-width:0}
 .link b{flex:1;font-weight:600}.link span{color:var(--mut);font-size:12px;direction:ltr}
 .keybox{font-family:Consolas,monospace;font-size:12px;direction:ltr;text-align:left;word-break:break-all;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.35);border:1px dashed var(--line)}
 .tblwrap{overflow:auto}
+.foldhead{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;color:inherit;cursor:pointer;padding:0;text-align:inherit}
+.foldtitle{font-size:16px;font-weight:700}
+.chev{width:10px;height:10px;border-inline-end:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .2s;flex:none}
+.fold.shut .chev{transform:rotate(-135deg)}
+.fold.shut .foldbody{display:none}
+.foldbody{margin-top:12px}
+.scanbar .btn{flex:1 1 0;min-height:46px;min-width:0}
+.scanbar .btn.on{border-color:rgba(54,211,153,.55);color:var(--ok);box-shadow:0 0 18px rgba(54,211,153,.22)}
+.found{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;margin-bottom:10px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(0,0,0,.2));border:1px solid var(--line)}
+.found .ico{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;flex:none;position:relative;color:var(--ok);background:rgba(54,211,153,.12);box-shadow:0 0 0 1px rgba(54,211,153,.35),0 0 16px rgba(54,211,153,.28);animation:liveglow 1.8s ease-in-out infinite}
+.found.in .ico{color:var(--gold);background:rgba(217,180,106,.12);box-shadow:0 0 0 1px rgba(217,180,106,.4),0 0 16px rgba(217,180,106,.28)}
+.found .ico svg{width:26px;height:26px}
+.found .live{position:absolute;top:-4px;inset-inline-end:-4px;width:12px;height:12px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px #12151c,0 0 10px var(--ok);animation:pulse 1.2s ease-in-out infinite}
+.found .meta{flex:1;min-width:0}
+.found .meta b{display:block;font-size:15px}
+.found .meta small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.found .btn{flex:none;min-width:132px;height:46px}
+.found.have{opacity:.78}
+.found.have .ico{animation:none;color:var(--mut);background:rgba(255,255,255,.04);box-shadow:none}
+@keyframes liveglow{50%{filter:brightness(1.25)}}
+.note{padding:12px 14px;border-radius:14px;background:rgba(217,180,106,.08);border:1px solid rgba(217,180,106,.28);color:#f0e2c0;font-size:13px;line-height:1.7;margin:0 0 14px}
+.cthead,.ct{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.6fr) 132px 132px 108px;column-gap:12px;align-items:center}
+.cthead{color:var(--mut);font-size:12px;padding:0 0 6px}
+.ct{padding:8px 0}
+.ct+.ct{border-top:1px solid var(--line)}
+.ct .in{height:46px;margin:0;padding:0 14px;font-size:15px}
+.ct .tg{height:46px;margin:0;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.22)}
+.ct .tg span{white-space:nowrap;font-size:13px}
+.ct .btn{height:46px;width:100%;padding:0 10px;border-radius:12px}
+@media(max-width:720px){.cthead{display:none}.ct{grid-template-columns:1fr 1fr}.ct .btn{grid-column:1 / -1}}
 </style>
 </head>
 <body>
@@ -237,6 +270,7 @@ main,.card,.grid>*{min-width:0}
 <symbol id="i-re" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></symbol>
 <symbol id="i-eye" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
 <symbol id="i-lock" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+
 <symbol id="i-mod" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M7 4l13 8-13 8z"/></symbol>
 <symbol id="i-gsm" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M4 20V14M9 20V10M14 20V6M19 20V3"/></symbol>
@@ -299,6 +333,15 @@ main,.card,.grid>*{min-width:0}
         <div class="card stat"><div class="k" data-t="enrollment"></div><div class="v" id="sen" style="font-size:16px">-</div></div>
       </div>
       <div class="card" style="margin-top:16px">
+        <h3 data-t="fromApp"></h3>
+        <p class="note" data-t="fromAppSub"></p>
+        <div class="kv">
+          <span data-t="scenes"></span><b id="custScenes">—</b>
+          <span data-t="contacts"></span><b id="custContacts">—</b>
+          <span data-t="holidayCount"></span><b id="custHolidays">—</b>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
         <h3><span data-t="alarms"></span><small><button class="btn sm" id="ackBtn" data-t="ack"></button></small></h3>
         <div id="alarmList"></div>
       </div>
@@ -311,6 +354,20 @@ main,.card,.grid>*{min-width:0}
         <span style="color:var(--mut);font-size:12.5px" data-t="enrollSub"></span>
       </div>
       <div id="modList"></div>
+      <div class="card fold" id="findCard" style="margin-top:16px">
+        <button type="button" class="foldhead" id="findToggle">
+          <span class="foldtitle" data-t="findMods"></span>
+          <span class="chev"></span>
+        </button>
+        <div class="foldbody">
+          <p class="sub" data-t="findModsSub"></p>
+          <div class="bar scanbar">
+            <button type="button" class="btn" id="scanMods" data-t="scanManual"></button>
+            <button type="button" class="btn" id="scanAuto" data-t="scanAutoOff"></button>
+          </div>
+          <div id="foundMods"></div>
+        </div>
+      </div>
       <div class="card" style="margin-top:16px">
         <h3 data-t="registry"></h3>
         <p class="sub" data-t="registrySub"></p>
@@ -325,10 +382,11 @@ main,.card,.grid>*{min-width:0}
     <section class="page" id="p-scenes">
       <div class="card" style="margin-bottom:16px">
         <h3><span data-t="scenes"></span><small data-t="scenesSub"></small></h3>
+        <p class="note" data-t="sceneFromApp"></p>
         <div id="sceneList"></div>
       </div>
       <div class="card">
-        <h3 data-t="sceneEditor"></h3>
+        <h3 data-t="sceneJsonTitle"></h3>
         <p class="sub" data-t="sceneHelp"></p>
         <div class="bar" style="margin-bottom:10px">
           <select class="in" id="tplSel" style="max-width:260px"></select>
@@ -360,16 +418,17 @@ main,.card,.grid>*{min-width:0}
           <div class="bar" style="margin-bottom:10px"><button class="btn sm" id="scanBtn" data-t="scan"></button></div>
           <div class="nets" id="nets"></div>
           <label class="f"><span data-t="ssid"></span><input class="in ltr" data-k="net.wifiSsid" maxlength="32"></label>
-          <label class="f"><span data-t="password"></span><input class="in ltr" type="password" data-k="net.wifiPass" data-secret="net.wifiPassSet" maxlength="63" autocomplete="new-password"></label>
+          <label class="f"><span data-t="password"></span><div class="pw"><input class="in ltr" id="wpass" type="password" data-k="net.wifiPass" data-secret="net.wifiPassSet" maxlength="63" autocomplete="new-password"><button class="eye" type="button" data-eye="wpass"><svg width="18" height="18"><use href="#i-eye"/></svg></button></div></label>
           <label class="f"><span data-t="backupNet"></span><input class="in ltr" data-k="net.wifiSsid2" maxlength="32"></label>
-          <label class="f"><span data-t="password"></span><input class="in ltr" type="password" data-k="net.wifiPass2" data-secret="net.wifiPass2Set" maxlength="63" autocomplete="new-password"></label>
+          <label class="f"><span data-t="password"></span><div class="pw"><input class="in ltr" id="wpass2" type="password" data-k="net.wifiPass2" data-secret="net.wifiPass2Set" maxlength="63" autocomplete="new-password"><button class="eye" type="button" data-eye="wpass2"><svg width="18" height="18"><use href="#i-eye"/></svg></button></div></label>
         </div>
         <div class="card">
           <h3 data-t="server"></h3>
+          <p class="note" data-t="serverRole"></p>
           <p class="sub" data-t="serverSub"></p>
           <label class="tg"><span data-t="srvEnabled"></span><input type="checkbox" data-k="cloud.enabled"><i></i></label>
           <label class="f"><span data-t="hubId"></span><input class="in ltr" data-k="id.hubId" maxlength="32"></label>
-          <label class="f"><span data-t="hubSecret"></span><input class="in ltr" type="password" data-k="id.hubSecret" data-secret="id.hubSecretSet" maxlength="64" autocomplete="new-password"></label>
+          <label class="f"><span data-t="hubSecret"></span><div class="pw"><input class="in ltr" id="hsec" type="password" data-k="id.hubSecret" data-secret="id.hubSecretSet" maxlength="64" autocomplete="new-password"><button class="eye" type="button" data-eye="hsec"><svg width="18" height="18"><use href="#i-eye"/></svg></button></div></label>
           <label class="tg"><span data-t="tls"></span><input type="checkbox" data-k="cloud.tls"><i></i></label>
           <label class="f"><span data-t="caPem"></span><textarea class="in" rows="3" data-k="cloud.ca" data-secret="cloud.caSet" spellcheck="false"></textarea></label>
           <div class="bar" style="margin-bottom:12px"><button class="btn sm" id="caClear" data-t="clearCa"></button></div>
@@ -383,6 +442,7 @@ main,.card,.grid>*{min-width:0}
         </div>
         <div class="card">
           <h3 data-t="modBroker"></h3>
+          <p class="note" data-t="hubIsServer"></p>
           <p class="sub" data-t="modBrokerSub"></p>
           <div class="row">
             <label class="f"><span data-t="port"></span><input class="in ltr" type="number" data-k="modules.brokerPort" data-num></label>
@@ -407,20 +467,20 @@ main,.card,.grid>*{min-width:0}
         <div class="card">
           <h3><span data-t="gsm"></span><small id="gsmState"></small></h3>
           <label class="tg"><span data-t="gsmEnabled"></span><input type="checkbox" data-k="gsm.enabled"><i></i></label>
+          <label class="tg"><span data-t="gsmData"></span><input type="checkbox" data-k="gsm.data"><i></i></label>
+          <p class="sub" data-t="gsmDataHelp"></p>
+          <div class="kv" id="gsmLive">
+            <span data-t="gsmOp"></span><b id="gsmOp">—</b>
+            <span data-t="gsmCsq"></span><b id="gsmCsq">—</b>
+            <span data-t="gsmMv"></span><b id="gsmMv">—</b>
+          </div>
           <label class="f"><span>APN</span><input class="in ltr" data-k="gsm.apn" maxlength="31"></label>
-          <label class="f"><span data-t="simPin"></span><input class="in ltr" type="password" data-k="gsm.simPin" data-secret="gsm.simPinSet" maxlength="8" autocomplete="new-password"></label>
+          <label class="f"><span data-t="simPin"></span><div class="pw"><input class="in ltr" id="simpin" type="password" data-k="gsm.simPin" data-secret="gsm.simPinSet" maxlength="8" autocomplete="new-password"><button class="eye" type="button" data-eye="simpin"><svg width="18" height="18"><use href="#i-eye"/></svg></button></div></label>
           <label class="tg"><span data-t="smsEnabled"></span><input type="checkbox" data-k="gsm.smsEnabled"><i></i></label>
+          <div class="bar"><button class="btn sm" id="smsKeyNew" type="button" data-t="newSmsKey"></button></div>
           <label class="f"><span data-t="smsLang"></span><select class="in" data-k="gsm.smsLang">
             <option value="en" data-t="smsLangEn"></option><option value="fa" data-t="smsLangFa"></option></select></label>
           <p class="sub" data-t="smsHelp"></p>
-        </div>
-        <div class="card">
-          <h3 data-t="contacts"></h3>
-          <p class="sub" data-t="contactsSub"></p>
-          <div class="tblwrap"><table>
-            <thead><tr><th data-t="name"></th><th data-t="phone"></th><th data-t="cmds"></th><th data-t="alarmsShort"></th><th></th></tr></thead>
-            <tbody id="ctBody"></tbody></table></div>
-          <div class="bar" style="margin-top:14px"><button class="btn sm" id="ctAdd" data-t="addContact"></button></div>
         </div>
         <div class="card">
           <h3 data-t="clock"></h3>
@@ -435,6 +495,13 @@ main,.card,.grid>*{min-width:0}
           <p class="sub" data-t="holidaysHelp"></p>
         </div>
       </div>
+      <div class="card" style="margin-top:16px">
+        <h3 data-t="contacts"></h3>
+        <p class="note" data-t="contactsFromApp"></p>
+        <p class="sub" data-t="contactsSub"></p>
+        <div id="ctBody"></div>
+        <div class="bar" style="margin-top:14px"><button class="btn sm" id="ctAdd" type="button" data-t="addContact"></button></div>
+      </div>
     </section>
 
     <!-- SYSTEM -->
@@ -443,8 +510,8 @@ main,.card,.grid>*{min-width:0}
         <div class="card">
           <h3 data-t="general"></h3>
           <label class="f"><span data-t="devName"></span><input class="in" data-k="deviceName" maxlength="31"></label>
-          <label class="f"><span data-t="newAdmin"></span><input class="in ltr" type="password" data-k="system.adminPass" data-secret="system.adminPassSet" maxlength="32" autocomplete="new-password"></label>
-          <label class="f"><span data-t="apPass"></span><input class="in ltr" type="password" data-k="system.apPass" data-secret="system.apPassSet" maxlength="63" autocomplete="new-password"></label>
+          <label class="f"><span data-t="newAdmin"></span><div class="pw"><input class="in ltr" id="apass" type="password" data-k="system.adminPass" data-secret="system.adminPassSet" maxlength="32" autocomplete="new-password"><button class="eye" type="button" data-eye="apass"><svg width="18" height="18"><use href="#i-eye"/></svg></button></div></label>
+          <label class="f"><span data-t="apPass"></span><div class="pw"><input class="in ltr" id="appass" type="password" data-k="system.apPass" data-secret="system.apPassSet" maxlength="63" autocomplete="new-password"><button class="eye" type="button" data-eye="appass"><svg width="18" height="18"><use href="#i-eye"/></svg></button></div></label>
           <label class="f"><span data-t="logLevel"></span><select class="in" data-k="system.logLevel" data-num>
             <option value="0" data-t="lvE"></option><option value="1" data-t="lvW"></option><option value="2" data-t="lvI"></option><option value="3" data-t="lvD"></option></select></label>
         </div>

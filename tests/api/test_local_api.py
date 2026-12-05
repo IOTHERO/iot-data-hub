@@ -52,11 +52,21 @@ async def test_phone_switches_the_device_over_the_home_network(backend: Backend)
     assert cfg["local"]["enabled"] and cfg["local"]["key"] == entry["key"]
     assert (await b.client.get(f"/ingest/v1/devices/{device_id}/config")).status_code == 401
 
+    # zero-touch readiness: the key is made on demand; not ready until the address is known
+    r = await b.client.get("/api/platform/my/local-readiness", headers=sara)
+    assert r.json()["total"] == 1 and r.json()["devices"][0]["problems"] == ["no_address"]
+
     # the device says where it is on the home network; an internet address is ignored
     for addr in ("8.8.8.8", "192.168.1.50"):
         await b.client.post(f"/ingest/v1/devices/{device_id}/state", headers=auth,
                             json={"state": "online", "local_addr": addr})
     assert (await _keys(b, sara))[0]["local_addr"] == "192.168.1.50"
+
+    # zero-touch readiness: the key is made on demand; the home is ready once the address is known
+    r = (await b.client.get("/api/platform/my/local-readiness", headers=sara)).json()
+    assert r["ready"] == 1 and r["devices"][0]["local_addr"] == "192.168.1.50"
+    other = await b.client.get("/api/platform/my/local-readiness", headers=omid)
+    assert other.json()["total"] == 0
 
     sim = NativeDeviceSim(device_id, secret, {"relay_1": False})
     sim.receive(cfg)
@@ -88,6 +98,19 @@ async def test_phone_switches_the_device_over_the_home_network(backend: Backend)
             r = await lan.post("/local/v1/state", json={
                 "nonce": nonce, "sig": sign(entry["key"], device_id, nonce, "state")})
             assert r.json()["values"]["relay_1"] is False
+
+            # the phone gives the time to a device that has none (only the first time, signed)
+            iso = "2026-11-15T10:00:00Z"
+            nonce = (await lan.get("/local/v1/nonce")).json()["nonce"]
+            r = await lan.post("/local/v1/time", json={
+                "nonce": nonce, "time": iso,
+                "sig": sign(entry["key"], device_id, nonce, "time", iso)})
+            assert r.json() == {"ok": True, "set": True} and sim.clock == iso
+            nonce = (await lan.get("/local/v1/nonce")).json()["nonce"]
+            r = await lan.post("/local/v1/time", json={
+                "nonce": nonce, "time": "2030-01-01T00:00:00Z",
+                "sig": sign("A" * 43, device_id, nonce, "time", "2030-01-01T00:00:00Z")})
+            assert r.status_code == 401 and sim.clock == iso
 
     # back online: what the phone did over the Wi-Fi reaches the hub and its audit log
     assert await sim.report_local_http(b.client) == 2

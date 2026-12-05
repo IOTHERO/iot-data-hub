@@ -79,6 +79,7 @@ class EspHubSim:
         self._last_fire: dict[str, Any] = {}
         self._value_true: dict[str, bool] = {}
         self._client: Any = None
+        self._outbox: list[tuple[str, dict[str, Any], bool]] = []
         self.local_key_from_server = False
         self.registry: list[dict[str, Any]] = []     # from the server: who may sign in
         self.server_time: str | None = None
@@ -152,8 +153,27 @@ class EspHubSim:
         return f"{self.prefix}h/{self.hub_id}/{kind}"
 
     async def publish(self, kind: str, payload: dict[str, Any], *, retain: bool = False) -> None:
-        if self._client is not None:  # nothing is queued for a server that is gone
-            await self._client.publish(self.topic(kind), json.dumps(payload), qos=1, retain=retain)
+        """While the server is gone the message waits here and is sent once when the link
+        returns. The same payload is not sent twice (the server also ignores a repeated eid)."""
+        body = dict(payload)
+        if "eid" not in body:
+            raw = json.dumps({"k": kind, "p": body}, sort_keys=True, default=str)
+            body["eid"] = hashlib.sha256(raw.encode()).hexdigest()[:16]
+        if self._client is None:
+            if not any(item[1].get("eid") == body["eid"] for item in self._outbox):
+                if len(self._outbox) >= 64:
+                    self._outbox.pop(0)
+                self._outbox.append((kind, body, retain))
+            return
+        await self._client.publish(self.topic(kind), json.dumps(body), qos=1, retain=retain)
+
+    async def _flush(self) -> None:
+        pending, self._outbox = self._outbox, []
+        for kind, body, retain in pending:
+            if self._client is None:
+                self._outbox.append((kind, body, retain))
+                continue
+            await self._client.publish(self.topic(kind), json.dumps(body), qos=1, retain=retain)
 
     async def connect_cloud(self, host: str, port: int) -> None:
         import aiomqtt
@@ -172,6 +192,7 @@ class EspHubSim:
         await client.__aenter__()
         await client.subscribe(self.topic("down"), qos=1)
         self._client = client
+        await self._flush()
         await self.publish(
             "state",
             {
@@ -232,6 +253,13 @@ class EspHubSim:
                 sim.receive(
                     {"type": kind, **msg.get("p", {})} if kind in ("rules", "config") else msg["p"]
                 )
+        elif kind == "firmware":
+            body = dict(msg.get("p") or {})
+            sim = self._module(msg.get("d", ""))
+            if sim is not None:
+                sim.receive({"type": "ota", "job_id": body.get("job_id"),
+                             "version": body.get("version"), "sha256": body.get("sha256"),
+                             "size": body.get("size"), "url": body.get("url")})
         elif kind == "registry":
             self.registry = list(msg.get("modules") or [])
         elif kind == "time":

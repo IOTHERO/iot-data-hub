@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from backend.deps import ServicesDep, client_addr, require
 from backend.errors import ApiError, Conflict, Forbidden, Invalid, NotFound
+from backend.names import channel_rows
 from backend.rbac import Principal
 from hub.models import SEGMENT_PATTERN
 from hub.platform.devices import (
@@ -293,6 +294,7 @@ async def publish_version(product_id: UUID, version: int, svc: ServicesDep, p: M
     await svc.store.add_auth_audit("product_version_published", p.username, user_id=p.user_id,
                                    client_addr=client_addr(request),
                                    detail={"product_id": str(product_id), "version": version})
+    await svc.local.push_product(product_id)   # coil timing rides with the rest of the config
     return record
 
 
@@ -470,6 +472,19 @@ async def get_device(device_id: str, svc: ServicesDep, p: Reader) -> PlatformDev
         return await svc.store.platform.device(_orgs(p, "product.read"), device_id)
     except PlatformError as exc:
         raise _api_error(exc) from None
+
+
+@router.get("/devices/{device_id}/channels")
+async def device_channels(device_id: str, svc: ServicesDep, p: Reader) -> list[dict[str, Any]]:
+    """Each channel's maker name and the name the buyer set, for the maker's device page."""
+    try:
+        record = await svc.store.platform.device(_orgs(p, "product.read"), device_id)
+    except PlatformError as exc:
+        raise _api_error(exc) from None
+    template = await svc.store.platform.template(record.product_id, record.version)
+    owner = await svc.store.accounts.owner_org(None, device_id)
+    labels = await svc.store.home.labels([owner], [device_id]) if owner else {}
+    return channel_rows(device_id, template.tags, labels)
 
 
 class DevicePatch(BaseModel):
@@ -769,7 +784,15 @@ async def my_hub_status(device_id: str, svc: ServicesDep, p: Viewer) -> dict[str
     if not orgs or device_id not in await svc.store.accounts.access_levels(orgs, [device_id]):
         raise NotFound("device not found")
     relay = svc.ingest.relay
-    return relay.summary(device_id) | {"behind_hub": relay.route(device_id)}
+    options = await svc.store.home.options_of(device_id)
+    gsm = options.get("gsm") if isinstance(options.get("gsm"), dict) else {"contacts": []}
+    rs485 = options.get("rs485") if isinstance(options.get("rs485"), dict) else None
+    body = relay.summary(device_id) | {"behind_hub": relay.route(device_id), "gsm": gsm,
+                                      "rs485": rs485}
+    stored = options.get("hub_scenes")
+    if isinstance(stored, list):
+        body["scenes"] = stored
+    return body
 
 
 class HubScenesIn(BaseModel):
@@ -786,15 +809,16 @@ async def put_hub_scenes(device_id: str, body: HubScenesIn, svc: ServicesDep, p:
     await svc.claims._owner(p, device_id)
     if len(json.dumps(body.scenes)) > 8192:
         raise Invalid("the hub holds at most 8 KB of scenes", code="too_large")
+    pending = False
     try:
         await svc.ingest.relay.scenes(device_id, body.scenes)
     except ConnectionError:
-        raise Conflict("the hub is not connected", code="hub_offline") from None
+        pending = True
     await svc.store.add_auth_audit("platform_device_updated", p.username, user_id=p.user_id,
                                    client_addr=client_addr(request),
                                    detail={"device_id": device_id, "changed": ["hub_scenes"],
                                            "by": "owner"})
-    return {"scenes": len(body.scenes)}
+    return {"scenes": len(body.scenes), "pending": pending}
 
 
 @router.post("/my/devices/{device_id}/hub/scenes/{scene_id}/run", status_code=202)
@@ -803,6 +827,68 @@ async def run_hub_scene(device_id: str, scene_id: str, svc: ServicesDep, p: Shar
     if not svc.ingest.relay.hub_online(device_id):
         raise Conflict("the hub is not connected", code="hub_offline")
     await svc.ingest.relay.run_scene(device_id, scene_id[:32])
+
+
+class GsmContactIn(BaseModel):
+    number: str = Field(pattern=r"^\+?[0-9]{8,15}$")
+    name: str = Field(default="", max_length=24)
+    alarms: bool = True
+    commands: bool = True
+
+
+class HubGsmIn(BaseModel):
+    enabled: bool = True
+    contacts: list[GsmContactIn] = Field(default_factory=list, max_length=10)
+
+
+class Rs485In(BaseModel):
+    addr: int = Field(ge=1, le=247)
+    kind: Literal["relay", "input"] = "relay"
+
+
+@router.put("/my/devices/{device_id}/hub/sms")
+async def put_hub_sms(device_id: str, body: HubGsmIn, svc: ServicesDep, p: Sharer,
+                      request: Request) -> dict[str, Any]:
+    """Numbers the hub's own GSM modem may text and take commands from. Stored on the hub
+    and pushed with its settings; the modem sends them when the internet is down."""
+    await svc.claims._owner(p, device_id)
+    contacts = [c.model_dump() for c in body.contacts]
+    await svc.store.home.merge_options(device_id, {"gsm": {"enabled": body.enabled,
+                                                           "contacts": contacts}})
+    await svc.store.add_auth_audit("platform_device_updated", p.username, user_id=p.user_id,
+                                   client_addr=client_addr(request),
+                                   detail={"device_id": device_id, "changed": ["hub_sms"],
+                                           "by": "owner"})
+    if svc.ingest.relay.hub_online(device_id):
+        try:
+            await svc.ingest.relay.push_hubconfig(device_id)
+        except ConnectionError:
+            pass
+    return {"contacts": len(contacts), "enabled": body.enabled}
+
+
+@router.put("/my/devices/{hub_id}/modules/{module_id}/rs485")
+async def put_module_rs485(hub_id: str, module_id: str, body: Rs485In, svc: ServicesDep,
+                           p: Sharer, request: Request) -> dict[str, Any]:
+    """Register a module on this hub's RS-485 bus. Both must belong to the caller. The hub
+    learns the address the next time it is online."""
+    await svc.claims._owner(p, hub_id)
+    await svc.claims._owner(p, module_id)
+    if not await svc.ingest.relay.allowed(hub_id, module_id):
+        raise Invalid("that module is not in the same home as this hub", code="hub_required")
+    await svc.store.home.merge_options(module_id, {"rs485": {"addr": body.addr, "kind": body.kind}})
+    await svc.store.add_auth_audit("platform_device_updated", p.username, user_id=p.user_id,
+                                   client_addr=client_addr(request),
+                                   detail={"device_id": module_id, "hub_id": hub_id,
+                                           "changed": ["rs485"], "by": "owner"})
+    pending = True
+    if svc.ingest.relay.hub_online(hub_id):
+        try:
+            await svc.ingest.relay.welcome(hub_id)
+            pending = False
+        except ConnectionError:
+            pending = True
+    return {"addr": body.addr, "kind": body.kind, "pending": pending}
 
 
 class Point(BaseModel):

@@ -22,6 +22,8 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
   final _identifier = TextEditingController();
   final _code = TextEditingController();
   final _name = TextEditingController();
+  final _ssid = TextEditingController();
+  final _pass = TextEditingController();
   bool _busy = false;
   String? _error;
 
@@ -111,6 +113,21 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
           Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: tk.warn))),
         const SizedBox(height: 16),
         WebButton(s.t('add.submit'), kind: BtnKind.primary, block: true, onTap: _busy ? null : _submit),
+        const SizedBox(height: 16),
+        Text(s.t('add.wifi_help'), style: TextStyle(fontSize: 12, height: 1.7, color: tk.muted)),
+        const SizedBox(height: 8),
+        WebField(label: s.t('add.ssid'), child: TextField(controller: _ssid)),
+        const SizedBox(height: 12),
+        WebField(label: s.t('add.wifi_pass'), child: TextField(controller: _pass, obscureText: true)),
+        const SizedBox(height: 8),
+        WebButton(s.t('add.wifi'), block: true, onTap: _busy ? null : () async {
+          setState(() => _busy = true);
+          final ok = await s.api.local.provisionWifi(_ssid.text.trim(), _pass.text);
+          if (!mounted) return;
+          setState(() => _busy = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(s.t(ok ? 'add.wifi_sent' : 'add.wifi_skip'))));
+        }),
       ]),
       WebCard(
         tight: true,

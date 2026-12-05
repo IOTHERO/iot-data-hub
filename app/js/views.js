@@ -8,6 +8,7 @@ import { remotesBox } from "./remotes.js";
 import { customBody, customEditor, customTitle } from "./custom.js";
 import { climateCard, climateKeys, climateSets } from "./climate.js";
 import { logo as brandLogo } from "./logo.js";
+import { localNotes, provisionWifi } from "./local.js";
 import { api, changed, loading, section, viewsOf, dialog, errorText, h, home, icon, imageUrl, lang, loadLanguage, logout, name, num,
   saved, SCENE_TONE, scroller, session, setAccent, t, toast, when, homeLayout, setHomeLayout } from "./core.js";
 
@@ -63,6 +64,13 @@ export function nav(active) {
 }
 
 function online(dev) { return dev.state === "online"; }
+
+/** Three words only: connected, local only, or cut. No address and no key. */
+function linkChip(dev) {
+  const local = document.body.classList.contains("is-local");
+  const key = !online(dev) ? "link.down" : local ? "link.local" : "link.up";
+  return h("span", { class: `chip ${key === "link.down" ? "warn" : "ok"}` }, h("span", { class: "dot" }), t(key));
+}
 
 /** The icon of a device from what its template has. */
 function deviceIcon(dev, view) {
@@ -354,6 +362,7 @@ export function home_(state) {
       h("div", { class: "stack tight" }, h("span", { class: "greet" }, t(greeting())), homeBtn),
       h("div", { class: "row" }, bell, avatar)),
     alarm,
+    localBanner(),
     ...homeLayout().filter((r) => r.on).map((r) => blocks[r.key]()));
   let room = saved.get("app.room") || "all";
   let groupsKey = "";
@@ -531,9 +540,7 @@ export function device(state, id, focus = null) {
       icon("gear"));
     const parts = [header(d.name, "#/home", sub, gear),
       h("div", { class: "row wrap" },
-        h("span", { class: `chip ${online(d) ? "ok" : "warn"}` }, h("span", { class: "dot" }),
-          online(d) ? t("device.online") : t("device.offline"),
-          d.last_seen ? ` · ${when(d.last_seen)}` : ""),
+        linkChip(d),
         h("span", { class: "chip ltr" }, [protoLabel(d), d.firmware_version ? `FW ${d.firmware_version}` : null]
           .filter(Boolean).join(" · ")),
         d.warranty_until ? h("span", { class: "chip" }, t("device.warranty_until", { date: jalali(d.warranty_until) }))
@@ -662,12 +669,10 @@ async function hubCard(id, owner) {
   });
   return h("section", { class: "card stack" },
     h("div", { class: "row between" }, h("h2", { class: "h2" }, t("hub.title")),
-      h("span", { class: `chip ${s.state === "online" ? "ok" : "warn"}` }, h("span", { class: "dot" }),
-        t(s.state === "online" ? "device.online" : "device.offline"))),
+      linkChip({ state: s.state === "online" ? "online" : "offline" })),
+    h("p", { class: "tiny muted lh" }, t("hub.offline_ok")),
     h("div", { class: "reading" }, h("span", { class: "muted" }, t("hub.modules")),
       h("b", {}, num(s.online_count ?? s.modules.length), " / ", num(s.module_count ?? s.modules.length))),
-    s.local_addr ? h("div", { class: "reading" }, h("span", { class: "muted" }, t("hub.address")),
-      h("b", { class: "ltr" }, s.local_addr)) : null,
     s.alarms.length ? h("div", { class: "stack tight" }, h("span", { class: "label" }, t("hub.alarms")),
       s.alarms.map((a) => h("div", { class: "row small warn-text" }, icon("alert"), a.text || a.code))) : null,
     scenes.length ? h("div", { class: "stack tight" }, h("span", { class: "label" }, t("hub.scenes")),
@@ -675,7 +680,87 @@ async function hubCard(id, owner) {
     s.scene_log.length ? h("div", { class: "stack tight" }, h("span", { class: "label" }, t("hub.scene_log")),
       s.scene_log.slice(-5).reverse().map((e) => h("div", { class: "row between small" },
         h("span", {}, e.scene || "—"), h("span", { class: "muted" }, e.at ? when(e.at) : "")))) : null,
+    owner ? sceneForm(id, s) : null,
+    owner ? smsForm(id, s.gsm) : null,
+    owner ? rs485Form(id, s.modules || []) : null,
     h("p", { class: "tiny muted lh" }, t("hub.help")));
+}
+
+function localBanner() {
+  const n = localNotes();
+  if (!n.guest && !n.stale) return null;
+  return h("p", { class: "small warn-text lh" }, t(n.guest ? "local.guest" : "local.stale"));
+}
+
+function sceneForm(id, s) {
+  const nameF = field(t("hub.scene_name"), {});
+  const at = field(t("hub.scene_time"), { dir: "ltr", placeholder: "18:30" });
+  const manual = h("input", { type: "checkbox" });
+  const tag = field(t("hub.scene_tag"), { dir: "ltr", value: "relay_1" });
+  const tag2 = field(t("hub.scene_tag"), { dir: "ltr", value: "relay_1" });
+  const choices = (extra) => [...(extra ? [extra] : []),
+    ...(s.modules || []).map((m) => h("option", { value: m }, m))];
+  const module = h("select", { class: "input", "aria-label": t("hub.scene_module") },
+    choices());
+  const module2 = h("select", { class: "input", "aria-label": t("hub.scene_module") },
+    choices(h("option", { value: "" }, "—")));
+  const save = h("button", { class: "btn", type: "button" }, t("hub.scene_save"));
+  save.addEventListener("click", busy(save, async () => {
+    const device = module.value;
+    if (!device || !nameF.input.value.trim()) return;
+    const sceneId = `s${Date.now().toString(36)}`.slice(0, 16);
+    const clock = /^\d{2}:\d{2}$/.test(at.input.value);
+    const trigger = manual.checked || !clock ? { type: "manual" } : { type: "time", at: at.input.value };
+    const actions = [{ type: "write", device, tag: tag.input.value.trim() || "relay_1", value: true }];
+    if (module2.value && module2.value !== device) {
+      actions.push({ type: "write", device: module2.value,
+        tag: tag2.input.value.trim() || "relay_1", value: true });
+    }
+    const scene = { id: sceneId, name: nameF.input.value.trim().slice(0, 31), enabled: true,
+      trigger, actions };
+    const kept = (s.scenes || []).filter((x) => x && Array.isArray(x.actions));
+    await api("PUT", `/api/platform/my/devices/${id}/hub/scenes`, { scenes: [...kept, scene] });
+    toast(t("hub.scene_sent"), "ok");
+  }));
+  return h("div", { class: "stack tight" }, h("span", { class: "label" }, t("hub.edit")),
+    nameF.el, h("label", { class: "row small" }, manual, t("hub.scene_manual")), at.el,
+    module, tag.el, module2, tag2.el, save);
+}
+
+function smsForm(id, gsm) {
+  const number = field(t("hub.sms_number"), { dir: "ltr", inputmode: "tel" });
+  const person = field(t("hub.sms_name"), {});
+  const alarms = h("input", { type: "checkbox", checked: true });
+  const commands = h("input", { type: "checkbox", checked: true });
+  const save = h("button", { class: "btn", type: "button" }, t("hub.sms"));
+  save.addEventListener("click", busy(save, async () => {
+    const contacts = [...((gsm && gsm.contacts) || []), {
+      number: number.input.value.trim(), name: person.input.value.trim(),
+      alarms: alarms.checked, commands: commands.checked }];
+    await api("PUT", `/api/platform/my/devices/${id}/hub/sms`, { enabled: true, contacts });
+    toast(t("hub.sms_saved"), "ok");
+  }));
+  const list = ((gsm && gsm.contacts) || []).map((c) => h("div", { class: "small ltr" }, c.number));
+  return h("div", { class: "stack tight" }, h("span", { class: "label" }, t("hub.sms")), ...list,
+    number.el, person.el, h("label", { class: "row small" }, alarms, t("hub.sms_alarms")),
+    h("label", { class: "row small" }, commands, t("hub.sms_commands")), save);
+}
+
+function rs485Form(hubId, modules) {
+  if (!modules.length) return null;
+  const module = h("select", { class: "input", "aria-label": t("hub.rs485") },
+    modules.map((m) => h("option", { value: m }, m)));
+  const addr = field(t("hub.rs485_addr"), { type: "number", min: "1", max: "247", value: "1" });
+  const kind = h("select", { class: "input", "aria-label": t("hub.rs485_kind") },
+    h("option", { value: "relay" }, "relay"), h("option", { value: "input" }, "input"));
+  const save = h("button", { class: "btn", type: "button" }, t("hub.rs485"));
+  save.addEventListener("click", busy(save, async () => {
+    await api("PUT", `/api/platform/my/devices/${hubId}/modules/${encodeURIComponent(module.value)}/rs485`,
+      { addr: Number(addr.input.value), kind: kind.value });
+    toast(t("hub.rs485_saved"), "ok");
+  }));
+  return h("div", { class: "stack tight" }, h("span", { class: "label" }, t("hub.rs485")),
+    module, addr.el, kind, save);
 }
 
 /** A sticky row of the page's sections: a touch scrolls to one; the one on screen lights up. */
@@ -947,8 +1032,17 @@ export function add(state, prefill = {}) {
   const code = field(t("add.code"), { dir: "ltr", value: prefill.code || "",
     autocapitalize: "characters", placeholder: "XXXX-XXXX-XXXX", class: "input code-input wide" });
   const label = field(t("add.name"), {});
+  const ssid = field(t("add.ssid"), {});
+  const pass = field(t("add.wifi_pass"), { type: "password", autocomplete: "off" });
   const submit = h("button", { class: "btn primary block", type: "submit" }, t("add.submit"));
-  const form = h("form", { class: "stack" }, ident.el, code.el, label.el, submit);
+  const wifi = h("button", { class: "btn block", type: "button" }, t("add.wifi"));
+  wifi.addEventListener("click", busy(wifi, async () => {
+    const r = await provisionWifi(ssid.input.value.trim(), pass.input.value);
+    if (r.status === 200 && r.data.ok) toast(t("add.wifi_sent"), "ok");
+    else toast(t("add.wifi_skip"), "err");
+  }));
+  const form = h("form", { class: "stack" }, ident.el, code.el, label.el, submit,
+    h("p", { class: "tiny muted lh" }, t("add.wifi_help")), ssid.el, pass.el, wifi);
   form.addEventListener("submit", busy(submit, async () => {
     // into the selected home when the user owns it; else the personal home
     const target = home.id ? (await homes()).find((m) => m.org_id === home.id) : null;
@@ -1203,10 +1297,15 @@ const ACCENTS = [["", "#19B8D0"], ["gold", "#E8B86A"], ["teal", "#7FD1C7"], ["vi
 export function me(state) {
   const orgs = h("div", { class: "stack" });
   const invites = h("div", { class: "stack" });
+  const picked = saved.get("app.accent") || "";
+  const apply = (value) => { setAccent(value); go("#/me");
+    window.dispatchEvent(new HashChangeEvent("hashchange")); };
+  const custom = h("input", { type: "color", "aria-label": t("me.accent"),
+    value: /^#[0-9A-Fa-f]{6}$/.test(picked) ? picked : "#19B8D0",
+    onchange: (ev) => apply(ev.target.value) });
   const accentRow = h("div", { class: "row wrap" }, ACCENTS.map(([key, color]) => h("button", {
     class: `swatch sw-${key || "brand"} ${(document.documentElement.dataset.accent || "") === key ? "on" : ""}`,
-    "aria-label": t("me.accent_x", { x: color }), onclick: () => { setAccent(key); go("#/me");
-      window.dispatchEvent(new HashChangeEvent("hashchange")); } })));
+    "aria-label": t("me.accent_x", { x: color }), onclick: () => apply(key) })), custom);
   const page = h("div", { class: "page" },
     h("div", { class: "row" }, h("span", { class: "avatar lg" }, (state.me?.display_name || "?").trim().charAt(0)),
       h("div", { class: "stack tight grow" }, h("h1", { class: "h2" }, state.me?.display_name || ""),

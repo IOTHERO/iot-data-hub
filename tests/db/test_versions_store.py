@@ -15,6 +15,8 @@ pytestmark = pytest.mark.postgres
 
 
 def test_up_down_up(database_url: str) -> None:
+    rollback(database_url, "0024_holiday_delete")
+    rollback(database_url, "0023_firmware_signature")
     rollback(database_url, "0022_security_modes")
     rollback(database_url, "0021_alerts_remotes")
     rollback(database_url, "0020_local_control")
@@ -34,7 +36,9 @@ def test_up_down_up(database_url: str) -> None:
                                      "0019_claim_pairing",
                                      "0020_local_control",
                                      "0021_alerts_remotes",
-                                     "0022_security_modes"]
+                                     "0022_security_modes",
+                                     "0023_firmware_signature",
+                                     "0024_holiday_delete"]
 
 
 async def test_rollback_refused_with_releases(store: Any, database_url: str) -> None:
@@ -43,8 +47,11 @@ async def test_rollback_refused_with_releases(store: Any, database_url: str) -> 
     image = b"firmware"
     await store.versions.add_release(product_id=product.product_id, version="1.0.0",
                                      notes=None, sha256=hashlib.sha256(image).hexdigest(),
-                                     image=image, min_template_version=None, user_id=None)
+                                     signature=None, image=image, min_template_version=None,
+                                     user_id=None)
     with pytest.raises(psycopg.Error, match="firmware releases exist"):
+        rollback(database_url, "0024_holiday_delete")
+        rollback(database_url, "0023_firmware_signature")
         rollback(database_url, "0022_security_modes")
         rollback(database_url, "0021_alerts_remotes")
         rollback(database_url, "0020_local_control")

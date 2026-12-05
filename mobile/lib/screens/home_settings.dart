@@ -213,6 +213,15 @@ class _HomeSettingsScreenState extends State<HomeSettingsScreen> {
     }
   }
 
+  Future<void> _deleteHoliday(Object id) async {
+    try {
+      await widget.state.api.call('DELETE', '/api/platform/organizations/$_org/holidays/$id');
+      _loadHolidays();
+    } on ApiError catch (e) {
+      _toast(e.message);
+    }
+  }
+
   Widget _card(String title, List<Widget> children, {String? help}) {
     final tk = Tk.of(context);
     return Padding(
@@ -288,7 +297,15 @@ class _HomeSettingsScreenState extends State<HomeSettingsScreen> {
               leading: Icon(h['source'] == 'organization' ? Icons.home_rounded : Icons.event_rounded,
                   color: h['source'] == 'organization' ? tk.accent : tk.muted),
               title: Text('${h['name']}'),
-              trailing: Text(s.i18n.num(h['date']), textDirection: TextDirection.ltr),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(s.i18n.num(h['date']), textDirection: TextDirection.ltr),
+                if (_owner && h['source'] == 'organization' && h['holiday_id'] != null)
+                  IconButton(
+                    tooltip: s.t('auto.delete'),
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => _deleteHoliday(h['holiday_id']),
+                  ),
+              ]),
             ),
           WebButton(s.t('mobile.holiday_add'), icon: Icons.add_rounded, block: true, onTap: _owner ? _addHoliday : null),
         ]),

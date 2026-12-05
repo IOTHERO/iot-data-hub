@@ -4,6 +4,8 @@
 // everything above: its values go through the same path (moduleMessage -> scenes, portal, the
 // server as h/<hub>/up), and commands for it (server, phone, SMS, scenes) become Modbus writes.
 //
+// DEVICE 8DI (TiTiInput8, registry "kind":"input"): discrete inputs 0..7 = input_1..input_8
+//   (FC2 read); read-only, a command for it is refused with "unsupported".
 // DEVICE 8DO map (TiTiRelay8 README "Modbus RTU map", start addresses 0):
 //   coils 0..7 = relay_1..relay_8 (FC1 read, FC5 write)
 //   holding 2..9 = pulse relay 1..8 in 0.1 s (FC6)
@@ -63,12 +65,15 @@ static bool transact(uint8_t *req, size_t n, uint8_t *rx, size_t want) {
   return rx[want - 2] == (rc & 0xFF) && rx[want - 1] == (rc >> 8);
 }
 
-static bool readCoils(uint8_t addr, uint8_t &out) {
-  uint8_t req[8] = {addr, 0x01, 0, 0, 0, 8}, rx[6];
+// fn 0x01 = coils (DEVICE 8DO relays), 0x02 = discrete inputs (DEVICE 8DI inputs); 8 bits from address 0
+static bool readBits(uint8_t addr, uint8_t fn, uint8_t &out) {
+  uint8_t req[8] = {addr, fn, 0, 0, 0, 8}, rx[6];
   if (!transact(req, 6, rx, 6) || rx[2] != 1) return false;
   out = rx[3];
   return true;
 }
+
+static bool readCoils(uint8_t addr, uint8_t &out) { return readBits(addr, 0x01, out); }
 
 static bool writeCoil(uint8_t addr, uint16_t coil, bool on) {
   uint8_t req[8] = {addr, 0x05, (uint8_t)(coil >> 8), (uint8_t)coil, (uint8_t)(on ? 0xFF : 0), 0}, rx[8];
@@ -88,9 +93,9 @@ static void report(Module &m, uint8_t coils, bool force) {
   if (force || !s.known || coils != s.coils || millis() - s.sentAt > RTU_REPORT_MS) {
     JsonDocument d;
     JsonObject v = d["values"].to<JsonObject>();
-    char key[10];
+    char key[12];
     for (uint8_t r = 0; r < 8; r++) {
-      snprintf(key, sizeof key, "relay_%u", r + 1);
+      snprintf(key, sizeof key, m.input ? "input_%u" : "relay_%u", r + 1);
       v[key] = (bool)((coils >> r) & 1);
     }
     String out;
@@ -117,8 +122,8 @@ void rtuLoop() {
   for (size_t tries = 0; tries < modules.size(); tries++) {
     Module &m = modules[nextIdx++ % modules.size()];
     if (!m.rtu) continue;
-    uint8_t coils;
-    if (readCoils(m.rtu, coils)) report(m, coils, false);
+    uint8_t bits;                                       // coils (8DO) or discrete inputs (8DI)
+    if (readBits(m.rtu, m.input ? 0x02 : 0x01, bits)) report(m, bits, false);
     else seenOf(m.id).known = false;                    // silence: offline after the usual time
     return;
   }
@@ -143,6 +148,10 @@ bool rtuSend(Module &m, const String &topic, const String &payload) {
     serializeJson(a, out);
     moduleMessage(m.id, "ack", out);
   };
+  if (m.input) {                                         // DEVICE 8DI: inputs only, nothing to write
+    ack("failed", "unsupported", -1);
+    return false;
+  }
   int relay = tag.startsWith("relay_") ? tag.substring(6).toInt() : 0;
   JsonVariantConst v = d["value"];
   if (relay < 1 || relay > 8 || !(v.is<bool>() || v.is<int>())) {

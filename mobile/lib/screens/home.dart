@@ -4,11 +4,13 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
 import '../core/app_state.dart';
 import '../core/live.dart';
+import '../core/local.dart' show Readiness;
 import '../ui/hscroll.dart';
 import '../ui/kit.dart';
 import '../ui/outputs.dart';
@@ -80,6 +82,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 as List).cast<Map<String, dynamic>>();
       }
       error = null;
+      // which devices this phone could still switch without the internet (shown as a strip)
+      unawaited(s.api.refreshReadiness([for (final v in views) v['device']['device_id'] as String])
+          .catchError((_) {}));
     } on ApiError catch (e) {
       error = s.i18n.has('errors.${e.code}') ? s.t('errors.${e.code}') : e.message;
     } catch (e) {
@@ -248,6 +253,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Avatar(name: '${s.me?['display_name'] ?? ''}', onTap: widget.openMe),
         ]),
         AlarmBar(state: s),                // a pulsing red bar while a PIR / magnet / smoke alert is open
+        _OfflineReady(state: s),
         if (error != null) Padding(padding: const EdgeInsets.only(top: 16), child: Text(error!)),
         ...[for (final (key, on) in s.homeLayout) if (on) blocks[key]!()].nonNulls,
       ])),
@@ -359,6 +365,42 @@ class _HomeScreenState extends State<HomeScreen> {
     if (picked == null) return;
     await s.setHome(picked.isEmpty ? null : picked);
     _load();
+  }
+}
+
+/// "Ready for use without the internet": green when every device can be switched over the home
+/// Wi-Fi, an amber hint with what to do when some cannot. Nothing on the web preview.
+class _OfflineReady extends StatelessWidget {
+  const _OfflineReady({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    if (kIsWeb) return const SizedBox.shrink();
+    return ValueListenableBuilder<Readiness?>(
+      valueListenable: state.api.readiness,
+      builder: (context, r, _) {
+        if (r == null || (r.ready.isEmpty && r.missing.isEmpty)) return const SizedBox.shrink();
+        final tk = Tk.of(context);
+        final ok = r.all;
+        final base = ok
+            ? state.t('local.ready')
+            : state.t('local.not_ready').replaceAll('{n}', state.i18n.num(r.missing.length));
+        final extra = r.guest ? state.t('local.guest') : r.stale ? state.t('local.stale') : '';
+        final text = extra.isEmpty ? base : '$base\n$extra';
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Row(children: [
+            Icon(ok ? Icons.wifi_tethering_rounded : Icons.wifi_find_rounded,
+                size: 18, color: ok ? tk.ok : tk.warn),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text,
+                style: TextStyle(fontSize: 12, height: 1.6, color: ok ? tk.muted : tk.warn))),
+          ]),
+        );
+      },
+    );
   }
 }
 
