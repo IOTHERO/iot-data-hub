@@ -81,7 +81,7 @@ The start address of each table is set in the portal (`mb.base`), as in TiTiRela
 | `cloud.cpp` | MQTT: one uplink, the hub on the LAN or the cloud server |
 | `hubapi.cpp` | HTTPS to the hub: local key, firmware update |
 | `local.cpp` | read-only local status over the home Wi-Fi |
-| `rules.cpp` | clock from the hub; rules are ignored in this version |
+| `rules.cpp` | offline rules while the server is out of reach; a write is refused because this module has no output |
 | `modbus.cpp` | Modbus RTU slave |
 | `portal.cpp` | config portal (web) and settings JSON |
 | `platform/product-template.json` | the product for the maker panel: 8 `digital_input` tags, native and Modbus bindings |

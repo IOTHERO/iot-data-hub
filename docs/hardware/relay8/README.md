@@ -25,7 +25,7 @@ The module's reference page, in the format every hardware module follows, is
 
 ## Upstream
 
-`firmware/TiTiRelay8/` is a copy of `https://github.com/IOTHERO/TiTiRelay8` at commit `7cbbe2e`
+`firmware/TiTiRelay8/` is a copy of `https://github.com/IOTHERO/TiTiRelay8` at commit `fc2fc3b`
 (2026-11-15). The working copy is `../2. TiTiRelay8`, next to this repository. To change the
 firmware, change it upstream first, then copy the tracked files (`git ls-files`) and update this
 commit. Never copy `build/`, `release/` or `certs/`. The PCB design (Proteus 8.16, Gerbers,

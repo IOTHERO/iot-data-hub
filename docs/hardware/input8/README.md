@@ -33,7 +33,8 @@ docs/fa/platform/esp32-hub-device-8di.md   Persian overview for plant / platform
 - Firmware: imported on 2026-11-19 from the working tree of `3. TiTiInput8` (the Input-8
   conversion, uncommitted, on top of TiTiRelay8 commit `c980351`; that folder's `origin` is the
   TiTiRelay8 repository). Left out: `certs/` (site-specific device CA, gitignored) and build outputs.
-  **From now on `firmware/TiTiInput8/` is the versioned source.** Build there with
+  **`firmware/TiTiInput8/` is the versioned source**, and the same tree is on
+  `https://github.com/IOTHERO/TiTiInput8` at commit `a92d32e`. Build there with
   `tools/build_release.ps1`; the folder must keep the sketch name `TiTiInput8`.
 - Hardware: `Mahdiyan/8 DI/14021011 8DI.pdsprj` and the CAM set in `Mahdiyan/8 DI/altium/`
   (outside this repository).

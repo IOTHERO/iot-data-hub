@@ -1,6 +1,6 @@
 # TiTi Relay-8: firmware and software analysis
 
-Sketch: `firmware/TiTiRelay8/` (Arduino, ESP32 core 3.x, upstream commit `7cbbe2e`). About 4,200 lines
+Sketch: `firmware/TiTiRelay8/` (Arduino, ESP32 core 3.x, upstream commit `fc2fc3b`). About 4,200 lines
 of C++ in 12 files, plus a single-page web UI (`data/index.html`, 891 lines) served from LittleFS.
 Comments are in Persian. Identifiers, log lines and the README are in English.
 

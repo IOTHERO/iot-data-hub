@@ -130,7 +130,7 @@ enabled, so physical access to the board means access to its secret.
 | F5 | Medium | Settings loader rejects any other blob size (see §5). | Implement the documented "shorter blob onto defaults". |
 | F6 | Medium | 32-bit Modbus values are built register by register; a read can tear across an increment. | Snapshot the 32-bit value once per request. |
 | F7 | Medium | OTA without app rollback: an image that passes SHA-256 but crashes at start is not reverted automatically (safe mode only flags it). | Enable `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE` and mark the app valid after a stable minute. |
-| F8 | Low | `README.md` says rules are ignored; `rules.cpp` runs them (with `write` refused). | Fix the README line. |
+| F8 | Low | Closed. `README.md` now says the offline rules run and a write is refused. | |
 | F9 | Low | Relay-era comments and UI strings (`core.h` "relays", console "TiTiRelay8.ino", portal "relay test", UI link-loss/relay tooltips, "Coil start (relays)"). | Clean up. |
 | F10 | Low | `mock_portal.py` returns `secure` where the firmware returns `lock` in `/api/scan`. | Align. |
 | F11 | Low | `HAS_LAN 1` by default while no LAN board exists. | Build `HAS_LAN 0` for the 14021011 PCB. |
@@ -138,7 +138,6 @@ enabled, so physical access to the board means access to its secret.
 
 ## 8. Source control
 
-The source folder `3. TiTiInput8` is a **clone of the TiTiRelay8 repository** (`origin` =
-`IOTHERO/TiTiRelay8`), and the Input-8 conversion is **uncommitted** in its working tree. A commit +
-push from that folder would overwrite the relay firmware's history. This subproject
-(`firmware/TiTiInput8/` in the hub repository) is now the versioned copy; see `README.md` in this folder.
+`firmware/TiTiInput8/` in this repository is the versioned source. The same tree is
+`https://github.com/IOTHERO/TiTiInput8` at commit `a92d32e`. Do not push that tree onto
+`IOTHERO/TiTiRelay8`.

@@ -5,7 +5,7 @@ Hub, or works as a Modbus RTU slave for the hub or a PLC.
 
 | | |
 |---|---|
-| Firmware | `firmware/TiTiRelay8/` (Arduino; copy of `IOTHERO/TiTiRelay8` at `7cbbe2e`; `config.h` `FW_VERSION` = 1.0.0, `FW_MODEL` = `TR8-CPU`) |
+| Firmware | `firmware/TiTiRelay8/` (Arduino; copy of `IOTHERO/TiTiRelay8` at `fc2fc3b`; `config.h` `FW_VERSION` = 1.0.0, `FW_MODEL` = `TR8-CPU`) |
 | Server side | `hub/drivers/native.py`, `backend/mqtt_ingest.py`, `backend/hub_relay.py`, `backend/api/local.py` / `home.py` / `versions.py`; the `modbus_rtu` and `mqtt` drivers for YAML devices |
 | Contract (source of truth) | `firmware/TiTiRelay8/README.md`, `docs/platform.md` "Device connectivity", [relay8/interfaces.md](relay8/interfaces.md) |
 | Reference model | `simulators/titi_relay8.py` (8DO in the native simulator: `simulators/native_device.py`) |
