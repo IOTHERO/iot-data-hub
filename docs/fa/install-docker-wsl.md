@@ -156,8 +156,12 @@ bash install-or-update.sh 192.168.1.20
 # یا:  bash install-or-update.sh hub.example.com
 
 # دفعه‌های بعد، از همان نصب:
-bash ~/titiswitch/deploy/install-or-update.sh
+opc update
+opc logs
+opc logs hub
 ```
+
+`opc` را خود اسکریپت نصب در `/usr/local/bin` می‌گذارد. `update` همان جایگزینی از گیت‌هاب و بیلد است. `logs` خروجی کانتینرها را نشان می‌دهد (`hub`، `db`، `emqx`، `caddy`). `opc ps` وضعیت را می‌گوید.
 
 پیش‌فرض‌ها: مخزن `https://github.com/IOTHERO/iot-data-hub.git`، شاخهٔ `platform`، مسیر `~/titiswitch`. با `REPO_URL`، `BRANCH` و `INSTALL_DIR` عوض می‌شوند. `SKIP_BACKUP=1` پشتیبان پیش از بیلد را رد می‌کند.
 
@@ -359,10 +363,10 @@ usbipd attach --wsl --busid 2-3      # پس از هر بار وصل کردن USB
 
 | کار | دستور (در `~/titiswitch/deploy`) |
 |---|---|
-| وضعیت | `docker compose ps` |
-| گزارش‌ها | `docker compose logs -f hub` (یا `emqx`، `caddy`، `db`) |
-| توقف / شروع | `docker compose stop` / `docker compose start` |
-| به‌روزرسانی برنامه | `bash install-or-update.sh` (از گیت‌هاب جایگزین می‌کند و بیلد می‌گیرد؛ migrationها خودکار اجرا می‌شوند) |
+| وضعیت | `opc ps` |
+| گزارش‌ها | `opc logs` یا `opc logs hub` (همین‌طور `db`، `emqx`، `caddy`) |
+| توقف / شروع | `opc stop` / `opc start` |
+| به‌روزرسانی برنامه | `opc update` (از گیت‌هاب جایگزین می‌کند و بیلد می‌گیرد؛ migrationها خودکار اجرا می‌شوند) |
 | پشتیبان دستی | `docker compose exec hub hub-admin backup` |
 | برداشتن پشتیبان‌ها | `docker compose cp hub:/app/backups ./backups-copy` |
 | بازیابی | `docker compose exec hub hub-admin restore-backup /app/backups/<file> --yes` |

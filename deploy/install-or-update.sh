@@ -157,6 +157,9 @@ main() {
   fi
 
   build_up "$deploy"
+  log "command: opc"
+  sudo install -m 0755 "$deploy/opc" /usr/local/bin/opc
+  printf '%s\n' "$root" | sudo tee /etc/titiswitch-home >/dev/null
   local host
   host="$(grep -E '^PUBLIC_HOST=' "$deploy/.env" | head -1 | cut -d= -f2- | cut -d, -f1 | tr -d ' ')"
   log "ready"
