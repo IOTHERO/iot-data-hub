@@ -8,7 +8,8 @@
     "no_org": "You are not a member of a manufacturer organization",
     "no_org_hint": "Ask your organization's administrator to invite you as product manager, production operator or support.",
     "brand": "TiTiSwitch",
-    "powered": "Powered by TiTiSwitch"
+    "powered": "Powered by TiTiSwitch",
+    "version": "Version {v}"
   },
   "menu": {
     "dashboard": "Dashboard",

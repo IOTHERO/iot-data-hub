@@ -14,6 +14,14 @@ import { api, changed, loading, section, viewsOf, dialog, errorText, h, home, ic
 
 export const go = (route) => { location.hash = route; };
 
+function hubVersion() {
+  const el = h("p", { class: "tiny muted ltr" });
+  api("GET", "/api/versions", null, { auth: false }).then((v) => {
+    if (v?.hub) el.textContent = t("auth.version", { v: v.hub });
+  }).catch(() => {});
+  return el;
+}
+
 // --- shared pieces -------------------------------------------------------------------------------
 
 function field(label, attrs) {
@@ -209,7 +217,8 @@ export function login(brand = null) {
     h("div", { class: "row between" },
       h("a", { href: "#/signup", class: "link" }, t("auth.create")),
       h("a", { href: "#/forgot", class: "link" }, t("auth.forgot"))),
-    h("a", { href: "#/phone", class: "btn block" }, t("auth.phone_login")));
+    h("a", { href: "#/phone", class: "btn block" }, t("auth.phone_login")),
+    hubVersion());
 }
 
 /** Sign in or sign up with a mobile number: a one-time code arrives by SMS. */
@@ -1353,6 +1362,7 @@ export function me(state) {
     section("user", t("sec.account"), null,
       h("button", { class: "btn danger block", onclick: async () => { await logout(); go("#/login"); } },
         icon("out"), " ", t("me.sign_out")),
+      hubVersion(),
       h("button", { class: "link danger-link", onclick: async () => {
         try {
           if (await deleteAccount()) { await logout(); toast(t("account.deleted"), "ok"); go("#/login"); }
