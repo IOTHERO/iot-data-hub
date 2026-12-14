@@ -79,13 +79,12 @@ services:
       - -c
       - >-
         case "$$HUB_BROKER_HOOK_TOKEN" in *[!A-Za-z0-9]*|"") echo "HUB_BROKER_HOOK_TOKEN: letters and digits only" >&2; exit 1;; esac;
-        sed "s/__HUB_BROKER_HOOK_TOKEN__/$$HUB_BROKER_HOOK_TOKEN/g" /template/base.hocon > /conf/generated.hocon &&
-        printf 'user_id,password,is_superuser\n%s,%s,true\n' "$$HUB_PLATFORM_MQTT_USERNAME" "$$HUB_PLATFORM_MQTT_PASSWORD" > /auth/users.csv &&
-        chmod 644 /conf/generated.hocon /auth/users.csv
+        sed "s/__HUB_BROKER_HOOK_TOKEN__/$$HUB_BROKER_HOOK_TOKEN/g" /template/base.hocon > /out/base.hocon &&
+        printf 'user_id,password,is_superuser\n%s,%s,true\n' "$$HUB_PLATFORM_MQTT_USERNAME" "$$HUB_PLATFORM_MQTT_PASSWORD" > /out/users.csv &&
+        chmod 644 /out/base.hocon /out/users.csv
     volumes:
       - ./emqx/base.hocon:/template/base.hocon:ro
-      - emqx-conf:/conf
-      - emqx-auth:/auth
+      - emqx-auth:/out
     network_mode: none
 
   emqx:
@@ -97,12 +96,15 @@ services:
     environment:
       EMQX_NODE__NAME: emqx@127.0.0.1
       EMQX_DASHBOARD__DEFAULT_PASSWORD: ${EMQX_DASHBOARD_PASSWORD:?set EMQX_DASHBOARD_PASSWORD}
+    # Copy base.hocon into place here. A Docker volume subpath onto that one file fails on some
+    # hosts ("safe-mount…: not a directory"), and mounting the file over etc/emqx.conf.d makes
+    # EMQX itself exit because that directory must stay writable.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - cp /opt/emqx/etc/bootstrap/base.hocon /opt/emqx/etc/base.hocon && exec /usr/bin/docker-entrypoint.sh emqx foreground
     volumes:
-      # whole directories, not a single-file subpath mount: some Docker versions fail that
-      # with "safe-mount…: not a directory" and never start this container
-      - emqx-conf:/opt/emqx/etc/emqx.conf.d:ro          # generated.hocon, merged over the image config
+      - emqx-auth:/opt/emqx/etc/bootstrap:ro
       - ./certs:/opt/emqx/etc/certs:ro
-      - emqx-auth:/opt/emqx/etc/bootstrap:ro            # users.csv for the hub account
       - emqx-data:/opt/emqx/data
     ports:
       - "8883:8883"                                    # MQTT over TLS for devices
@@ -135,7 +137,6 @@ volumes:
   hub-pki: {}
   hub-spool: {}
   emqx-data: {}
-  emqx-conf: {}
   emqx-auth: {}
   caddy-data: {}
   caddy-config: {}
