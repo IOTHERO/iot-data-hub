@@ -9,8 +9,8 @@ import pytest
 
 from backend.settings import Settings
 from tests.api.conftest import Backend, make_settings
+from tests.api.mqtt_stack import mqtt_stack
 from tests.api.test_ingest_api import owned_device
-from tests.api.test_phase6_mqtt import mqtt_stack
 
 pytestmark = [pytest.mark.integration, pytest.mark.postgres]
 
