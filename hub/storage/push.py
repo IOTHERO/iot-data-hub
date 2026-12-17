@@ -9,7 +9,13 @@ from typing import Any
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
-DEFAULT_PUSH_CATEGORIES = ("telemetry_alarm", "platform_event", "plant_alarm", "command", "security")
+DEFAULT_PUSH_CATEGORIES = (
+    "telemetry_alarm",
+    "platform_event",
+    "plant_alarm",
+    "command",
+    "security",
+)
 
 DEFAULT_PUSH_PREFERENCES: dict[str, bool] = {
     "telemetry_alarm": True,
@@ -60,7 +66,8 @@ class PushStore:
                 "last_seen_at=now(), updated_at=now() "
                 "RETURNING token_id, user_id, platform, device_label, preferences, "
                 "created_at, updated_at, last_seen_at",
-                (user_id, platform, token_hash_value, token_sealed, device_label, prefs))).fetchone()
+                (user_id, platform, token_hash_value, token_sealed, device_label, prefs),
+            )).fetchone()
             return PushTokenRecord.model_validate(row)
 
     async def list_tokens(self, user_id: int) -> list[PushTokenRecord]:

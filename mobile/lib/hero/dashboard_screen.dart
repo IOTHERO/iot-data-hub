@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../core/app_state.dart';
 import '../ui/kit.dart';
-import '../ui/widgets.dart';
 import 'alarms_screen.dart';
 import 'api.dart';
 import 'commands_screen.dart';
@@ -28,7 +27,6 @@ class _HeroDashboardScreenState extends State<HeroDashboardScreen> {
   HeroApi get _hero => HeroApi(widget.state.api);
 
   Future<void> _load() async {
-    final s = widget.state;
     try {
       final summary = await _hero.summary();
       final alarms = await _hero.unifiedAlarms(activeOnly: true, limit: 200);

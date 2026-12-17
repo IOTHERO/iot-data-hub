@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,7 +26,7 @@ def test_constants_documented_in_js() -> None:
 
 
 def test_invalid_and_too_long_ranges() -> None:
-    t0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    t0 = datetime(2026, 1, 1, tzinfo=UTC)
     assert _py_validate(t0, t0) == "hero.range_invalid"
     assert _py_validate(t0 + timedelta(days=32), t0) == "hero.range_invalid"
     assert _py_validate(t0, t0 + timedelta(days=32)) == "hero.range_too_long"

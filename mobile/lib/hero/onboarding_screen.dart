@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../core/app_state.dart';
 import '../ui/kit.dart';
-import '../ui/widgets.dart';
 
 class HeroOnboardingScreen extends StatelessWidget {
   const HeroOnboardingScreen({super.key, required this.state, required this.done});
@@ -43,7 +42,7 @@ class HeroOnboardingScreen extends StatelessWidget {
           TextButton(
             onPressed: () async {
               await s.store.set('hero_onboarding_done', '1');
-              Navigator.pop(context);
+              if (context.mounted) Navigator.pop(context);
             },
             child: Text(s.t('common.back')),
           ),

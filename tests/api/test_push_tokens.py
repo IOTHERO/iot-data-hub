@@ -8,7 +8,7 @@ import pytest
 
 from backend.push_delivery import PushDelivery, RecordingPushProvider
 from backend.security import hash_password
-from tests.api.conftest import Backend, PASSWORD, make_settings
+from tests.api.conftest import PASSWORD, Backend, make_settings
 from tests.api.test_accounts_api import account
 
 pytestmark = [pytest.mark.integration, pytest.mark.postgres]

@@ -16,7 +16,7 @@ from typing import Any, Protocol
 import httpx
 
 from backend.crypto import CryptoError, seal, unseal
-from hub.storage.push import DEFAULT_PUSH_CATEGORIES, token_hash
+from hub.storage.push import DEFAULT_PUSH_CATEGORIES
 
 log = logging.getLogger(__name__)
 
@@ -135,7 +135,7 @@ class PushDelivery:
         self._task = None
         if self._provider is not None and hasattr(self._provider, "_http"):
             with contextlib.suppress(Exception):
-                await getattr(self._provider, "_http").aclose()
+                await self._provider._http.aclose()
 
     async def _worker(self) -> None:
         self._provider = self._provider_factory()

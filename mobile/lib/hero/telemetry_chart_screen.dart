@@ -155,6 +155,8 @@ class _HeroTelemetryChartScreenState extends State<HeroTelemetryChartScreen> {
               Text(s.t('hero.no_data'), style: TextStyle(color: tk.muted))
             else ...[
               DropdownButtonFormField<String>(
+                // Controlled selection; `value` remains correct until FormField initialValue migration.
+                // ignore: deprecated_member_use
                 value: deviceId,
                 decoration: InputDecoration(labelText: s.t('hero.pick_device')),
                 items: [
@@ -171,6 +173,7 @@ class _HeroTelemetryChartScreenState extends State<HeroTelemetryChartScreen> {
                 },
               ),
               DropdownButtonFormField<String>(
+                // ignore: deprecated_member_use
                 value: paramKey,
                 decoration: InputDecoration(labelText: s.t('hero.pick_parameter')),
                 items: [

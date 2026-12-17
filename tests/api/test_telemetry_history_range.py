@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -21,7 +21,7 @@ def settings() -> Settings:
 async def test_inverted_range_rejected(backend: Backend) -> None:
     b = backend
     _, sara, _, device_id, _ = await owned_device(b, transports=["mqtt"])
-    end = datetime.now(timezone.utc)
+    end = datetime.now(UTC)
     start = end + timedelta(hours=1)
     r = await b.client.get(
         f"/api/platform/my/devices/{device_id}/telemetry/history?parameter_key=power"

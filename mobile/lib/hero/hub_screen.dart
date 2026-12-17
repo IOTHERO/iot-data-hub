@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_state.dart';
-import '../ui/kit.dart';
 import 'dashboard_screen.dart';
 import 'onboarding_screen.dart';
 

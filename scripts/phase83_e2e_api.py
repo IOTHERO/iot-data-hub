@@ -77,7 +77,8 @@ def main() -> int:
         put("/api/platform/my/push-tokens", {"platform": "web", "token": fake_token}, access)
         results.append(("20 Push token register", "PASS"))
         listed = get("/api/platform/my/push-tokens", access)
-        results.append(("20 Push token list", "PASS" if isinstance(listed, list) and listed else "FAIL"))
+        ok_list = isinstance(listed, list) and listed
+        results.append(("20 Push token list", "PASS" if ok_list else "FAIL"))
     except urllib.error.HTTPError as e:
         results.append(("API", f"FAIL HTTP {e.code}"))
     except OSError as e:
