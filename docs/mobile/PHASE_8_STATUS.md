@@ -1,6 +1,14 @@
 # Phase 8 — Status (living)
 
-Last updated: 2026-12-17 (Phase 8.8 acceptance)
+Last updated: 2026-12-17 (Phase 8.9 complete)
+
+## Phase 8.9 (docs publish + loadtest CI — **PASS**)
+
+- [x] Phase 8.8 docs pushed: `23f568a`
+- [x] Windows loadtest fix pushed: `dd3563b`
+- [x] GHA `ci.yml` run [**50011255058**](https://github.com/IOTHERO/iot-data-hub/actions/runs/50011255058) @ `dd3563b` — **loadtest PASS**
+- [x] `tests/e2e/test_loadtest.py` local: **3 passed**
+- **Production readiness:** still **CONDITIONAL** (FCM + manual UI SAT not done)
 
 ## Phase 8.8 (acceptance — **done**, validation only)
 
