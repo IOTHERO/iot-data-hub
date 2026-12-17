@@ -85,7 +85,12 @@ Covers: process/DB identification, backup, `hub.storage.migrate` / `hub-admin mi
 
 ## 6. Phase 8.12 commit (this report)
 
-This file, the runbook, and an updated `PHASE_8_STATUS.md` are committed **after** `e5e9727` in a **second** push (see git log for SHA).
+| Commit | SHA | Contents |
+|--------|-----|----------|
+| Documentation release | `e5e9727` | Phase 8.10 + 8.11 reports, status through 8.11 |
+| Operational readiness | `e19a7a3` | This report, `.phase85` migration runbook, status through 8.12 |
+
+**Final remote HEAD (after both pushes):** `e19a7a3` on `origin/platform`.
 
 ---
 

@@ -7,7 +7,7 @@ Last updated: 2026-12-17 (Phase 8.12 complete)
 - [x] Published on `origin/platform`: **`e5e9727`** — `PHASE_8_10_ACCEPTANCE_REPORT.md`, `PHASE_8_11_FINAL_REPORT.md`, `PHASE_8_STATUS` (through 8.11)
 - [x] Runbook: `PHASE_8_12_PHASE85_MIGRATION_RUNBOOK.md` (execute later — **not** run in 8.12)
 - [x] **8011** stopped; **8010** unchanged (`.phase85/db` still without **0026**)
-- [x] `PHASE_8_12_FINAL_REPORT.md` — second doc push (see git log)
+- [x] Pushed **`e19a7a3`** — `PHASE_8_12_FINAL_REPORT.md` + runbook
 - **Production readiness:** **CONDITIONAL** (FCM + manual SAT + ops migrate **8010** DB)
 
 ## Phase 8.11 (integration recovery — **PASS**)
