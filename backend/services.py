@@ -49,6 +49,7 @@ class Services:
     versions: Any = None        # backend.versions.VersionService (upgrades, firmware)
     home_alerts: Any = None     # backend.home_alerts.HomeAlerts (PIR / magnet / smoke, 0021)
     telemetry_hub: Any = None   # backend.telemetry_hub.TelemetryHubService (Phase 7)
+    push: Any = None            # backend.push_delivery.PushDelivery (Phase 8.4)
 
     def __post_init__(self) -> None:
         from backend.config_admin import ConfigAdmin
@@ -132,6 +133,10 @@ class Services:
             self.telemetry_hub = TelemetryHubService(self)
             self.hub.sample_hooks.append(self.telemetry_hub.on_samples)
             self.hub.status_hooks.append(self._telemetry_status_hook)
+        if self.push is None:
+            from backend.push_delivery import PushDelivery
+
+            self.push = PushDelivery(self.store, data_key=self.settings.data_key)
         if self.maintenance is None:
             self.maintenance = Maintenance(self.store, self.settings.maintenance(),
                                            database_url=self.settings.database_url,
@@ -161,6 +166,8 @@ class Services:
             await self.ingest.mqtt.start()
         if self.notifier is not None:
             await self.notifier.start()
+        if self.push is not None:
+            self.push.start()
         if self.scheduler is not None:
             await self.scheduler.start()
         if self.automations is not None:
@@ -284,6 +291,8 @@ class Services:
             await self.maintenance.stop()
         if self.notifier is not None:
             await self.notifier.stop()
+        if self.push is not None:
+            await self.push.close()
         if self.tcp_ingest is not None:
             await self.tcp_ingest.stop()
         if self.ingest is not None:

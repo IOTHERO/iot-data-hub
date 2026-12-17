@@ -13,6 +13,7 @@ import 'i18n.dart';
 import '../hero/live_bus.dart';
 import 'live.dart';
 import 'notify.dart';
+import 'push.dart';
 import 'presence.dart';
 import 'store.dart';
 import 'tls.dart';
@@ -164,7 +165,11 @@ class AppState extends ChangeNotifier {
       checkHome();
       if (store.get('notify_asked') == null) {          // once: may alarms show as notifications?
         store.set('notify_asked', '1');
-        Notify.ask();
+        Notify.ask().then((ok) {
+          if (ok) PushRegistration.syncStored(api, store);
+        });
+      } else {
+        await PushRegistration.syncStored(api, store);
       }
       _resumed ??= AppLifecycleListener(onResume: checkHome);
       notifyListeners();
@@ -188,6 +193,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> logout() async {
     live.stop();
+    await api.store.set('push_token', null);
     await api.logout();
     me = null;
     homes = [];

@@ -123,7 +123,7 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
         WebButton(s.t('add.wifi'), block: true, onTap: _busy ? null : () async {
           setState(() => _busy = true);
           final ok = await s.api.local.provisionWifi(_ssid.text.trim(), _pass.text);
-          if (!mounted) return;
+          if (!context.mounted) return;
           setState(() => _busy = false);
           ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(s.t(ok ? 'add.wifi_sent' : 'add.wifi_skip'))));

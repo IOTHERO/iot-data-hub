@@ -34,6 +34,7 @@ from backend.api import (
     metrics,
     model,
     platform,
+    push,
     reports,
     schedules,
     system,
@@ -278,7 +279,7 @@ def create_app(services: Services) -> FastAPI:
                             status_code=500)
 
     for module in (auth, account, alerts, automations, users, data, control, config, model, calc,
-                   platform, telemetry_hub, unified_alarms, home, local, maker, ingest, versions,
+                   platform, push, telemetry_hub, unified_alarms, home, local, maker, ingest, versions,
                    dashboards,
                    reports, schedules, system, metrics, ws):
         app.include_router(module.router)

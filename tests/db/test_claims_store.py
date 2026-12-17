@@ -19,6 +19,7 @@ pytestmark = pytest.mark.postgres
 
 
 def test_up_down_up(database_url: str) -> None:
+    rollback(database_url, "0026_push_notifications")
     rollback(database_url, "0025_telemetry_alarms_events")
     rollback(database_url, "0024_holiday_delete")
     rollback(database_url, "0023_firmware_signature")
@@ -52,7 +53,8 @@ def test_up_down_up(database_url: str) -> None:
                                      "0022_security_modes",
                                      "0023_firmware_signature",
                                      "0024_holiday_delete",
-                                     "0025_telemetry_alarms_events"]
+                                     "0025_telemetry_alarms_events",
+                                     "0026_push_notifications"]
 
 
 async def test_codes_are_service_only(store: Any, database_url: str) -> None:
@@ -63,6 +65,7 @@ async def test_codes_are_service_only(store: Any, database_url: str) -> None:
     for table in ("device_claim_codes", "device_credentials"):
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             _sql(database_url, {"maker_a"}, f"SELECT 1 FROM {table}")  # noqa: S608
+    rollback(database_url, "0026_push_notifications")
     rollback(database_url, "0025_telemetry_alarms_events")
     rollback(database_url, "0024_holiday_delete")
     rollback(database_url, "0023_firmware_signature")

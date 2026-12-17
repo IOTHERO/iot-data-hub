@@ -181,6 +181,9 @@ class PostgresStore:
         from hub.storage.telemetry_hub import TelemetryHubStore
 
         self.telemetry_hub = TelemetryHubStore(self)  # Phase 7 thresholds, events, dedup
+        from hub.storage.push import PushStore
+
+        self.push = PushStore(self)  # mobile/web push tokens (0026)
 
     async def open(self) -> None:
         await self._pool.open(wait=True, timeout=30)
