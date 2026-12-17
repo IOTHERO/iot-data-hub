@@ -75,3 +75,29 @@ def test_hero_clients_agree_on_unified_alarms_query() -> None:
     dart_text = (HERO_DART_DIR / "api.dart").read_text(encoding="utf-8")
     assert "active_only=true" in js_text
     assert "active_only" in dart_text
+
+
+def test_hero_alarms_page_fetches_on_mount() -> None:
+    """heroAlarms must call draw() once; SSE onHeroLive only refreshes after events."""
+    text = HERO_JS.read_text(encoding="utf-8")
+    start = text.index("export function heroAlarms")
+    end = text.index("export function heroEvents", start)
+    section = text[start:end]
+    assert "onHeroLive(() => draw())" in section
+    assert section.index("draw();") < section.index("onHeroLive(() => draw())")
+
+
+def test_hero_commands_page_subscribes_to_stream_and_unsubscribes() -> None:
+    """heroCommands must mount with draw(), refresh on hero SSE, and drop listener on leave."""
+    text = HERO_JS.read_text(encoding="utf-8")
+    start = text.index("export function heroCommands")
+    end = text.index("export function heroRoute", start)
+    section = text[start:end]
+    assert "onHeroLive(() => draw())" in section
+    assert section.index("draw();") < section.index("onHeroLive(() => draw())")
+    assert "page.cleanup" in section and "offLive" in section
+
+
+def test_handle_hero_stream_includes_command_hint() -> None:
+    text = HERO_JS.read_text(encoding="utf-8")
+    assert '"command"' in text.split("handleHeroStream")[1].split("export function")[0]

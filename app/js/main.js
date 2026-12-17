@@ -91,7 +91,11 @@ async function render() {
     }
     case "members": return show(v.members(state, args[0]), "me");
     case "group": return show(more.groupPage(state, args[0]), "home");
-    case "hero": return show(hero.heroRoute(args[0]), "me");
+    case "hero": {
+      const page = hero.heroRoute(args[0]);
+      if (page.cleanup) state.cleanup = page.cleanup;
+      return show(page, "me");
+    }
     case "energy": return show(more.energyPage(state), "home");
     case "home-settings": return show(more.homeSettings(state, args[0]), "me");
     case "ticket": return show(more.ticketPage(state, args[0]), "home");

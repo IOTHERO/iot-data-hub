@@ -57,7 +57,7 @@ export function heroDashboard() {
         h("div", { class: "card tight" }, h("span", { class: "tiny muted" }, t("hero.stat_online")),
           h("span", { class: "h2 num" }, summary?.online ?? "—")),
         h("div", { class: "card tight" }, h("span", { class: "tiny muted" }, t("hero.stat_alarms")),
-          h("span", { class: "h2 num" }, list.length));
+          h("span", { class: "h2 num" }, list.length)));
       body.replaceChildren(cards,
         linkCard("#/hero/alarms", "alert", t("hero.alarms")),
         linkCard("#/hero/events", "clock", t("hero.events")),
@@ -104,6 +104,7 @@ export function heroAlarms() {
       body.replaceChildren(h("p", { class: "err" }, errorText(err)));
     }
   };
+  draw();
   onHeroLive(() => draw());
   return page;
 }
@@ -135,7 +136,14 @@ export function heroEvents() {
 export function heroCommands() {
   const body = h("div", { class: "stack" }, loading());
   const page = h("div", { class: "page" }, header(t("hero.commands"), "#/hero"), body);
-  (async () => {
+  let inflight = false;
+  let pending = false;
+  const draw = async () => {
+    if (inflight) {
+      pending = true;
+      return;
+    }
+    inflight = true;
     try {
       const views = await api("GET", `/api/platform/my/views${home.query()}`);
       const rows = [];
@@ -155,8 +163,17 @@ export function heroCommands() {
         h("span", { class: "tiny muted" }, c.created_at || ""))));
     } catch (err) {
       body.replaceChildren(h("p", { class: "err" }, errorText(err)));
+    } finally {
+      inflight = false;
+      if (pending) {
+        pending = false;
+        draw();
+      }
     }
-  })();
+  };
+  draw();
+  const offLive = onHeroLive(() => draw());
+  page.cleanup = () => offLive();
   return page;
 }
 

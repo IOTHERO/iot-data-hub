@@ -1,30 +1,36 @@
 # Phase 8 — Status (living)
 
-Last updated: 2026-12-17 (Phase 8.12 complete)
+Last updated: 2026-12-17 (Phase 8.22 complete)
 
-## Phase 8.12 (docs release + migration runbook — **PASS**)
+## Phase 8.22 (Command + SSE closure — **CONDITIONAL**)
 
-- [x] Published on `origin/platform`: **`e5e9727`** — `PHASE_8_10_ACCEPTANCE_REPORT.md`, `PHASE_8_11_FINAL_REPORT.md`, `PHASE_8_STATUS` (through 8.11)
-- [x] Runbook: `PHASE_8_12_PHASE85_MIGRATION_RUNBOOK.md` (execute later — **not** run in 8.12)
-- [x] **8011** stopped; **8010** unchanged (`.phase85/db` still without **0026**)
-- [x] Pushed **`e19a7a3`** + **`32052eb`** — final report, runbook, SHA notes
-- **Production readiness:** **CONDITIONAL** (FCM + manual SAT + ops migrate **8010** DB)
+- [x] Mocked command lifecycle: `test_ingest_api` **8**, `test_data_control` in batch **85** pytest
+- [x] Live control gate: `rejected_disabled` on 8010 (**PASS**)
+- [x] Live hero smoke: `phase822_hero_api_smoke.py` + `phase83` **8/8**
+- [x] SSE: stream **200**; browser `samples` on device route @ `11:03:04Z`
+- [x] Hero UI regression (embedded): dashboard, home, device, alarms, events, commands, charts **PASS**
+- [ ] Live applied commands — **BLOCKED** (`HUB_CONTROL_ENABLED=false`)
+- [ ] FCM / physical device / offline APK — **NOT TESTED**
+- [x] `PHASE_8_22_FINAL_REPORT.md` (local)
 
-## Phase 8.11 (integration recovery — **PASS**)
+## Phase 8.21
 
-- [x] Root cause: missing **`0026_push_notifications`** on **`.phase85/db`**
-- [x] Fresh **`.phase811/db`**; `phase83` **8/8 PASS**; push pytest **6 passed**
+Hero alarms `draw()` fix — embedded **PASS**.
 
-## Phase 8.10 (customer acceptance — **CONDITIONAL**)
+## Phase 8.19–8.20
 
-- [x] CI @ `dd3563b`; local pytest; live push fail explained in 8.11
+Fixture `E2E819-0001`; SSE telemetry UI evidenced.
 
-## Phase 8.9 / 8.8 / 8.7
+## Phase 8 acceptance (software)
 
-Loadtest CI fix `dd3563b`; hero releases `a86d67f` / `0a524bf`; integration **`9567c61`**.
+**CONDITIONAL** — recommend closing Phase 8 software on `.phase85` with documented blockers; **not** full production PASS.
 
-**Local only:** ~87 dirty/untracked paths (Category C firmware, `.phase85/`, `.phase811/`, Phase 6 WIP).
+## Remote
 
-## Earlier phases
+`origin/platform` @ **`f9284b3`**; Phases 8.13–8.22 local (+ `app/js` fixes).
 
-8.6 manifest through 8.0–8.3 — see `docs/mobile/`.
+## Next authorization for full PASS
+
+1. Hub restart with `HUB_CONTROL_ENABLED=true` + isolated command SAT  
+2. FCM + mobile device SAT  
+3. Chrome formal sign-off (optional if embedded accepted)

@@ -21,7 +21,7 @@ function busy(button, task) {
   };
 }
 
-function header(title, back, sub = null, right = null) {
+export function header(title, back, sub = null, right = null) {
   return h("div", { class: "row between top-bar" },
     h("a", { class: "icon-btn", href: back, "aria-label": t("common.back") }, icon("back")),
     h("div", { class: "stack tight center grow" }, h("h1", { class: "h2" }, title),
