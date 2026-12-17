@@ -70,8 +70,8 @@ class Ingest:
         self.mqtt: Any = None        # backend.mqtt_ingest.MqttIngest, when configured
         self._auth: dict[tuple[str, str], float] = {}
         self._failures: dict[str, deque[float]] = {}
-        self.counters = {"telemetry": 0, "acks": 0, "commands": 0, "auth_failed": 0,
-                         "rejected": 0, "rate_limited": 0}
+        self.counters = {"telemetry": 0, "telemetry_deduped": 0, "acks": 0, "commands": 0,
+                         "auth_failed": 0, "rejected": 0, "rate_limited": 0}
         self._buckets: dict[str, list[float]] = {}     # device_id -> [tokens, last refill]
         # how each device last reached the hub: a device allowed every transport but running
         # HTTP firmware must get its commands in the HTTP queue, not on a broker it never reads
@@ -79,6 +79,7 @@ class Ingest:
         from backend.hub_relay import HubRelay
         self.relay = HubRelay(self)                  # modules behind a central hub
         self._limit_logged: dict[str, float] = {}
+        self._msg_ids: dict[str, deque[str]] = {}       # device_id -> recent msg_id (dedup)
 
     # --- authentication -----------------------------------------------------------------------
 
@@ -186,14 +187,57 @@ class Ingest:
                         device_id, rate)
         raise DeviceRateLimited(f"more than {rate:g} messages per second; slow down")
 
+    def _duplicate_msg(self, device_id: str, msg_id: str) -> bool:
+        ring = self._msg_ids.setdefault(device_id, deque(maxlen=500))
+        if msg_id in ring:
+            return True
+        ring.append(msg_id)
+        return False
+
     async def telemetry(self, driver: NativeDriver, payload: Any) -> int:
         self.admit(driver.device.device_id)
+        device_id = driver.device.device_id
+        if isinstance(payload, dict) and payload.get("msg_id") is not None:
+            msg_id = str(payload["msg_id"])
+            if await self._duplicate_telemetry(device_id, msg_id):
+                self.counters["telemetry_deduped"] += 1
+                hub = getattr(self.svc, "telemetry_hub", None)
+                if hub is not None:
+                    await hub.record_duplicate()
+                return 0
+        config_keys = {"__report_interval__", "__threshold_config__"}
+        if isinstance(payload, dict) and isinstance(payload.get("values"), dict):
+            vals = dict(payload["values"])
+            cfg = {k: vals.pop(k) for k in list(vals) if k in config_keys}
+            if cfg and getattr(self.svc, "telemetry_hub", None) is not None:
+                with contextlib.suppress(Exception):
+                    await self.svc.telemetry_hub.apply_device_config(device_id, cfg)
+            payload = payload | {"values": vals}
+            if not vals:
+                self.counters["telemetry"] += 1
+                return 0
         self.counters["telemetry"] += 1
         try:
             return await driver.receive(payload)
         except ValueError:
             self.counters["rejected"] += 1
+            hub = getattr(self.svc, "telemetry_hub", None)
+            if hub is not None:
+                await hub.record_rejected()
             raise
+
+    async def _duplicate_telemetry(self, device_id: str, msg_id: str) -> bool:
+        ring = self._msg_ids.setdefault(device_id, deque(maxlen=500))
+        if msg_id in ring:
+            return True
+        remember = getattr(self.svc.store, "telemetry_hub", None)
+        if remember is not None:
+            new = await remember.remember_msg_id(device_id, msg_id, self.clock())
+            if not new:
+                ring.append(msg_id)
+                return True
+        ring.append(msg_id)
+        return False
 
     async def state(self, driver: NativeDriver, payload: Any) -> None:
         """``{"state": "online", "firmware": "1.4.2"}``: the firmware version is kept.
@@ -265,6 +309,17 @@ class Ingest:
             return "http"
         return sent
 
+    async def hero_rpc_ack(self, driver: NativeDriver, payload: Any, transport: str) -> str:
+        """Map an IOT HERO ``v1/device/.../rpc/response`` payload onto a command ack."""
+        if not isinstance(payload, dict):
+            raise ValueError("rpc response must be a JSON object")
+        if payload.get("command_id"):
+            status = "done" if payload.get("success", True) else "failed"
+            return await self.ack(driver, {
+                "command_id": payload["command_id"], "status": status,
+                "error": payload.get("error"), "value": payload.get("value")}, transport)
+        raise ValueError("rpc response needs command_id")
+
     async def ack(self, driver: NativeDriver, payload: Any, transport: str) -> str:
         """Advance a command from the device's ack; returns the new status (or 'ignored')."""
         if not isinstance(payload, dict):
@@ -329,7 +384,11 @@ class Ingest:
                     await session(message)
                 elif path == "mqtt":
                     if command is not None:
-                        await self.mqtt.publish_command(device_id, command)
+                        hero = False
+                        driver = self.driver(device_id)
+                        if driver is not None:
+                            hero = bool(getattr(driver.device.connection, "hero_mqtt_rpc", False))
+                        await self.mqtt.publish_command(device_id, command, hero_rpc=hero)
                     elif ota:
                         await self.mqtt.publish(f"d/{device_id}/ota", message)
                     else:
