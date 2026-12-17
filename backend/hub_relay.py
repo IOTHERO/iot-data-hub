@@ -235,8 +235,8 @@ class HubRelay:
         may let in (the home's own, by the SHA-256 of their secret) and its phone key."""
         await self.down(hub_id, {"type": "time", "server_time": self.ingest.clock().isoformat()})
         try:
-            await self.down(hub_id, {"type": "registry",
-                                     "modules": await self.registry(hub_id)})
+            bundle = await self.registry_bundle(hub_id)
+            await self.down(hub_id, {"type": "registry", **bundle})
             await self.push_hubconfig(hub_id)
             options = await self.ingest.svc.store.home.options_of(hub_id)
             scenes = options.get("hub_scenes")
@@ -246,35 +246,52 @@ class HubRelay:
         except Exception:                         # noqa: BLE001 - the hub keeps what it has
             log.exception("hub %s: registry / settings not sent", hub_id)
 
-    async def registry(self, hub_id: str) -> list[dict[str, Any]]:
+    async def registry_bundle(self, hub_id: str) -> dict[str, Any]:
+        """Active modules for this home hub and how many fit on hub firmware."""
         owners = await self.ingest.svc.store.accounts.owner_orgs([hub_id])
         owner = owners.get(hub_id)
-        if owner is None:
-            return []
-        rows = await self.ingest.svc.store.claims.hub_registry(owner, hub_id)
-        self.bus = {m: h for m, h in self.bus.items() if h != hub_id}
-        out, used = [], set()
-        for r in rows:
-            if self.ingest.driver(r["device_id"]) is None:
-                continue                              # not claimed / not switched on
-            alias = alias_of(r["identifier"], used)
-            used.add(alias)
-            item: dict[str, Any] = {"id": r["device_id"], "secret_sha256": r["secret_hash"],
-                                    "name": r["identifier"][:31], "alias": alias}
-            options = r.get("options") if isinstance(r.get("options"), dict) else {}
-            bus = options.get("rs485") if isinstance(options, dict) else None
-            if isinstance(bus, dict):
-                addr = bus.get("addr")
-                if isinstance(addr, int) and 1 <= addr <= 247:
-                    item["rtu"] = addr
-                    if bus.get("kind") in ("relay", "input"):
-                        item["kind"] = bus["kind"]
-                    self.bus[r["device_id"]] = hub_id
-            out.append(item)
-        if len(out) > HUB_MAX_MODULES:
-            log.warning("hub %s: %d devices for its registry, it holds %d; the rest are left out",
-                        hub_id, len(out), HUB_MAX_MODULES)
-        return out[:HUB_MAX_MODULES]
+        modules: list[dict[str, Any]] = []
+        registered = 0
+        if owner is not None:
+            rows = await self.ingest.svc.store.claims.hub_registry(owner, hub_id)
+            registered = len(rows)
+            self.bus = {m: h for m, h in self.bus.items() if h != hub_id}
+            used: set[str] = set()
+            for r in rows:
+                if self.ingest.driver(r["device_id"]) is None:
+                    continue
+                alias = alias_of(r["identifier"], used)
+                used.add(alias)
+                item: dict[str, Any] = {"id": r["device_id"], "secret_sha256": r["secret_hash"],
+                                        "name": r["identifier"][:31], "alias": alias}
+                options = r.get("options") if isinstance(r.get("options"), dict) else {}
+                bus = options.get("rs485") if isinstance(options, dict) else None
+                if isinstance(bus, dict):
+                    addr = bus.get("addr")
+                    if isinstance(addr, int) and 1 <= addr <= 247:
+                        item["rtu"] = addr
+                        if bus.get("kind") in ("relay", "input"):
+                            item["kind"] = bus["kind"]
+                        self.bus[r["device_id"]] = hub_id
+                modules.append(item)
+        active = len(modules)
+        omitted = max(0, active - HUB_MAX_MODULES)
+        if omitted:
+            log.warning("hub %s: %d active modules for its registry, firmware holds %d; %d omitted",
+                        hub_id, active, HUB_MAX_MODULES, omitted)
+        sent = modules[:HUB_MAX_MODULES]
+        return {
+            "modules": sent,
+            "module_registered": registered,
+            "module_active": active,
+            "module_total": active,
+            "module_limit": HUB_MAX_MODULES,
+            "module_omitted": omitted,
+            "module_ids_omitted": [m["id"] for m in modules[HUB_MAX_MODULES:]],
+        }
+
+    async def registry(self, hub_id: str) -> list[dict[str, Any]]:
+        return (await self.registry_bundle(hub_id))["modules"]
 
     async def push_hubconfig(self, hub_id: str) -> None:
         """The hub's local key for the phones (backend.local) and the time zone."""
