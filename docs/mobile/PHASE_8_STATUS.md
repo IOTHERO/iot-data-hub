@@ -1,6 +1,15 @@
 # Phase 8 — Status (living)
 
-Last updated: 2026-12-17 (Phase 8.7 complete)
+Last updated: 2026-12-17 (Phase 8.8 acceptance)
+
+## Phase 8.8 (acceptance — **done**, validation only)
+
+- [x] Release integrity on `platform` @ `71c10ad`
+- [x] Windows loadtest investigation (GHA **FAIL** / local mini loadtest **PASS**)
+- [x] Push review + `test_push_tokens` / hero API tests (local **PASS**); FCM live **NOT TESTED**
+- [x] Manual Web/Flutter SAT checklist in `PHASE_8_8_ACCEPTANCE_REPORT.md` (not executed)
+- [ ] Commit/push acceptance docs — **pending explicit authorization**
+- **Overall readiness:** **CONDITIONAL** (see Phase 8.8 report)
 
 ## Phase 8.7 (controlled release — **done**)
 
