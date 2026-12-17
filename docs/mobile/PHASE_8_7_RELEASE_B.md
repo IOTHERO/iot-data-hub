@@ -1,38 +1,29 @@
 # Phase 8.7 — Release B (push notifications)
 
-**Status:** **NOT COMMITTED** — stopped at authorization gate.
+**Status:** **COMMITTED and pushed** on top of Release A.
 
-## Intended scope
-
-Migration **0026**, push API/delivery/store, Flutter `push.dart`, push tests, `scripts/phase83_e2e_api.py` extensions, push docs — per Phase 8.6 manifest **B**.
-
-## Dependency on Release A
-
-- **Git order:** Commit A first, then B (B parent = A SHA).
-- **Runtime:** Push is additive; **0026** applies after **0025** on fresh DB.
-- **Shared files:** Second commit with `git add -p` for B hunks in `app.py`, `services.py`, `postgres.py`, `app_state.dart`, db test rollback lists.
-
-## Tests (working tree)
-
-```text
-.venv\Scripts\python.exe -m pytest tests/api/test_push_tokens.py -q
-```
-
-**Result:** **6 passed** (included in 21-test combined run on 2026-12-17).
-
-## Commit
+## Commits
 
 | Field | Value |
 |-------|--------|
-| SHA | — |
-| Parent | — (expected: Release A commit) |
-| Staged | — |
+| SHA | `0a524bf9e83503d2a663d54f47b9395da6f1608a` |
+| Parent | `a86d67f564b3c1d41d038c4b72227637f4d82752` (Release A) |
+| Message | `feat(push): add secure push notification registration and delivery` |
+| Files | 21 paths (see `git show 0a524bf --stat`) |
 
-## Blocked actions
+## Scope delivered
 
-- Release B `git add` / `git commit` without authorization
-- B commit before A (would mis-order shared-file hunks)
+- Migration **0026** (`push_notifications`) after **0025**
+- `backend/api/push.py`, `backend/push_delivery.py`, `hub/storage/push.py`
+- Flutter `mobile/lib/core/push.dart`, app state hook, registration test
+- `tests/api/test_push_tokens.py` (incl. `no_provider` ≠ successful delivery)
+- `.env.example` FCM placeholder (no secrets)
+- `scripts/phase83_e2e_api.py` push section
 
-## Ready-to-run staging list (when authorized)
+## Ordering
 
-See `PHASE_8_6_CI_PLAN.md` Commit 2 example paths.
+`0025_telemetry_alarms_events` → `0026_push_notifications` (verified in db migration tests after rollback fix in `tests/db/test_versions_store.py`).
+
+## Local test evidence
+
+`tests/api/test_push_tokens.py`: **6 passed** before initial push; behavior unchanged in fix commits except lint/import paths.

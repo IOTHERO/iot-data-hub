@@ -1,48 +1,43 @@
 # Phase 8.7 — Release A (customer platform)
 
-**Status:** **NOT COMMITTED** — stopped at authorization gate (see `PHASE_8_7_FINAL_REPORT.md`).
+**Status:** **COMMITTED and pushed** to `origin/platform`.
 
-## Intended scope
-
-IOT HERO customer platform per `PHASE_8_6_RELEASE_SPLIT.md`: Customer Web hero, Flutter `mobile/lib/hero/`, telemetry/unified alarms/SSE backend, migration **0025**, Phase 7/8 tests, approved docs.
-
-## Pre-staging verification (2026-12-17)
-
-| Check | Result |
-|-------|--------|
-| Branch | `platform` |
-| HEAD | `ee3b37e` (unchanged vs 8.6 audit) |
-| Working tree paths | 158 (same count as Phase 8.6) |
-| `.phase85/` | Present untracked — **exclude** |
-| Category C firmware | Still in tree — **exclude** from Release A |
-
-## Tests run (working tree, not committed)
-
-```text
-.venv\Scripts\python.exe -m pytest tests/api/test_phase7_telemetry.py tests/api/test_phase71_unified_alarms.py tests/api/test_platform_stream_hero.py tests/api/test_telemetry_history_range.py tests/frontend/test_hero_client_parity.py tests/frontend/test_hero_telemetry_normalize.py tests/frontend/test_hero_telemetry_range.py tests/frontend/test_mobile_api.py -q
-```
-
-**Result:** would be subset of combined run — full A+B subset **21 passed** (includes push tests if run together).
-
-Migration **0025:** validated in Phase 8.5 on disposable DB (not re-run in 8.7).
-
-## Commit
+## Commits
 
 | Field | Value |
 |-------|--------|
-| SHA | — |
-| Parent | — |
-| Staged | — |
+| SHA | `a86d67f564b3c1d41d038c4b72227637f4d82752` |
+| Parent | `ee3b37e` |
+| Message | `feat(hero): release customer platform web and flutter` |
+| Files | 130 paths (see `git show a86d67f --stat`) |
 
-## Blocked actions (need explicit user authorization)
+Post-release fix commits on `platform` (CI / missing deps, not part of the original two-release split):
 
-- Path-precise `git add` for Release A files
-- `git add -p` on `backend/app.py`, `backend/services.py`, `hub/storage/postgres.py` (A hunks only)
-- `git commit` for Release A
-- Inclusion of any Category **E** path without per-file approval
+| SHA | Purpose |
+|-----|---------|
+| `239249b` | Ruff + Flutter analyze |
+| `fb9295e` | EOF newline in stream hero test |
+| `bfe5592` | `tests/api/mqtt_stack.py` (decouple from excluded Phase 6 test module) |
+| `e64561c` | `registry_bundle` + `_pending_outcomes` for shipped platform/telemetry APIs |
+| `9567c61` | Hero MQTT attributes ingest + pentest route placeholders |
 
-## Ready-to-run staging list (when authorized)
+**Integration HEAD for CI evidence:** `9567c611389064c1dadfd87a9185257eec58b111`
 
-Use paths from `PHASE_8_6_CI_PLAN.md` Commit 1 example plus **approved** E items (e.g. `backend/hero_rpc.py`, `backend/api/platform.py` if approved).
+## Scope delivered
 
-**Never** `git add -A`.
+- Customer Web IOT HERO (`app/js/hero*.js`, i18n, styles)
+- Flutter suite (`mobile/lib/hero/`, tests, i18n)
+- Backend: telemetry hub, unified alarms, SSE stream, platform extensions
+- Migration **0025** (`telemetry_alarms_events`)
+- Approved Category **E**: `backend/hero_rpc.py`, `backend/api/platform.py`, `hub/history.py`, `hub/maintenance.py`, `hub/models.py`, `tests/fixtures/telemetry_history_points.json`, `requirements.lock`
+- Phase 7/8 tests and docs under `docs/mobile/` and `docs/backend/`
+
+## Local test evidence (pre-push, working tree)
+
+Release A+B subset: **25 passed** (hero + push API tests).
+
+After `mqtt_stack` extraction and ingest wiring: Phase 7 telemetry + pentest spot checks **passed** locally before push.
+
+## Exclusions (unchanged in working tree)
+
+Category **C** firmware/hardware, `.phase85/`, Phase 6 standalone test modules, unrelated simulators — see `PHASE_8_7_FINAL_REPORT.md`.

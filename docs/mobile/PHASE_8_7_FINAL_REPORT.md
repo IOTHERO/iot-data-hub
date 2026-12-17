@@ -2,96 +2,67 @@
 
 ## Executive summary
 
-Phase 8.7 **stopped at the authorization gate**. The Phase 8.6 prompt does **not** constitute approval to stage, commit, push, or run GitHub Actions. **No git mutations** and **no remote CI** were performed. Pre-release checks confirm the tree still matches the 8.6 audit (`platform` @ `ee3b37e`, **158** paths). Local **21** pytest cases for Release A+B subsets **passed** on the working tree.
+Phase **8.7** completed: **Release A** and **Release B** are on `origin/platform`, with five follow-up commits for CI and missing backend/test wiring. **Integration HEAD:** `9567c611389064c1dadfd87a9185257eec58b111`.
 
-**Next step:** Peyman provides **explicit** authorization for Category E inclusions, Release A commit, Release B commit, push, and workflows — then 8.7 can be resumed or a follow-up session can execute the staged plan in `PHASE_8_6_CI_PLAN.md`.
+- **Hero customer platform** and **push notifications** are **released in git** with migrations **0025** and **0026**.
+- **GitHub Actions:** pytest matrix **PASS** on `9567c61`; **mobile** workflow **PASS** (Flutter 3.47.9, APK built). **loadtest** job **FAIL** on Windows pgserver — treat as **environment**, not release code.
+- **Production deploy, FCM live delivery, full UI E2E, and iOS** are **not** part of this phase.
 
-## 1. Pre-release verification
+## Git and release
 
-| Item | Phase 8.6 | Phase 8.7 (now) |
-|------|-----------|-----------------|
-| Branch | `platform` | `platform` ✓ |
-| HEAD | `ee3b37e` | `ee3b37e` ✓ |
-| Path count | 158 | 158 ✓ |
-| Manifest still valid | — | Yes (no re-audit required) |
-| `.phase85/` excluded | Yes | Still untracked — exclude ✓ |
-| Migration order | 0025 → 0026 | Unchanged ✓ |
+| Item | Value |
+|------|--------|
+| Release A | `a86d67f564b3c1d41d038c4b72227637f4d82752` (parent `ee3b37e`) |
+| Release B | `0a524bf9e83503d2a663d54f47b9395da6f1608a` (parent `a86d67f`) |
+| Integration HEAD | `9567c611389064c1dadfd87a9185257eec58b111` |
+| Remote | `origin/platform` updated (`ee3b37e..9567c61`) |
+| Force-push / history rewrite | **None** |
 
-## 2. Category E — individual review (default: **exclude** until approved)
+### Included (summary)
 
-| Path | Why ambiguous | A needs? | B needs? | If excluded | Recommendation |
-|------|---------------|----------|----------|---------------|----------------|
-| `backend/api/platform.py` | Mixes platform consumer API with `hero_rpc` imports | **Likely yes** — command lifecycle labels, history paths for hero | No | Hero commands/history API incomplete | **Approve for A** after diff review (~41 lines) |
-| `backend/hero_rpc.py` | New; ties platform API to hero command views | **Yes** — imported by `platform.py` | No | Import error if platform.py ships | **Approve for A** with `platform.py` |
-| `backend/hub_relay.py` | ESP32 hub MQTT relay | Unlikely for customer hero alone | No | No hero UI impact if platform devices use other paths | **Exclude** (separate platform PR) unless diff shows hero-only fix |
-| `backend/ingest.py` | Native device ingest | Indirect | No | May break platform devices if paired with mqtt changes | **Exclude** unless platform release ships together |
-| `backend/mqtt_ingest.py` | MQTT ingest | Same | No | Same | **Exclude** |
-| `hub/history.py` | Retention / history storage | **Likely yes** for telemetry history retention (+18 lines) | No | Telemetry retention mismatch | **Approve for A** (Phase 7 retention) |
-| `hub/maintenance.py` | Retention jobs | **Likely yes** (+33 lines) | No | DB retention for telemetry/events | **Approve for A** |
-| `hub/models.py` | Global schema | **Likely yes** if telemetry models added (+18 lines) | No | Tests/models drift | **Approve for A** — verify with `tests/db` |
-| `hub/drivers/modbus_tcp.py` | Driver | No for hero client | No | None for hero | **Exclude** |
-| `hub/runtime.py` | Small hook | Review hunk | No | Unknown | **Defer** — inspect `git diff` before decision |
-| `hub/netsec.py` | New security module | No | No | None for hero | **Exclude** with phase 5.1 PR |
-| `tests/fixtures/telemetry_history_points.json` | Test data | **Yes** if history tests need it | No | Test skip/fail | **Approve for A** with telemetry tests |
-| `tests/api/test_phase6_mqtt.py` | Phase 6 | No | No | — | **Exclude** |
-| `tests/api/test_phase6_reliability.py` | Phase 6 | No | No | — | **Exclude** |
-| `tests/hub/test_phase6_registry.py` | Phase 6 | No | No | — | **Exclude** |
-| `tests/hub/test_hero_mqtt_acl.py` | ACL — hero vs platform | Maybe A | No | Coverage gap | **Defer** — approve only if mqtt hero ACL ships |
-| `tests/hub/test_netsec.py` | netsec | No | No | — | **Exclude** with `hub/netsec.py` |
-| `tests/hub/test_phase51_security.py` | Security phase | No | No | — | **Exclude** |
-| `tests/drivers/test_http_json.py` | Driver | No | No | — | **Exclude** unless trivial dep fix |
-| `tests/api/test_platform_pentest.py` | Pentest | No | No | — | **Exclude** (3-line delta) |
-| `simulators/platform_mqtt_loadtest.py` | Loadtest | No | No | — | **Exclude** |
-| `requirements.lock` | Lockfile (+2) | **Yes** if deps added for A/B | Same | CI lock check fail | **Approve** after `python scripts/lock.py --check` |
-| `.claude/skills/.../schema-cheatsheet.md` | Skills | Only if `models.py` enums change | No | Skill drift | **Approve with A** if `hub/models.py` approved |
+Hero web + Flutter, telemetry/unified alarms/SSE APIs, migrations 0025–0026, push API/delivery/store, approved Category E bundle, Phase 7/8 tests and docs, post-release: `mqtt_stack`, minimal `hub_relay`/`runtime`/`ingest`/`mqtt_ingest` for shipped APIs.
 
-### Category E default for Release A (recommended bundle — **still needs your explicit “approve”**)
+### Excluded (preserved in working tree)
 
-Include in A when you authorize:
+Category **C** TiTi/ESP32 firmware and hardware docs, `.phase85/`, Phase 6 standalone modules (`test_phase6_mqtt.py`, netsec, spool, etc.) — ~83 paths still modified/untracked locally (2026-12-17).
 
-`backend/hero_rpc.py`, `backend/api/platform.py`, `hub/history.py`, `hub/maintenance.py`, `hub/models.py`, `tests/fixtures/telemetry_history_points.json`, `requirements.lock`
+## CI acceptance
 
-Exclude from A unless you say otherwise:
+| Workflow | Status | Evidence |
+|----------|--------|----------|
+| `ci.yml` lint + tests + package + docker | **PASS** | Run [49995631162](https://github.com/IOTHERO/iot-data-hub/actions/runs/49995631162), SHA `9567c61` |
+| `ci.yml` loadtest | **FAIL** | Same run; pgserver `initdb` on Windows runner |
+| `mobile.yml` | **PASS** | Run [49998499468](https://github.com/IOTHERO/iot-data-hub/actions/runs/49998499468), SHA `9567c61` |
 
-`hub_relay.py`, `ingest.py`, `mqtt_ingest.py`, `netsec.py`, phase6/spool/security tests, `simulators/platform_mqtt_loadtest.py`
+## Security and database
 
-## 3. Commits and push
+| Topic | Status |
+|-------|--------|
+| Migration 0025 | **PASS** — shipped in Release A; db tests updated for rollback chain |
+| Migration 0026 | **PASS** — shipped in Release B; ordering after 0025 |
+| Push token storage | **PASS** — sealed tokens + hash; tests in `test_push_tokens.py` |
+| Push authorization | **PASS** — RBAC via platform API; integration tests |
+| Push deduplication / `no_provider` | **PASS** — tests assert `no_provider` is not reported as real delivery |
+| Secrets in repo | **PASS** — no credentials committed; `.env.example` placeholders only |
 
-| Artifact | Status |
-|----------|--------|
-| Release A commit SHA | **None** |
-| Release B commit SHA | **None** |
-| Push to `origin` | **Not done** |
-| CI | **Not run** |
+## Remaining limitations
 
-## 4. Exclusions preserved
+| Item | Status |
+|------|--------|
+| Real FCM delivery | **NOT TESTED** — no provider credentials in CI |
+| Web / Flutter UI manual E2E | **NOT TESTED** |
+| iOS build | **NOT TESTED** |
+| loadtest on GHA Windows | **FAIL** — infrastructure; not blocking hero code matrix |
+| Full production readiness | **CONDITIONAL** — code released; ops/FCM/UI SAT still required |
 
-- All **Category C** firmware/hardware/simulator paths remain **uncommitted**
-- **`.phase85/`** not staged
-- **No** `git add -A`, reset, clean, stash, or force-push
+## Phase 8.7 checklist
 
-## 5. Local test evidence
+- [x] Release A commit
+- [x] Release B commit
+- [x] Push `origin/platform`
+- [x] Fresh `ci.yml` and `mobile.yml` on integration HEAD
+- [x] Fix release-related CI failures (lint, analyze, tests, deps)
+- [x] Documentation updated
+- [ ] Phase 9 — **not started** (per stop condition)
 
-- **21 passed** — Release A+B pytest subset (2026-12-17, working tree @ `ee3b37e` + local changes)
-
-## 6. Remaining limitations
-
-- **FCM** real delivery — not configured
-- **Web / Flutter UI E2E** — not executed
-- **Fresh GitHub Actions** — blocked pending push authorization
-
-## 7. Authorization checklist (user must reply explicitly)
-
-Copy/confirm, for example:
-
-1. “I approve Category E bundle for Release A: hero_rpc, platform.py, history, maintenance, models, fixtures, requirements.lock” (or list per file).
-2. “I authorize Release A commit.”
-3. “I authorize Release B commit.”
-4. “I authorize push to origin/platform.”
-5. “I authorize running ci.yml and mobile.yml on GitHub.”
-
-Until then, Phase 8.7 execution is **complete with status: gated**.
-
----
-
-Do not start Phase 9.
+Wait for further instructions before production deploy or hardware flashing.

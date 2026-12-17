@@ -1,20 +1,17 @@
 # Phase 8 — Status (living)
 
-Last updated: 2026-12-17 (Phase 8.7)
+Last updated: 2026-12-17 (Phase 8.7 complete)
 
-## Phase 8.7 (controlled release — **gated**)
+## Phase 8.7 (controlled release — **done**)
 
-- [x] Pre-release verification (tree matches 8.6)
-- [x] Category E per-file review (`PHASE_8_7_FINAL_REPORT.md`)
-- [x] Local A+B pytest subset: **21 passed**
-- [ ] **User authorization** for E inclusions, commits, push, CI
-- [ ] Release A commit
-- [ ] Release B commit
-- [ ] Push + fresh `ci.yml` / `mobile.yml`
+- [x] Release A: `a86d67f` — customer platform web + Flutter
+- [x] Release B: `0a524bf` — push notifications (on top of A)
+- [x] Push to `origin/platform`; integration HEAD **`9567c61`**
+- [x] CI fixes: `239249b` … `9567c61`
+- [x] GitHub Actions: pytest **PASS**, mobile **PASS** on `9567c61` (loadtest job **FAIL** — pgserver env)
+- [x] Docs: `PHASE_8_7_RELEASE_A/B.md`, `PHASE_8_7_CI_RESULTS.md`, `PHASE_8_7_FINAL_REPORT.md`
 
-**No git mutations in 8.7.** HEAD remains `ee3b37e` on `platform`.
-
-Docs: `PHASE_8_7_RELEASE_A.md`, `PHASE_8_7_RELEASE_B.md`, `PHASE_8_7_CI_RESULTS.md`, `PHASE_8_7_FINAL_REPORT.md`.
+**Still local only:** Category C firmware/hardware (~83 paths), `.phase85/`.
 
 ## Phase 8.6
 
