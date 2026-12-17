@@ -37,6 +37,7 @@ def test_up_down_up(database_url: str) -> None:
     assert set(NEW_TABLES) <= _tables(database_url)
     assert {"control.setpoint", "control.command", "calc.publish"} <= _permissions(database_url)
 
+    rollback(database_url, "0025_telemetry_alarms_events")
     rollback(database_url, "0024_holiday_delete")
     rollback(database_url, "0023_firmware_signature")
     rollback(database_url, "0022_security_modes")
@@ -84,13 +85,15 @@ def test_up_down_up(database_url: str) -> None:
                                      "0021_alerts_remotes",
                                      "0022_security_modes",
                                      "0023_firmware_signature",
-                                     "0024_holiday_delete"]
+                                     "0024_holiday_delete",
+                                     "0025_telemetry_alarms_events"]
     assert set(NEW_TABLES) <= _tables(database_url)
 
 
 def test_rollback_rules(database_url: str) -> None:
     with pytest.raises(RollbackError, match="no rollback script"):
         rollback(database_url, "0007_directory_users")
+    rollback(database_url, "0025_telemetry_alarms_events")
     rollback(database_url, "0024_holiday_delete")
     rollback(database_url, "0023_firmware_signature")
     rollback(database_url, "0022_security_modes")

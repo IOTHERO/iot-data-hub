@@ -35,7 +35,7 @@ class TiTiSwitchApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: state,
         builder: (context, _) => MaterialApp(
-          title: 'TiTiSwitch',
+          title: 'IOT HERO',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(Brightness.light, state.themeAccent),
           darkTheme: buildTheme(Brightness.dark, state.themeAccent),

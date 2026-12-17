@@ -18,6 +18,7 @@ pytestmark = pytest.mark.postgres
 
 
 def test_up_down_up(database_url: str) -> None:
+    rollback(database_url, "0025_telemetry_alarms_events")
     rollback(database_url, "0024_holiday_delete")
     rollback(database_url, "0023_firmware_signature")
     rollback(database_url, "0022_security_modes")
@@ -45,10 +46,12 @@ def test_up_down_up(database_url: str) -> None:
                                      "0021_alerts_remotes",
                                      "0022_security_modes",
                                      "0023_firmware_signature",
-                                     "0024_holiday_delete"]
+                                     "0024_holiday_delete",
+                                     "0025_telemetry_alarms_events"]
     with psycopg.connect(database_url, autocommit=True) as conn:
         conn.execute("INSERT INTO devices (device_id, name, site, area, protocol) "
                      "VALUES ('nat_1', 'N', 'kish', 'a', 'native')")
+    rollback(database_url, "0025_telemetry_alarms_events")
     rollback(database_url, "0024_holiday_delete")
     rollback(database_url, "0023_firmware_signature")
     rollback(database_url, "0022_security_modes")

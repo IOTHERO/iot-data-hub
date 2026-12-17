@@ -980,6 +980,29 @@ async def _events(svc: ServicesDep, p: Principal, org: str | None) -> AsyncItera
             elif kind == "alert" and event.get("device_id") in devices:
                 data = json.dumps(event["alert"], ensure_ascii=False)
                 yield f"event: alert\ndata: {data}\n\n"
+            elif kind == "telemetry_alarm" and event.get("device_id") in devices:
+                payload = {k: event[k] for k in (
+                    "device_id", "alarm_id", "action", "state", "parameter_key", "severity",
+                    "composite_id", "source") if k in event}
+                yield f"event: telemetry_alarm\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+            elif kind == "platform_event" and event.get("device_id") in devices:
+                payload = {k: event[k] for k in (
+                    "device_id", "event_type", "description", "severity", "metadata") if k in event}
+                yield f"event: platform_event\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+            elif kind == "alarm":
+                data = json.dumps({k: event[k] for k in ("action", "alarm_id", "source", "by")
+                                   if k in event}, ensure_ascii=False)
+                yield f"event: plant_alarm\ndata: {data}\n\n"
+            elif kind == "write":
+                tag = str(event.get("tag") or "")
+                parts = tag.split(".")
+                if len(parts) >= 3 and parts[0] == "platform" and parts[1] == "devices":
+                    dev = parts[2]
+                    if dev in devices:
+                        payload = {"device_id": dev, "tag": tag, "action": event.get("action"),
+                                   "request_id": event.get("request_id")}
+                        yield (f"event: command\ndata: "
+                               f"{json.dumps(payload, ensure_ascii=False)}\n\n")
     finally:
         svc.hub.bus.unsubscribe(queue)
 
@@ -987,8 +1010,9 @@ async def _events(svc: ServicesDep, p: Principal, org: str | None) -> AsyncItera
 @router.get("/api/platform/my/stream")
 async def stream(svc: ServicesDep, p: Viewer, org: OrgQuery = None) -> StreamingResponse:
     """Server-sent events for the caller's devices: ``samples`` (tag, value, ts, quality),
-    ``status`` (online / offline), ``alert`` (a security alert opened, tripped again, seen or
-    cleared: backend/api/alerts.py) and ``security`` (a home's scenarios switched). Read with
+    ``status`` (online / offline), ``alert`` (security alerts), ``security`` (home modes),
+    ``telemetry_alarm`` / ``plant_alarm`` (hero alarm refresh hints), ``platform_event``
+    (device events), and ``command`` (platform tag writes). Read with
     fetch() and the bearer token (EventSource cannot send headers); a keep-alive every 15 s;
     the stream ends after five minutes so the app reconnects with a current token (a
     signed-out session gets no new one)."""

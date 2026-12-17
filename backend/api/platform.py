@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from backend.deps import ServicesDep, client_addr, require
 from backend.errors import ApiError, Conflict, Forbidden, Invalid, NotFound
+from backend.hero_rpc import command_view, get_values, set_values
 from backend.names import channel_rows
 from backend.rbac import Principal
 from hub.models import SEGMENT_PATTERN
@@ -32,7 +33,6 @@ from hub.platform.devices import (
 )
 from hub.platform.template import ProductTemplate
 from hub.storage.accounts import InvitationRecord, MemberRecord
-from hub.storage.commands import CommandRecord
 from hub.storage.platform import (
     NotVisible,
     OrganizationRecord,
@@ -764,14 +764,34 @@ async def remove_child(hub_id: str, child_id: str, svc: ServicesDep, p: Sharer,
 @router.get("/my/devices/{device_id}/commands")
 async def my_device_commands(device_id: str, svc: ServicesDep, p: Viewer,
                              limit: Annotated[int, Query(ge=1, le=500)] = 50
-                             ) -> list[CommandRecord]:
-    """The commands of a device the caller's organizations own or received, newest first:
-    created / sent / delivered / executed / confirmed, or failed / expired, with the times."""
+                             ) -> list[dict[str, Any]]:
+    """Command history with IOT HERO lifecycle labels (CREATED … DONE) and internal timestamps."""
     orgs = {g.org_id for g in p.grants if g.org_id and "device.view" in
             p.role_permissions.get(g.role_id, frozenset())}
     if not orgs or device_id not in await svc.store.accounts.access_levels(orgs, [device_id]):
         raise NotFound("device not found")
-    return await svc.store.commands.for_device(device_id, limit)
+    records = await svc.store.commands.for_device(device_id, limit)
+    return [command_view(r) for r in records]
+
+
+class RpcIn(BaseModel):
+    method: Literal["setValues", "getValues"]
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+@router.post("/my/devices/{device_id}/rpc")
+async def device_rpc(device_id: str, body: RpcIn, svc: ServicesDep, p: Sharer,
+                     request: Request) -> dict[str, Any]:
+    """IOT HERO RPC: ``setValues`` / ``getValues`` (writes use the control-safety layer)."""
+    await svc.claims._owner(p, device_id)
+    if body.method == "setValues":
+        writes = await set_values(svc, p, device_id, body.params, client_addr=client_addr(request))
+        return {"method": body.method, "results": writes}
+    keys = body.params.get("keys")
+    if keys is not None and not isinstance(keys, list):
+        raise Invalid("getValues params.keys must be a list", code="invalid_rpc")
+    values = await get_values(svc, device_id, keys)
+    return {"method": body.method, "values": values}
 
 
 @router.get("/my/devices/{device_id}/hub")
@@ -789,6 +809,17 @@ async def my_hub_status(device_id: str, svc: ServicesDep, p: Viewer) -> dict[str
     rs485 = options.get("rs485") if isinstance(options.get("rs485"), dict) else None
     body = relay.summary(device_id) | {"behind_hub": relay.route(device_id), "gsm": gsm,
                                       "rs485": rs485}
+    if device_id in relay.status:
+        bundle = await relay.registry_bundle(device_id)
+        body["registry"] = {
+            "module_registered": bundle["module_registered"],
+            "module_active": bundle["module_active"],
+            "module_total": bundle["module_total"],
+            "module_limit": bundle["module_limit"],
+            "module_omitted": bundle["module_omitted"],
+            "module_ids_omitted": bundle["module_ids_omitted"],
+            "modules_on_hub": len(bundle["modules"]),
+        }
     stored = options.get("hub_scenes")
     if isinstance(stored, list):
         body["scenes"] = stored

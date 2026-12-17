@@ -1326,6 +1326,8 @@ export function me(state) {
         catch (err) { toast(errorText(err), "err"); }
       } }, icon("plus"), t("homes.new")))),
     section("sliders", t("sec.tools"), t("sec.tools_hint"),
+      h("a", { class: "card tight row link-card", href: "#/hero" },
+        h("span", { class: "ico" }, icon("hub")), h("span", { class: "grow" }, t("hero.suite")), icon("next")),
       h("a", { class: "card tight row link-card", href: "#/energy" },
         h("span", { class: "ico" }, icon("bolt")), h("span", { class: "grow" }, t("energy.title")), icon("next")),
       h("a", { class: "card tight row link-card", href: "#/notifications" },

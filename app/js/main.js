@@ -7,6 +7,7 @@ import { splash } from "./splash.js";
 import { prepare, refreshKeys } from "./local.js";
 import { automationsPage } from "./auto.js";
 import { alertEvent, alertsPage, loadAlerts } from "./alerts.js";
+import * as hero from "./hero.js";
 import * as more from "./more.js";
 import * as v from "./views.js";
 
@@ -53,6 +54,7 @@ async function render() {
         if (type === "alert") alertEvent(data);          // the alarm bar and page follow by themselves
         else if (type === "security") document.querySelector(".security-box")?.reload?.();
         else if (state.onLive) state.onLive(type, data);
+        hero.handleHeroStream(type, data);
       });
       loadAlerts();
     }
@@ -89,6 +91,7 @@ async function render() {
     }
     case "members": return show(v.members(state, args[0]), "me");
     case "group": return show(more.groupPage(state, args[0]), "home");
+    case "hero": return show(hero.heroRoute(args[0]), "me");
     case "energy": return show(more.energyPage(state), "home");
     case "home-settings": return show(more.homeSettings(state, args[0]), "me");
     case "ticket": return show(more.ticketPage(state, args[0]), "home");

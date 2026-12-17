@@ -16,6 +16,7 @@ import 'energy.dart';
 import 'home_settings.dart';
 import 'members.dart';
 import 'notifications.dart';
+import '../hero/hub_screen.dart';
 
 class MeScreen extends StatelessWidget {
   const MeScreen({super.key, required this.state, required this.signedOut});
@@ -167,6 +168,7 @@ class MeScreen extends StatelessWidget {
         ])),
       ]),
       Section(icon: Icons.tune_rounded, title: s.t('sec.tools'), hint: s.t('sec.tools_hint'), children: [
+        link(Icons.dashboard_customize_outlined, s.t('hero.suite'), () => open(HeroHubScreen(state: s))),
         link(Icons.bolt_rounded, s.t('energy.title'), () => open(EnergyScreen(state: s))),
         const SizedBox(height: 12),
         link(Icons.notifications_none_rounded, s.t('nav.notifications'), () => open(NotificationsScreen(state: s))),

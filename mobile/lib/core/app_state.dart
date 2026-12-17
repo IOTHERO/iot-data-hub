@@ -10,6 +10,7 @@ import '../ui/theme.dart';
 import 'alerts.dart';
 import 'api.dart';
 import 'i18n.dart';
+import '../hero/live_bus.dart';
 import 'live.dart';
 import 'notify.dart';
 import 'presence.dart';
@@ -20,6 +21,7 @@ class AppState extends ChangeNotifier {
   AppState._(this.store, this.api, this.i18n) : live = Live(api), alerts = Alerts(api) {
     live.events.listen((e) {
       if (e.type == 'alert') alerts.event(e.data);
+      HeroLiveBus.instance.dispatch(e.type, e.data);
     });
   }
 

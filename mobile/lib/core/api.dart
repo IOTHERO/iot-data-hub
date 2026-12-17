@@ -31,7 +31,12 @@ class Api {
   String? _access;
   bool mustChangePassword = false;           // the last sign-in asked for a new password
 
-  static const _cached = ['/api/auth/me', '/api/account/organizations', '/api/platform/my/'];
+  static const _cached = [
+    '/api/auth/me',
+    '/api/account/organizations',
+    '/api/platform/my/',
+    '/api/alarms/unified',
+  ];
 
   /// The hub address the user entered ("https://hub.example/app/" or the bare host); a maker's
   /// link may carry ?brand=<maker org> (the start page shows that maker, as the web app).

@@ -646,6 +646,13 @@ class ModbusConnection(_Strict):
     )
     ca_file_env: EnvVarName | None = Field(
         default=None, description="env var holding the CA file that signed the device certificate")
+    pulse_base: int | None = Field(
+        default=None, ge=0, le=65535,
+        description="Holding register for a momentary write of coil 0. "
+                    "Coil n uses pulse_base+n. The value is pulse_s times pulse_scale "
+                    "(DEVICE 8DO: base 2, scale 10).",
+    )
+    pulse_scale: float = Field(default=10.0, gt=0, le=1000)
 
     @model_validator(mode="after")
     def _check_tls(self) -> ModbusConnection:
@@ -683,6 +690,12 @@ class ModbusRtuConnection(_Strict):
     byte_order: Order = "big"
     word_order: Order = "big"
     max_registers_per_read: int = Field(default=60, ge=1, le=125)
+    pulse_base: int | None = Field(
+        default=None, ge=0, le=65535,
+        description="Holding register for a momentary write of coil 0 (DEVICE 8DO uses 2). "
+                    "Coil n is pulse_base+n; the value is pulse_s times pulse_scale.",
+    )
+    pulse_scale: float = Field(default=10.0, gt=0, le=1000)
 
     def line_settings(self) -> tuple[int, int, str, int]:
         return (self.baudrate, self.bytesize, self.parity, self.stopbits)
@@ -1413,6 +1426,11 @@ class NativeConnection(_Strict):
         description="no message for this long -> offline and values bad")
     command_timeout_s: float = Field(default=30, gt=0, le=3600,
                                      description="a command not executed by then expires")
+    hero_mqtt_rpc: bool = Field(
+        default=False,
+        description="when true, MQTT commands use v1/device/<id>/rpc/request (Hero); "
+        "otherwise d/<id>/cmd (TiTi native)",
+    )
 
 
 class NativeDevice(DeviceBase):
