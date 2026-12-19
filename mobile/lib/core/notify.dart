@@ -53,13 +53,15 @@ class Notify {
         id: 0x485542, // 'HUB' — fixed id: latest hub push replaces the previous one
         title: title,
         body: body,
-        notificationDetails: NotificationDetails(
+        notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
-              'hub_push', 'Hub notifications',
-              channelDescription: 'Alerts sent from your IOT HERO hub',
-              importance: Importance.high,
-              priority: Priority.high),
-          iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
+            'hub_push',
+            'Hub notifications',
+            channelDescription: 'Alerts sent from your IOT HERO hub',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
         ),
       );
     } catch (e) {

@@ -83,7 +83,7 @@ class FcmPush {
     await _registerCurrentToken(api, store, userId: userId);
     _tokenRefresh = messaging.onTokenRefresh.listen((token) async {
       final uid = _userId ?? userId;
-      if (uid == null || PushRegistration.permissionDenied(store)) return;
+      if (PushRegistration.permissionDenied(store)) return;
       await PushRegistration.registerToken(api, store, token, userId: uid);
     });
     _onMessage = FirebaseMessaging.onMessage.listen((m) async {
