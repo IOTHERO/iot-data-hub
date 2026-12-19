@@ -86,9 +86,22 @@ static bool initModem() {
 
 static void dataAttach() {
   if (!S.apn.length()) return;
-  at("AT+CGATT=1", 10000);
+  if (S.gsmModem == 2) {                                 // Quectel EC200U
+    at("AT+QICSGP=1,1,\"" + S.apn + "\",\"\",\"\",1", 3000);
+    String r = at("AT+QIACT=1", 150000);
+    pdp = r.indexOf("OK") >= 0 || at("AT+QIACT?", 5000).indexOf("+QIACT:") >= 0;
+    return;
+  }
+  if (S.gsmModem == 1) {                                 // Quectel MC60
+    at("AT+QIFGCNT=0");
+    at("AT+QICSGP=1,\"" + S.apn + "\"", 3000);
+    at("AT+QIREGAPP", 5000);
+    pdp = at("AT+QIACT", 150000).indexOf("OK") >= 0;
+    return;
+  }
+  at("AT+CGATT=1", 10000);                               // SIM800L, the default
   at("AT+CGDCONT=1,\"IP\",\"" + S.apn + "\"", 3000);
-  at("AT+CSTT=\"" + S.apn + "\",\"\",\"\"", 3000);       // SIM800 GPRS
+  at("AT+CSTT=\"" + S.apn + "\",\"\",\"\"", 3000);
   at("AT+CIICR", 15000);
   String addr = at("AT+CIFSR", 3000);
   pdp = addr.indexOf('.') >= 0;
@@ -96,8 +109,15 @@ static void dataAttach() {
 }
 
 static void dataDetach() {
-  at("AT+CIPSHUT", 5000);
+  if (S.gsmModem == 0) at("AT+CIPSHUT", 5000);
+  else at("AT+QIDEACT=1", 40000);
   pdp = false;
+}
+
+const char *gsmModemName() {
+  if (S.gsmModem == 1) return "mc60";
+  if (S.gsmModem == 2) return "ec200u";
+  return "sim800l";
 }
 
 static void pollStatus() {
@@ -109,6 +129,13 @@ static void pollStatus() {
   int comma = reg.indexOf(',', p);
   int stat = comma > 0 ? reg.substring(comma + 1).toInt() : 0;
   up = (stat == 1 || stat == 5) && csq > 0 && csq < 99;
+  if (!up && S.gsmModem == 2) {                         // LTE registration
+    String ereg = at("AT+CEREG?");
+    int ep = ereg.indexOf("+CEREG:");
+    int ecomma = ereg.indexOf(',', ep);
+    int estat = ecomma > 0 ? ereg.substring(ecomma + 1).toInt() : 0;
+    up = (estat == 1 || estat == 5) && csq > 0 && csq < 99;
+  }
   String cbc = at("AT+CBC");                            // +CBC: 0,<percent>,<mV>
   int cp = cbc.indexOf("+CBC:");
   if (cp >= 0) {
@@ -119,7 +146,9 @@ static void pollStatus() {
   int q1 = op.indexOf('"'), q2 = op.indexOf('"', q1 + 1);
   if (q1 >= 0 && q2 > q1) oper = op.substring(q1 + 1, q2);
   if (sockHeld) return;                                 // the backup socket is using the UART
-  if (S.gsmData && up && !anyLink()) {
+  // No TLS on this modem. A public broker is never given a data session.
+  bool gsmCloud = S.gsmData && !S.cloudTls && hostIsPrivate(S.cloudHost.c_str());
+  if (gsmCloud && up && !anyLink()) {
     if (!pdp) dataAttach();
   } else if (pdp) {
     dataDetach();

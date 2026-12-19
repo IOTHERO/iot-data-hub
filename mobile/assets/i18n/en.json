@@ -64,6 +64,24 @@
     "automations": "Automations",
     "notifications": "Notifications"
   },
+  "push_settings": {
+    "title": "Push notifications",
+    "lead": "Choose which events the hub may send to your registered phones. Delivery uses Firebase when the server is configured.",
+    "web_register_hint": "Device registration for remote push uses the Android or iOS app. This page manages categories and shows registration status.",
+    "categories": "Categories",
+    "devices": "Registered devices",
+    "devices_lead": "Tokens registered for your account (labels only; no secrets shown).",
+    "no_devices": "No devices registered for push yet.",
+    "deliveries": "Recent delivery log",
+    "no_deliveries": "No delivery attempts recorded yet.",
+    "saved": "Preferences saved",
+    "permission_denied": "Notifications are blocked on this device. Enable them in system settings to register for push.",
+    "cat_telemetry_alarm": "Telemetry alarms",
+    "cat_platform_event": "Platform events",
+    "cat_plant_alarm": "Plant alarms",
+    "cat_command": "Command updates",
+    "cat_security": "Security alerts"
+  },
   "auth": {
     "welcome": "Welcome",
     "version": "Version {v}",

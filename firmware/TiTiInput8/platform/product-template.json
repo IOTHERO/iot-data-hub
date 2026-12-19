@@ -169,6 +169,134 @@
       }
     },
     {
+      "key": "count_1",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 1",
+        "en": "Count 1"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 21,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "count_2",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 2",
+        "en": "Count 2"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 22,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "count_3",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 3",
+        "en": "Count 3"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 23,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "count_4",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 4",
+        "en": "Count 4"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 24,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "count_5",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 5",
+        "en": "Count 5"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 25,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "count_6",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 6",
+        "en": "Count 6"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 26,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "count_7",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 7",
+        "en": "Count 7"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 27,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "count_8",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 8",
+        "en": "Count 8"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 28,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
       "key": "uptime_s",
       "kind": "variable",
       "display_name": {
@@ -203,6 +331,14 @@
         "input_6": {},
         "input_7": {},
         "input_8": {},
+        "count_1": {},
+        "count_2": {},
+        "count_3": {},
+        "count_4": {},
+        "count_5": {},
+        "count_6": {},
+        "count_7": {},
+        "count_8": {},
         "uptime_s": {}
       }
     },
@@ -249,6 +385,38 @@
         "input_8": {
           "register_type": "discrete_input",
           "address": 7
+        },
+        "count_1": {
+          "register_type": "input",
+          "address": 10
+        },
+        "count_2": {
+          "register_type": "input",
+          "address": 12
+        },
+        "count_3": {
+          "register_type": "input",
+          "address": 14
+        },
+        "count_4": {
+          "register_type": "input",
+          "address": 16
+        },
+        "count_5": {
+          "register_type": "input",
+          "address": 18
+        },
+        "count_6": {
+          "register_type": "input",
+          "address": 20
+        },
+        "count_7": {
+          "register_type": "input",
+          "address": 22
+        },
+        "count_8": {
+          "register_type": "input",
+          "address": 24
         },
         "uptime_s": {
           "register_type": "input",

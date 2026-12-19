@@ -154,7 +154,7 @@ async def _run_sim_command(base: str, device_id: str, secret: str, tag: str) -> 
         async def pump() -> None:
             await sim.run_http(client, 0.05, stop)
 
-        task = asyncio.create_task(pump())
+        asyncio.create_task(pump())
         await asyncio.sleep(0.8)
         return "sim_started"
 

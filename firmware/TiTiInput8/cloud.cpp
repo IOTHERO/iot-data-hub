@@ -17,6 +17,8 @@
 //  ● هر Callback رویداد MQTT در Task خود کتابخانه اجرا می‌شود؛ فقط کار سبک می‌کنیم.
 // =====================================================================================
 #include <ArduinoJson.h>
+#include <deque>
+#include <esp_timer.h>
 #include <esp_crt_bundle.h>
 #include <mqtt_client.h>
 #include "core.h"
@@ -91,8 +93,30 @@ String onlineMsg() {
   return s;
 }
 
+struct HeldPub { String topic, body; int qos; bool retain; };
+static std::deque<HeldPub> held;
+
+static bool keepOffline(const char* topic) {
+  return topic && (strstr(topic, "/ack") || strstr(topic, "local_log"));
+}
+
+static void flushHeld() {
+  while (state == UP && client && !held.empty()) {
+    HeldPub h = held.front();
+    held.pop_front();
+    if (esp_mqtt_client_publish(client, h.topic.c_str(), h.body.c_str(), 0, h.qos, h.retain) >= 0) {
+      tx++;
+      leds::data();
+    }
+  }
+}
+
 void publish(const char* topic, const char* payload, int q, bool retain) {
-  if (!client || state != UP) return;
+  if (!client) return;
+  if (state != UP) {
+    if (keepOffline(topic) && held.size() < 16) held.push_back({topic, payload, q, retain});
+    return;
+  }
   if (esp_mqtt_client_publish(client, topic, payload, 0, q, retain) >= 0) {
     tx++;
     leds::data();
@@ -114,18 +138,23 @@ void sendAck(const char* id, const char* status, const char* error) {
 }
 
 void sendTelemetry() {
+  if (!connected()) return;                    // keep the edge latch until a publish can leave
   JsonDocument d;
   uint64_t ms = net::epochMs();
   if (ms) d["ts"] = ms;
   JsonObject v = d["values"].to<JsonObject>();
   char key[12];
+  uint8_t pulsed = di::seenSinceReport();
   for (uint8_t i = 0; i < DI_COUNT; i++) {
     if (!di::fitted(i)) continue;
     snprintf(key, sizeof key, "input_%u", i + 1);
-    v[key] = di::active(i);
+    v[key] = di::active(i) || ((pulsed >> i) & 1);
+    snprintf(key, sizeof key, "count_%u", i + 1);
+    v[key] = di::activations(i);
   }
-  v["uptime_s"] = millis() / 1000;
+  v["uptime_s"] = (uint32_t)(esp_timer_get_time() / 1000000LL);
   publishJson(tTelemetry, d);
+  di::clearSeen();
   lastTelemetry = millis();
 }
 
@@ -409,6 +438,7 @@ void loop() {
       if (evConnected) {
         evConnected = false;
         state = UP;
+        flushHeld();
         upAt = now;
         downAt = 0;
         LOGI("mqtt", "connected to %s", server().name);
@@ -448,6 +478,11 @@ void loop() {
           now - lastTelemetry >= settings::cur.telemetryS * 1000UL) {
         lastChanges = ch;
         sendTelemetry();
+      }
+      static uint32_t lastLogFlush = 0;
+      if (now - lastLogFlush >= MQTT_TELEMETRY_MIN_GAP_MS) {
+        lastLogFlush = now;
+        local::flushLog();                     // edges captured above, sent at the telemetry rate
       }
       break;
     }

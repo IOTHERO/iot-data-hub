@@ -39,8 +39,8 @@ from typing import Any
 log = logging.getLogger(__name__)
 
 RELAY_COUNT = 8
-FW_VERSION = "1.0.0"
-FW_VER_HEX = 0x0100                        # input register 3: major << 8 | minor
+FW_VERSION = "1.1.0"
+FW_VER_HEX = 0x0110                        # input register 3: major << 8 | minor
 
 # Table sizes and the holding layout (config.h, section 10)
 COIL, DISCRETE, INPUT, HOLDING = 0, 1, 2, 3
@@ -48,7 +48,7 @@ TABLE_LEN = (RELAY_COUNT, 8, 26, 28)
 RELAY_REGS_START = 20                      # holding 20..27: one register per relay (0/1)
 PULSE_REGS_START = 2                       # holding 2..9: pulse relay 1..8, value x 0.1 s
 
-EX_FUNCTION, EX_ADDRESS, EX_VALUE = 1, 2, 3
+EX_FUNCTION, EX_ADDRESS, EX_VALUE, EX_SLAVE = 1, 2, 3, 4
 
 QUEUE_LEN = 24                             # RELAY_QUEUE_LEN
 CMDS_PER_LOOP = 16                         # RELAY_CMDS_PER_LOOP
@@ -181,6 +181,14 @@ class Relay8:
         if cmd_id:
             self.results.append((cmd_id, ok, r, value, err))
             self._remember(cmd_id, 1 if ok else 2, r, value)
+
+    def refusal(self, relay: int, on: bool) -> int:
+        """Modbus exception 04, or 0 when a single-relay write may be queued."""
+        if not self.fitted(relay):
+            return EX_SLAVE
+        if on and self._interlocked(relay, self.want & ~(1 << relay)):
+            return EX_SLAVE
+        return 0
 
     def _interlocked(self, r: int, target: int) -> bool:
         p = self.settings.interlock.get(r + 1)
@@ -345,25 +353,35 @@ class Relay8:
             return self._word32(self.cycles[(idx - 10) // 2], (idx - 10) % 2 == 0)
         return 0
 
-    def _write_holding(self, idx: int, v: int) -> int:
+    def _write_holding(self, idx: int, v: int, *, commit: bool = True) -> int:
         if idx == 0:
             if v > 0xFF:
                 return EX_VALUE
-            self.set_mask(v)
+            if commit:
+                self.set_mask(v)
         elif idx == 1:
             if v == 1:
-                self.all_off()
+                if commit:
+                    self.all_off()
             elif v == 2:
-                self.identify()
+                if commit:
+                    self.identify()
             elif v != 0:
                 return EX_VALUE
         elif PULSE_REGS_START <= idx < PULSE_REGS_START + RELAY_COUNT:
             r = idx - PULSE_REGS_START
-            self.set(r, bool(v), pulse_ms=v * 100 if v else 0)
+            if ex := self.refusal(r, bool(v)):
+                return ex
+            if commit and not self.set(r, bool(v), pulse_ms=v * 100 if v else 0):
+                return EX_SLAVE
         elif RELAY_REGS_START <= idx < RELAY_REGS_START + RELAY_COUNT:
             if v > 1:
                 return EX_VALUE
-            self.set(idx - RELAY_REGS_START, v == 1)
+            r = idx - RELAY_REGS_START
+            if ex := self.refusal(r, v == 1):
+                return ex
+            if commit and not self.set(r, v == 1):
+                return EX_SLAVE
         else:
             return EX_ADDRESS                                # 10..19 reserved
         return 0
@@ -422,7 +440,10 @@ class Relay8:
             idx = self._idx(COIL, a)
             if idx < 0:
                 return self._exc(fn, EX_ADDRESS, broadcast)
-            self.set(idx, v == 0xFF00)
+            if ex := self.refusal(idx, v == 0xFF00):
+                return self._exc(fn, ex, broadcast)
+            if not self.set(idx, v == 0xFF00):
+                return self._exc(fn, EX_SLAVE, broadcast)
             return None if broadcast else f[1:6]
         if fn == 6:
             a, v = struct.unpack(">HH", f[2:6])
@@ -455,15 +476,21 @@ class Relay8:
             if self._fit(HOLDING, a, q) == 0:
                 return self._exc(fn, EX_ADDRESS, broadcast)
             values = struct.unpack(f">{q}H", f[7:7 + bc])
+            accepted: list[tuple[int, int]] = []
             for i, v in enumerate(values):
                 idx = self._idx(HOLDING, a + i)
                 if idx < 0:
-                    continue
-                ex = self._write_holding(idx, v)
+                    if self.settings.lenient:
+                        continue
+                    return self._exc(fn, EX_ADDRESS, broadcast)
+                ex = self._write_holding(idx, v, commit=False)
                 if ex == EX_ADDRESS and self.settings.lenient:
                     continue
-                if ex:                                       # earlier registers stay written
-                    return self._exc(fn, ex, broadcast)
+                if ex:
+                    return self._exc(fn, ex, broadcast)      # nothing in the block is written
+                accepted.append((idx, v))
+            for idx, v in accepted:
+                self._write_holding(idx, v)
             return None if broadcast else f[1:6]
         if fn == 8:
             if broadcast:

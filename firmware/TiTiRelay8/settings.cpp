@@ -21,6 +21,7 @@
 
 namespace settings {
 Settings cur;
+void loadFwPub();
 
 namespace {
 constexpr uint16_t VERSION = 4;           // با اضافه شدن فیلد به انتهای Settings یکی بالا ببرید
@@ -102,6 +103,34 @@ bool topicSafe(const char* s) {
   for (; *s; s++) if (*s == '+' || *s == '#' || (uint8_t)*s < 0x20) return false;
   return true;
 }
+
+// Clear text is only for a literal private address. A hostname would hide a public broker.
+bool privateHost(const char* host) {
+  if (!host || !host[0] || strchr(host, '@')) return false;
+  if (!strcmp(host, "localhost")) return true;
+  IPAddress ip;
+  if (!ip.fromString(host)) return false;
+  uint8_t a = ip[0], b = ip[1];
+  if (a == 10 || a == 127) return true;
+  if (a == 192 && b == 168) return true;
+  if (a == 172 && b >= 16 && b <= 31) return true;
+  if (a == 169 && b == 254) return true;
+  return false;
+}
+
+bool cleartextUrlOk(const char* url) {
+  if (!strncmp(url, "https://", 8)) return true;
+  if (strncmp(url, "http://", 7) != 0) return false;
+  const char* h = url + 7;
+  if (strchr(h, '@')) return false;
+  char host[64];
+  size_t n = 0;
+  while (h[n] && h[n] != '/' && h[n] != ':' && n + 1 < sizeof host) n++;
+  if (h[n] && h[n] != '/' && h[n] != ':') return false;
+  memcpy(host, h, n);
+  host[n] = 0;
+  return privateHost(host);
+}
 }  // namespace
 
 // -------------------------------------------------------------------------------------
@@ -180,6 +209,7 @@ bool validate(Settings& s, String& err) {
       if (!topicSafe(v.prefix)) { err = "servers." + String(i) + ".prefix"; return false; }
       if (v.proto == PROTO_PLATFORM && !s.deviceId[0]) { err = "deviceId"; return false; }
       if (v.proto == PROTO_GENERIC && !v.prefix[0]) { err = "servers." + String(i) + ".prefix"; return false; }
+      if (!v.tls && !privateHost(v.host)) { err = "servers." + String(i) + ".tls"; return false; }
     }
     if (!any) { err = "servers"; return false; }
     if (!s.dhcp && ((uint32_t)s.ip == 0 || (uint32_t)s.gateway == 0)) { err = "wifi.ip"; return false; }
@@ -192,6 +222,7 @@ bool validate(Settings& s, String& err) {
   }
   size_t au = strlen(s.apiUrl);
   if (au && s.apiUrl[au - 1] == '/') s.apiUrl[au - 1] = 0;     // اسلش انتهای نشانی حذف شود
+  if (s.apiUrl[0] && !cleartextUrlOk(s.apiUrl)) { err = "apiUrl"; return false; }
   if (s.telemetryS < 5 || s.telemetryS > 3600) { err = "telemetryS"; return false; }
   if (s.netMode > NET_LAN) { err = "netMode"; return false; }
 
@@ -274,6 +305,7 @@ void load() {
     }
   }
   delete tmp;
+  loadFwPub();
 }
 
 bool save(const Settings& in) {
@@ -407,5 +439,44 @@ String apSsid() { return String(PORTAL_AP_SSID_PREFIX) + macSuffix(); }
 
 String defaultClientId() {
   return cur.deviceId[0] ? String(cur.deviceId) : String("titi-r8-") + macSuffix();
+}
+
+namespace {
+char fwPubLive[65] = "";
+
+bool hex64(const char* s) {
+  if (!s || strlen(s) != 64) return false;
+  for (const char* p = s; *p; p++)
+    if (!((*p >= '0' && *p <= '9') || (*p >= 'a' && *p <= 'f') || (*p >= 'A' && *p <= 'F'))) return false;
+  return true;
+}
+}  // namespace
+
+void loadFwPub() {
+  fwPubLive[0] = 0;
+  Preferences p;
+  if (!p.begin("sec", true)) return;
+  String s = p.getString("fwpub", "");
+  if (hex64(s.c_str())) strlcpy(fwPubLive, s.c_str(), sizeof fwPubLive);
+  p.end();
+}
+
+const char* fwPub() { return fwPubLive; }
+
+bool setFwPub(const char* hex) {
+  if (hex && hex[0] && !hex64(hex)) return false;
+  Preferences p;
+  if (!p.begin("sec", false)) return false;
+  bool ok = true;
+  if (!hex || !hex[0]) {
+    p.remove("fwpub");
+    fwPubLive[0] = 0;
+  } else if (p.putString("fwpub", hex) == 0) {
+    ok = false;
+  } else {
+    strlcpy(fwPubLive, hex, sizeof fwPubLive);
+  }
+  p.end();
+  return ok;
 }
 }  // namespace settings

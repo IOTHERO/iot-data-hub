@@ -110,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         p = url.path
         if p == "/api/info":
-            return self._json({"fw": "1.0.0", "model": "TI8-CPU", "name": SETTINGS["deviceName"],
+            return self._json({"fw": "1.1.0", "model": "TI8-CPU", "name": SETTINGS["deviceName"],
                                "mac": "AA:BB:CC:DD:A1:B2"})
         if p == "/api/mock/toggle":
             flip(int(parse_qs(url.query).get("i", ["0"])[0]) % 8)

@@ -144,13 +144,14 @@ class PushStore:
                  Jsonb(payload or {}), dedupe_key))).fetchone()
         return int(row["delivery_id"])
 
-    async def delivery_already_sent(self, dedupe_key: str) -> bool:
+    async def delivery_already_sent(self, dedupe_key: str, user_id: int) -> bool:
         if not dedupe_key:
             return False
         async with self._conn() as conn:
             row = await (await conn.execute(
-                "SELECT 1 FROM push_delivery_log WHERE dedupe_key=%s AND status='sent' LIMIT 1",
-                (dedupe_key,))).fetchone()
+                "SELECT 1 FROM push_delivery_log WHERE dedupe_key=%s AND user_id=%s "
+                "AND status='sent' LIMIT 1",
+                (dedupe_key, user_id))).fetchone()
         return row is not None
 
     async def delivery_log(self, user_id: int, limit: int = 50) -> list[dict[str, Any]]:

@@ -31,6 +31,7 @@
 //   باز هم خطای 02 برمی‌گردد تا آدرس اشتباه دیده شود.
 // =====================================================================================
 #include <esp_task_wdt.h>
+#include <esp_timer.h>
 #include "core.h"
 
 namespace modbus {
@@ -39,6 +40,7 @@ namespace {
 constexpr uint8_t EX_FUNCTION = 1;   // تابع پشتیبانی نمی‌شود
 constexpr uint8_t EX_ADDRESS = 2;    // آدرس خارج از نقشه
 constexpr uint8_t EX_VALUE = 3;      // مقدار یا تعداد نامعتبر
+constexpr uint8_t EX_SLAVE = 4;      // رله نصب نیست، اینترلاک، یا صف فرمان پر است
 
 HardwareSerial& port = Serial2;      // UART2؛ پایه‌ها در config.h
 TaskHandle_t task = nullptr;
@@ -129,8 +131,18 @@ uint16_t word32(uint32_t v, bool first) {
   return high ? v >> 16 : v & 0xFFFF;
 }
 
+static uint32_t snapUp = 0;
+static uint32_t snapCyc[RELAY_COUNT];
+static bool snapOn = false;
+
+static void takeSnap() {
+  snapUp = (uint32_t)(esp_timer_get_time() / 1000000LL);
+  for (uint8_t i = 0; i < RELAY_COUNT; i++) snapCyc[i] = relays::cycles(i);
+  snapOn = true;
+}
+
 uint16_t inputReg(uint16_t idx) {
-  uint32_t up = millis() / 1000;
+  uint32_t up = snapOn ? snapUp : (uint32_t)(esp_timer_get_time() / 1000000LL);
   switch (idx) {
     case 0: return relays::state();
     case 1: return inputs::raw();
@@ -144,28 +156,31 @@ uint16_t inputReg(uint16_t idx) {
     case 9: return health::safeMode();
   }
   if (idx >= 10 && idx < 26) {                     // دفعات وصل شدن رله‌ها: هر رله دو رجیستر
-    uint32_t c = relays::cycles((idx - 10) / 2);
+    uint32_t c = snapOn ? snapCyc[(idx - 10) / 2] : relays::cycles((idx - 10) / 2);
     return word32(c, ((idx - 10) & 1) == 0);
   }
   return 0;
 }
 
 // نوشتن یک رجیستر Holding (شمارهٔ داخلی). 0 = انجام شد، وگرنه کد خطای Modbus.
-uint8_t writeHolding(uint16_t idx, uint16_t v) {
+// commit false checks the value and changes nothing, so FC16 can reject a whole block first.
+uint8_t writeHolding(uint16_t idx, uint16_t v, bool commit = true) {
   if (idx == 0) {                                  // ماسک همه رله‌ها
     if (v > 0xFF) return EX_VALUE;
-    relays::setMask(v, relays::SRC_MODBUS);
+    if (commit) relays::setMask(v, relays::SRC_MODBUS);
   } else if (idx == 1) {                           // فرمان
-    if (v == 1) relays::allOff(relays::SRC_MODBUS, false);
-    else if (v == 2) leds::identify(10000);
+    if (v == 1) { if (commit) relays::allOff(relays::SRC_MODBUS, false); }
+    else if (v == 2) { if (commit) leds::identify(10000); }
     else if (v != 0) return EX_VALUE;
   } else if (idx >= 2 && idx < 2 + RELAY_COUNT) {  // پالس: مقدار × ۰٫۱ ثانیه (صفر = خاموش)
     uint8_t r = idx - 2;
-    if (v) relays::set(r, true, relays::SRC_MODBUS, (uint32_t)v * 100);
-    else relays::set(r, false, relays::SRC_MODBUS);
+    if (uint8_t ex = relays::refuse(r, v != 0)) return ex;
+    if (commit && !relays::set(r, v != 0, relays::SRC_MODBUS, v ? (uint32_t)v * 100 : 0)) return EX_SLAVE;
   } else if (idx >= MB_RELAY_REGS_START && idx < MB_RELAY_REGS_START + RELAY_COUNT) {
     if (v > 1) return EX_VALUE;                    // هر رله یک رجیستر: فقط 0 یا 1
-    relays::set(idx - MB_RELAY_REGS_START, v == 1, relays::SRC_MODBUS);
+    uint8_t r = idx - MB_RELAY_REGS_START;
+    if (uint8_t ex = relays::refuse(r, v == 1)) return ex;
+    if (commit && !relays::set(r, v == 1, relays::SRC_MODBUS)) return EX_SLAVE;
   } else {
     return EX_ADDRESS;                             // 10..19 رزرو
   }
@@ -204,6 +219,7 @@ void handle(const uint8_t* f, uint16_t n, bool broadcast) {
       if (broadcast) return;
       if (q < 1 || q > 125) return exception(fn, EX_VALUE);
       if (fit(t, a, q) == FIT_NONE) return exception(fn, EX_ADDRESS);
+      if (fn == 4) takeSnap();
       out[2] = q * 2;
       for (uint16_t i = 0; i < q; i++) {
         int idx = idxOf(t, (uint32_t)a + i);
@@ -211,6 +227,7 @@ void handle(const uint8_t* f, uint16_t n, bool broadcast) {
         out[3 + i * 2] = v >> 8;
         out[4 + i * 2] = v & 0xFF;
       }
+      snapOn = false;
       return send(out, 3 + q * 2);
     }
     case 5: {                                      // نوشتن یک Coil (رله)
@@ -218,7 +235,10 @@ void handle(const uint8_t* f, uint16_t n, bool broadcast) {
       if (v != 0xFF00 && v != 0x0000) return broadcast ? void() : exception(fn, EX_VALUE);
       int idx = idxOf(MB_T_COIL, a);
       if (idx < 0) return broadcast ? void() : exception(fn, EX_ADDRESS);
-      relays::set(idx, v == 0xFF00, relays::SRC_MODBUS);
+      if (uint8_t ex = relays::refuse((uint8_t)idx, v == 0xFF00))
+        return broadcast ? void() : exception(fn, ex);
+      if (!relays::set((uint8_t)idx, v == 0xFF00, relays::SRC_MODBUS))
+        return broadcast ? void() : exception(fn, EX_SLAVE);
       if (broadcast) return;
       memcpy(out, f, 6);
       return send(out, 6);
@@ -254,13 +274,20 @@ void handle(const uint8_t* f, uint16_t n, bool broadcast) {
       uint8_t bc = f[6];
       if (q < 1 || q > 123 || bc != q * 2) return broadcast ? void() : exception(fn, EX_VALUE);
       if (fit(MB_T_HOLDING, a, q) == FIT_NONE) return broadcast ? void() : exception(fn, EX_ADDRESS);
+      uint16_t acceptIdx[123], acceptVal[123];
+      uint16_t nAccept = 0;
       for (uint16_t i = 0; i < q; i++) {
         int idx = idxOf(MB_T_HOLDING, (uint32_t)a + i);
-        if (idx < 0) continue;                     // بخش خارج از نقشه (فقط حالت تحمل‌کننده): نادیده
-        uint8_t ex = writeHolding(idx, be16(f + 7 + i * 2));
-        if (ex == EX_ADDRESS && lenient) continue; // رجیسترهای رزرو در بلوک بزرگ: نادیده
-        if (ex) return broadcast ? void() : exception(fn, ex);
+        if (idx < 0) { if (lenient) continue; return broadcast ? void() : exception(fn, EX_ADDRESS); }
+        uint16_t val = be16(f + 7 + i * 2);
+        uint8_t ex = writeHolding((uint16_t)idx, val, false);
+        if (ex == EX_ADDRESS && lenient) continue;
+        if (ex) return broadcast ? void() : exception(fn, ex);   // nothing in the block is written
+        acceptIdx[nAccept] = (uint16_t)idx;
+        acceptVal[nAccept] = val;
+        nAccept++;
       }
+      for (uint16_t i = 0; i < nAccept; i++) writeHolding(acceptIdx[i], acceptVal[i], true);
       if (broadcast) return;
       memcpy(out, f, 6);
       return send(out, 6);

@@ -43,10 +43,26 @@ static bool authed() {
   return false;
 }
 
+static void sendJsonText(int code, const String &s);
+
 static bool needAuth() {
   if (authed()) return true;
   srv.send(401, "application/json", "{\"error\":\"auth\"}");
   return false;
+}
+
+static bool defaultsOpen() {
+  return S.adminPass == ADMIN_PASS_DEFAULT || S.apPass == AP_PASS_DEFAULT;
+}
+
+// Other changes wait until both factory passwords have been replaced.
+static bool needReady() {
+  if (!needAuth()) return false;
+  if (defaultsOpen()) {
+    sendJsonText(403, "{\"error\":\"must_change\"}");
+    return false;
+  }
+  return true;
 }
 
 static void sendJsonText(int code, const String &s) { srv.send(code, "application/json", s); }
@@ -73,6 +89,7 @@ static void onLogin() {
     failures = 0;
     JsonDocument r;
     r["token"] = newToken();
+    r["mustChange"] = defaultsOpen();
     String o;
     serializeJson(r, o);
     return sendJsonText(200, o);
@@ -102,6 +119,15 @@ static void onSettingsGet() {
 
 static void onSettingsPost() {
   if (!needAuth()) return;
+  if (defaultsOpen()) {
+    JsonDocument peek;
+    if (deserializeJson(peek, srv.arg("plain"))) return bad("json");
+    const char *admin = peek["system"]["adminPass"] | "";
+    const char *ap = peek["system"]["apPass"] | "";
+    if (strlen(admin) < 4 || !strcmp(admin, ADMIN_PASS_DEFAULT) || strlen(ap) < 8 ||
+        !strcmp(ap, AP_PASS_DEFAULT))
+      return sendJsonText(403, "{\"error\":\"must_change\"}");
+  }
   String bad_ = settingsApply(srv.arg("plain"));
   if (bad_.length()) return bad(bad_.c_str());
   settingsSave();
@@ -109,7 +135,7 @@ static void onSettingsPost() {
 }
 
 static void onModulesPost() {
-  if (!needAuth()) return;
+  if (!needReady()) return;
   String err = registryApply(srv.arg("plain"));
   if (err.length()) return bad(err.c_str());
   registrySave();
@@ -117,7 +143,7 @@ static void onModulesPost() {
 }
 
 static void onCommand() {
-  if (!needAuth()) return;
+  if (!needReady()) return;
   JsonDocument d;
   if (!body(d)) return bad("json");
   String err, target = d["target"] | "", v;
@@ -135,7 +161,7 @@ static void onCommand() {
 
 // The phone key and the SMS key, for pairing the admin app. Admin login only; never in a backup view.
 static void onKeys() {
-  if (!needAuth()) return;
+  if (!needReady()) return;
   JsonDocument d;
   d["hub_id"] = S.hubId;
   d["local"] = S.localKey;
@@ -148,14 +174,14 @@ static void onKeys() {
 static void onScenesGet() { if (needAuth()) sendJsonText(200, scenesJson()); }
 
 static void onScenesPost() {
-  if (!needAuth()) return;
+  if (!needReady()) return;
   String err;
   if (!scenesPut(srv.arg("plain"), err)) return bad(err.c_str());
   ok();
 }
 
 static void onSceneRun() {
-  if (!needAuth()) return;
+  if (!needReady()) return;
   JsonDocument d;
   if (!body(d)) return bad("json");
   String err;
@@ -164,7 +190,7 @@ static void onSceneRun() {
 }
 
 static void onTime() {
-  if (!needAuth()) return;
+  if (!needReady()) return;
   JsonDocument d;
   if (!body(d) || !d["utc"].is<long long>() || d["utc"].as<long long>() < 1735689600LL) return bad("utc");
   clockSet((time_t)d["utc"].as<long long>(), "portal");
@@ -190,10 +216,10 @@ static void onLog() {
 }
 
 static void onBackup() {
-  if (!needAuth()) return;
+  if (!needReady()) return;
   JsonDocument d;
-  d["settings"] = serialized(settingsJson(true));
-  d["modules"] = serialized(registryJson(true));
+  d["settings"] = serialized(settingsJson(false));
+  d["modules"] = serialized(registryJson(false));
   d["scenes"] = serialized(scenesJson());
   String o;
   serializeJson(d, o);
@@ -202,7 +228,7 @@ static void onBackup() {
 }
 
 static void onRestore() {
-  if (!needAuth()) return;
+  if (!needReady()) return;
   JsonDocument d;
   if (!body(d)) return bad("json");
   String s, m, sc;
@@ -220,13 +246,13 @@ static void onRestore() {
 }
 
 static void onRestart() {
-  if (!needAuth()) return;
+  if (!needReady()) return;
   ok();
   restartAt = millis() + 600;
 }
 
 static void onFactory() {
-  if (!needAuth()) return;
+  if (!needReady()) return;
   JsonDocument d;
   if (!body(d) || String(d["confirm"] | "") != "RESET") return bad("confirm");
   settingsFactory();
@@ -251,7 +277,10 @@ static void otaUpload() {
     otaOk = false;
     otaErr = "";
     if (!authed()) { otaErr = "auth"; return; }
+    if (defaultsOpen()) { otaErr = "must_change"; return; }
     bool fs = srv.arg("fs") == "1";
+    // The browser upload has no signature envelope. Application images go through signed OTA.
+    if (!fs) { otaErr = S.fwPub.length() == 64 ? "signature" : "no_key"; return; }
     if (!Update.begin(UPDATE_SIZE_UNKNOWN, fs ? U_SPIFFS : U_FLASH)) otaErr = Update.errorString();
   } else if (u.status == UPLOAD_FILE_WRITE) {
     if (!otaErr.length() && Update.write(u.buf, u.currentSize) != u.currentSize) otaErr = Update.errorString();
@@ -313,8 +342,8 @@ void portalBegin(bool configMode) {
   srv.on("/api/scenes", HTTP_GET, onScenesGet);
   srv.on("/api/scenes", HTTP_POST, onScenesPost);
   srv.on("/api/scene/run", HTTP_POST, onSceneRun);
-  srv.on("/api/alarms/ack", HTTP_POST, []() { if (needAuth()) { alarmAckAll(); ok(); } });
-  srv.on("/api/enroll", HTTP_POST, []() { if (needAuth()) { enrollmentOpen(120); ok(); } });
+  srv.on("/api/alarms/ack", HTTP_POST, []() { if (needReady()) { alarmAckAll(); ok(); } });
+  srv.on("/api/enroll", HTTP_POST, []() { if (needReady()) { enrollmentOpen(120); ok(); } });
   srv.on("/api/modules/scan", HTTP_GET, []() { if (needAuth()) sendJsonText(200, moduleScanJson()); });
   srv.on("/api/time", HTTP_POST, onTime);
   srv.on("/api/wifi/scan", HTTP_ANY, onWifiScan);

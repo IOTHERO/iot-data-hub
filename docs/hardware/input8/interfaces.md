@@ -69,7 +69,7 @@ Wire address = table start (`mb.base`, default 0) + index below.
 | Input registers | 4 | 0 | input bits (bit n = input n+1) | uint16 |
 | | | 1 | config switch (bit 7 → value 0 or 128) | uint16 |
 | | | 2 | slave address | uint16 |
-| | | 3 | firmware version, major << 8 \| minor (0x0100) | uint16 |
+| | | 3 | firmware version, major << 8 \| minor (0x0110) | uint16 |
 | | | 4–5 | uptime, s | uint32 |
 | | | 6 / 7 | good frames / CRC errors (low 16 bits) | uint16 |
 | | | 8 / 9 | boot count (low 16 bits) / safe mode (0/1) | uint16 |

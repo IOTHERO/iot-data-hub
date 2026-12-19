@@ -16,6 +16,7 @@
 #include <esp_crt_bundle.h>
 #include <esp_http_client.h>
 #include <mbedtls/sha256.h>
+#include <sodium.h>
 #include "core.h"
 
 namespace hubapi {
@@ -30,6 +31,7 @@ struct Offer {
   char jobId[40];
   char version[24];
   char sha256[65];
+  char sig[129];
   char url[160];
   uint32_t size;
 } offer;
@@ -121,6 +123,33 @@ void fetch() {
   if (getJson(base + "/rules", body)) rules::apply(body.c_str(), body.length());
 }
 
+static int hexNibble(char c) {
+  if (c >= '0' && c <= '9') return c - '0';
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+  return -1;
+}
+
+static bool hexBytes(const char* s, uint8_t* out, size_t n) {
+  if (!s || strlen(s) != n * 2) return false;
+  for (size_t i = 0; i < n; i++) {
+    int hi = hexNibble(s[i * 2]), lo = hexNibble(s[i * 2 + 1]);
+    if (hi < 0 || lo < 0) return false;
+    out[i] = (uint8_t)((hi << 4) | lo);
+  }
+  return true;
+}
+
+// No pinned key is not an exception. A missing or wrong signature is refused.
+static const char* digestProblem(const uint8_t dig[32], const char* sigHex) {
+  const char* pub = settings::fwPub();
+  if (!pub || strlen(pub) != 64) return "no_key";
+  uint8_t sig[64], pk[32];
+  if (!hexBytes(pub, pk, 32) || !hexBytes(sigHex ? sigHex : "", sig, 64)) return "signature";
+  if (crypto_sign_ed25519_verify_detached(sig, dig, 32, pk) != 0) return "signature";
+  return nullptr;
+}
+
 // دانلود و نصب Firmware: SHA-256 هنگام دانلود محاسبه می‌شود و پیش از نهایی کردن با مقدار پیشنهاد
 // مقایسه می‌شود؛ هر ناهماهنگی (اندازه، SHA، قطع شدن دانلود) نصب را لغو می‌کند و برد با Firmware فعلی
 // به کار ادامه می‌دهد. پس از نصب موفق، شناسهٔ کار در NVS می‌ماند تا Firmware جدید «installed» را گزارش کند.
@@ -159,6 +188,7 @@ void runOta() {
     if (!error && n < 0) error = "download interrupted";
     if (!error && o.size && total != o.size) error = "image incomplete";
     if (!error && strcasecmp(hex, o.sha256) != 0) error = "SHA-256 mismatch";
+    if (!error) error = digestProblem(digest, o.sig);
     if (error) Update.abort();
     else if (!Update.end(true)) error = "image rejected";
   }
@@ -227,6 +257,7 @@ void offerOta(const char* json, size_t len) {
   strlcpy(offer.jobId, jobId, sizeof offer.jobId);
   strlcpy(offer.version, version, sizeof offer.version);
   strlcpy(offer.sha256, o["sha256"] | "", sizeof offer.sha256);
+  strlcpy(offer.sig, o["sig"] | "", sizeof offer.sig);
   strlcpy(offer.url, o["url"] | "", sizeof offer.url);
   offer.size = o["size"] | 0;
   xSemaphoreGive(offerMtx);

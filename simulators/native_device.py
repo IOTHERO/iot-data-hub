@@ -421,15 +421,30 @@ class NativeDeviceSim:
         r = await client.get(offer["url"], headers=headers)
         digest = hashlib.sha256(r.content).hexdigest()
         ok = r.status_code == 200 and not self.bad_image and digest == offer["sha256"]
+        error = None if ok else "checksum mismatch"
         signature = offer.get("signature")
         if ok and signature:
             from hub.firmware_sign import verify_image
-            ok = verify_image(r.content, signature)
+            if not verify_image(r.content, signature):
+                ok, error = False, "signature"
+        digest_sig = offer.get("sig")
+        if ok:
+            from hub.firmware_sign import ota_decision, public_key_hex
+            try:
+                pinned = public_key_hex()
+            except OSError:
+                pinned, ok, error = None, False, "signature"
+            if pinned:
+                decision = ota_decision(pinned, bytes.fromhex(digest),
+                                        digest_sig if isinstance(digest_sig, str) else None)
+                ok = decision == "ok"
+                if not ok:
+                    error = decision
         if ok:
             self.firmware = offer["version"]
         await client.post(f"{base}/ota", headers=headers, json={
             "job_id": job, "status": "installed" if ok else "failed",
-            "version": self.firmware, "error": None if ok else "checksum mismatch"})
+            "version": self.firmware, "error": None if ok else error})
 
     # --- TCP ----------------------------------------------------------------------------------
 
@@ -473,14 +488,17 @@ class NativeDeviceSim:
     # --- MQTT ---------------------------------------------------------------------------------
 
     async def run_mqtt(self, host: str, port: int, prefix: str = "",
-                       ready: asyncio.Event | None = None) -> None:
+                       ready: asyncio.Event | None = None, *, hero_rpc: bool = False) -> None:
         import aiomqtt
 
         base = f"{prefix}d/{self.device_id}"
+        hero_base = f"{prefix}v1/device/{self.device_id}"
         async with aiomqtt.Client(host, port, username=self.device_id, password=self.secret,
                                   identifier=f"sim-{self.device_id}") as client:
             for topic in ("cmd", "rules", "config"):
                 await client.subscribe(f"{base}/{topic}", qos=1)
+            if hero_rpc:
+                await client.subscribe(f"{hero_base}/rpc/request/+", qos=1)
             await client.publish(f"{base}/telemetry", json.dumps(self.telemetry()), qos=1)
             if ready is not None:
                 ready.set()
@@ -494,17 +512,45 @@ class NativeDeviceSim:
             try:
                 async for message in client.messages:
                     topic = str(message.topic)
-                    if not topic.startswith(base + "/"):      # a test broker may hand out
-                        continue                              # retained messages of others
-                    command = json.loads(message.payload)
-                    if topic.rsplit("/", 1)[-1] in ("rules", "config"):
-                        self.receive(command)
+                    payload = json.loads(message.payload)
+                    if hero_rpc and topic.startswith(hero_base + "/rpc/request/"):
+                        req_id = topic.rsplit("/", 1)[-1]
+                        rpc = self._hero_command(payload, req_id)
+                        if rpc is not None:
+                            await client.publish(f"{hero_base}/rpc/response/{req_id}",
+                                                 json.dumps(rpc), qos=1)
+                            if rpc.get("success"):
+                                await client.publish(
+                                    f"{base}/telemetry", json.dumps(self.telemetry()), qos=1)
                         continue
-                    for reply in self.handle(command):
+                    if not topic.startswith(base + "/"):
+                        continue
+                    if topic.rsplit("/", 1)[-1] in ("rules", "config"):
+                        self.receive(payload)
+                        continue
+                    for reply in self.handle(payload):
                         kind = reply.pop("type")
                         await client.publish(f"{base}/{kind}", json.dumps(reply), qos=1)
             finally:
                 pumping.cancel()
+
+    def _hero_command(self, payload: dict[str, Any], req_id: str) -> dict[str, Any] | None:
+        """Execute one Hero RPC request and build the response body."""
+        cid = str(payload.get("command_id") or req_id)
+        if payload.get("method") != "setValues" or not isinstance(payload.get("params"), dict):
+            return {"command_id": cid, "success": False, "error": "unsupported method"}
+        ok = True
+        err = None
+        value = None
+        for key, val in payload["params"].items():
+            cmd = {"command_id": cid, "tag": key, "value": val}
+            replies = self.handle(cmd)
+            for reply in replies:
+                if reply.get("type") == "ack" and reply.get("status") == "failed":
+                    ok, err = False, reply.get("error")
+                if reply.get("type") == "ack" and "value" in reply:
+                    value = reply.get("value")
+        return {"command_id": cid, "success": ok, "value": value, "error": err}
 
 
 def main(argv: list[str] | None = None) -> int:

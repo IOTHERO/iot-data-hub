@@ -9,6 +9,7 @@ import { automationsPage } from "./auto.js";
 import { alertEvent, alertsPage, loadAlerts } from "./alerts.js";
 import * as hero from "./hero.js";
 import * as more from "./more.js";
+import { pushSettingsPage } from "./push_settings.js";
 import * as v from "./views.js";
 
 const root = document.getElementById("app");
@@ -79,6 +80,7 @@ async function render() {
       if (args[0] === "edge") return show(v.addEdge(state, args[1] || null), "add");
       return show(v.add(state), "add");
     case "me": return show(v.me(state), "me");
+    case "push-settings": return show(pushSettingsPage(), "me");
     case "notifications": return show(v.notifications(state), "home");
     case "alerts": {
       const page = alertsPage();

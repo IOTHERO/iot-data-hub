@@ -27,8 +27,8 @@
 // -------------------------------------------------------------------------------------
 #define FW_NAME     "TiTi Input-8"      // نام نمایشی محصول
 #define FW_MODEL    "TI8-CPU"           // مدل (در منو و کنسول سریال نمایش داده می‌شود)
-#define FW_VERSION  "1.0.0"             // نسخه؛ با آپدیت از پلتفرم مقایسه می‌شود
-#define FW_VER_HEX  0x0100              // همان نسخه برای Modbus (رجیستر Input 3): بالا = major، پایین = minor
+#define FW_VERSION  "1.1.0"             // نسخه؛ با آپدیت از پلتفرم مقایسه می‌شود
+#define FW_VER_HEX  0x0110              // همان نسخه برای Modbus (رجیستر Input 3): بالا = major، پایین = minor
 
 // -------------------------------------------------------------------------------------
 //  ۲) پایه‌های سخت‌افزار
@@ -68,8 +68,9 @@ static constexpr uint8_t PIN_CONFIG = 39;
 // پالس را خود برنامه می‌زند و ETH.begin با rst=-1 تا درایور دوباره پالس نزند.
 // HAS_LAN 0 پالس ریست را حذف می‌کند؛ کلید کانفیگ همچنان GPIO39 خوانده می‌شود.
 // برد بدون W5500: HAS_LAN را 0 کنید. GPIO36 ورودی ۸ است، نه پایهٔ آزاد.
+// PCB 14021011 has no W5500. Driving the SPI pins is for the LAN revision only (-DHAS_LAN=1).
 #ifndef HAS_LAN
-#define HAS_LAN 1
+#define HAS_LAN 0
 #endif
 static constexpr int8_t PIN_ETH_SCK  = 25;
 static constexpr int8_t PIN_ETH_MOSI = 33;
@@ -331,6 +332,8 @@ bool setCaPem(const String& pem);
 uint8_t modbusAddress();                   // آدرس مؤثر Slave؛ 0 = نامعتبر
 int8_t platformServer();                   // اندیس اولین سرور پلتفرم فعال، -1 اگر نیست
 const char* deviceSecret();                // رمز دستگاه (رمز همان سرور)
+const char* fwPub();                       // 64 hex Ed25519 public key; empty refuses OTA
+bool setFwPub(const char* hex);            // empty clears; anything else must be 64 hex characters
 String apSsid();                           // نام وای‌فای برد: TiTi-I8-xxxx
 String defaultClientId();
 }

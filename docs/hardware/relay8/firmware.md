@@ -196,14 +196,15 @@ The 20 KB NVS of the Minimal SPIFFS scheme is tight for a 12 KB rules blob plus 
 
 After each platform connection: `GET <apiUrl>/ingest/v1/devices/<id>/config` (local key) and
 `.../rules`, each with `Authorization: Bearer <device secret>` and at most 16 KB. Firmware offer
-on `d/<id>/ota` `{job_id, version, sha256, size, url}`:
+on `d/<id>/ota` `{job_id, version, sha256, size, url, sig}`:
 
 - refused at once when updates are off on the device, or there is no `apiUrl`. The same version
   answers `installed` immediately. An offer that arrives while busy is ignored (the hub offers it
   again);
 - otherwise the worker downloads `<apiUrl><url>` and streams it into the other app slot,
-  hashing on the fly. A size mismatch, an interrupted download, a SHA-256 mismatch or a rejected
-  image aborts, and the running firmware continues;
+  hashing on the fly. A size mismatch, an interrupted download, a SHA-256 mismatch, a missing
+  public key (`no_key`), or an Ed25519 digest signature that does not match (`signature`) aborts,
+  and the running firmware continues;
 - on success it stores the job in NVS and restarts. The new firmware reports `installed` if its
   `FW_VERSION` equals the offered version, otherwise `failed` ("the new firmware did not start").
 

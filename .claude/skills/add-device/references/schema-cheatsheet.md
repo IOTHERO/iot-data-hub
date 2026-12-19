@@ -51,7 +51,7 @@ Addressing details: `modbus-addressing.md`.
 
 ## Modbus RTU (`protocol: modbus_rtu`)
 
-Connection: `port` (required: `COM3`, `/dev/ttyUSB0`, `rfc2217://host:port` for an RFC 2217 serial server such as a Moxa NPort, `socket://host:port`), `unit_id` (required, **1–247**), `baudrate` (9600; 1200…115200), `bytesize` (8; 7/8), `parity` (`N`; `N`/`E`/`O`), `stopbits` (1; 1/2), `timeout_ms` (1000), `retries` (2), `byte_order`, `word_order`, `max_registers_per_read` (60).
+Connection: `port` (required: `COM3`, `/dev/ttyUSB0`, `rfc2217://host:port` for an RFC 2217 serial server such as a Moxa NPort, `socket://host:port`), `unit_id` (required, **1–247**), `baudrate` (9600; 1200…115200), `bytesize` (8; 7/8), `parity` (`N`; `N`/`E`/`O`), `stopbits` (1; 1/2), `timeout_ms` (1000), `retries` (2), `byte_order`, `word_order`, `max_registers_per_read` (60), `pulse_base` (optional holding register for a momentary coil write; DEVICE 8DO uses 2), `pulse_scale` (10).
 Tags: exactly like Modbus TCP. Devices on the same `port` share the line: same line settings (else ERROR), different `unit_id`s (else ERROR). A Modbus TCP gateway in front of RS-485 is `modbus_tcp` with the gateway's host (see SKILL.md "Devices behind a gateway"); use `modbus_rtu` only when the hub itself owns the serial port or an RFC 2217 server.
 
 ## MQTT (`protocol: mqtt`)

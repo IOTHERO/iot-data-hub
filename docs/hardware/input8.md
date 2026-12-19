@@ -70,8 +70,10 @@ Details: [`input8/interfaces.md`](input8/interfaces.md).
 
 ## 4. Protocols and data flows
 
-Up: `d/<id>/telemetry` `{"ts", "values": {"input_1..8": bool, "uptime_s"}}` on every accepted
-change (≥ 250 ms apart) and every `telemetryS` (default 30 s); `state` (retained, LWT), `ack`,
+Up: `d/<id>/telemetry` `{"ts", "values": {"input_1..8": bool, "count_1..8": uint32, "uptime_s"}}`
+on every accepted change (≥ 250 ms apart) and every `telemetryS` (default 30 s). An edge that
+ends before the next publish stays true in that message (a latch), then the latch clears.
+`state` (retained, LWT), `ack`,
 `pairing`, `local_log`, `ota/status`. Down: `cmd` (`identify` only), `config` (local key, hub
 time), `rules`, `ota`.
 
@@ -89,6 +91,7 @@ Product template `docs/platform/products/titi-input8.json` (= `firmware/TiTiInpu
 | Key | Kind | Type | Access | Native | Modbus RTU binding |
 |---|---|---|---|---|---|
 | `input_1` … `input_8` | `digital_input` | bool, states OFF/ON | read | telemetry `values` | discrete input 0–7 |
+| `count_1` … `count_8` | variable (hidden) | uint32 | read | telemetry | input register 10, 12, … 24 |
 | `uptime_s` | variable (hidden) | uint32, s | read | telemetry | input register 4 (2 registers) |
 
 Paths: `platform.devices.<device_id>.input_N`. No writable tag, no commands. As a YAML device:
@@ -113,9 +116,11 @@ Paths: `platform.devices.<device_id>.input_N`. No writable tag, no commands. As 
 The module accepts no writes, so `backend/control.py` never sends it anything: commands get
 `ack failed / unsupported`, the local `command` route answers 405, Modbus coils are refused
 (exception 02) and holding register 0 only accepts `identify`. Defaults that must change at
-installation: portal admin `admin`, AP password `titi1234` (the portal reports `adminDefault`).
-Secrets are in plain NVS (no flash encryption); the USB console has no authentication; OTA images are
-SHA-256 checked but not signed.
+installation: portal admin `admin`, AP password `titi1234`. While either is still the default, the
+portal refuses every other change. Secrets stay in plain NVS (flash encryption is not burned).
+USB commands that change identity need `nonce`, then `auth <admin password> <nonce>`. The nonce
+is single use. Five wrong passwords lock the console for 60 seconds. OTA checks SHA-256 and the
+Ed25519 digest signature. A board with no stored public key refuses the image (`no_key`).
 
 ## 8. Limits
 
@@ -146,8 +151,10 @@ Open, blocking production:
   change that voltage.
 - **H3** 17 resistor values missing from the schematic.
 
-Open, functional: pulse counters not in telemetry (F1), events shorter than 250 ms merged (F2),
-inputs not isolated (H5). Hardware test: **not done**.
+Open, functional: inputs not isolated (H5). Each debounced edge is a `local_log` entry,
+online or offline, and is sent in batches at the 250 ms telemetry rate. Counters persist in
+NVS and can lose at most the last 5 s on power loss. The 250 ms gap limits telemetry snapshots,
+not edge capture. Hardware test: **not done**.
 
 ## 10. Commissioning and tests
 
@@ -157,7 +164,7 @@ inputs not isolated (H5). Hardware test: **not done**.
 # firmware release (PowerShell, in firmware/TiTiInput8; Arduino IDE 2 with esp32 core 3.x)
 powershell -ExecutionPolicy Bypass -File tools\build_release.ps1 -Ca ..\..\deploy\ca\ca.crt
 # flash only after input 8 and its pull-up are on GPIO36, not GPIO12
-release\TiTiInput8-1.0.0\flash.bat COM5
+release\TiTiInput8-1.1.0\flash.bat COM5
 # portal UI without a board
 python tools\mock_portal.py
 ```

@@ -5,7 +5,7 @@ Hub, or works as a Modbus RTU slave for the hub or a PLC.
 
 | | |
 |---|---|
-| Firmware | `firmware/TiTiRelay8/` (Arduino; copy of `IOTHERO/TiTiRelay8` at `fc2fc3b`; `config.h` `FW_VERSION` = 1.0.0, `FW_MODEL` = `TR8-CPU`) |
+| Firmware | `firmware/TiTiRelay8/` (Arduino; copy of `IOTHERO/TiTiRelay8` at `fc2fc3b`; `config.h` `FW_VERSION` = 1.1.0, `FW_MODEL` = `TR8-CPU`) |
 | Server side | `hub/drivers/native.py`, `backend/mqtt_ingest.py`, `backend/hub_relay.py`, `backend/api/local.py` / `home.py` / `versions.py`; the `modbus_rtu` and `mqtt` drivers for YAML devices |
 | Contract (source of truth) | `firmware/TiTiRelay8/README.md`, `docs/platform.md` "Device connectivity", [relay8/interfaces.md](relay8/interfaces.md) |
 | Reference model | `simulators/titi_relay8.py` (8DO in the native simulator: `simulators/native_device.py`) |
@@ -138,7 +138,7 @@ preset):
 | | 1 | 1 = all OFF, 2 = identify |
 | | 2..9 | pulse relay 1..8, × 0.1 s |
 | | 20..27 | relay 1..8 as 0/1 registers |
-| Input | 0, 1, 2, 3 | mask, switch (bit 7), address, firmware `0x0100` |
+| Input | 0, 1, 2, 3 | mask, switch (bit 7), address, firmware `0x0110` |
 | | 4..5 | uptime s, uint32 high word first |
 | | 6, 7, 8, 9 | good frames, CRC errors, boots, safe mode |
 | | 10..25 | ON count per relay, uint32 |
@@ -191,7 +191,9 @@ until it may really be switched (CLAUDE.md rule 4). Example in
 - Writes the module accepts without the hub: local API (signed), offline rules (sent by the
   server), Modbus from any master on the bus (no authentication: physical access), and the
   portal (admin password, physical switch). Default passwords `admin` / `titi1234` must be
-  changed at installation.
+  changed at installation; while either is still the default, other portal changes are refused.
+  USB identity commands need a one-time nonce. OTA needs a stored Ed25519 public key and a
+  matching digest signature; a missing key refuses the image.
 - Weak spots: [relay8/issues.md](relay8/issues.md) H4, M5, M6, M8.
 
 ## 8. Limits
@@ -225,14 +227,11 @@ tested against the model, Persian installation guide.
 | Item | Where |
 |---|---|
 | SAT on a real board against this hub, including TLS to the production EMQX | outside the code |
-| H1: `HAS_LAN 1` firmware drives SPI on DIP pins of PCB 14021011 (needs separate builds per revision) | firmware |
-| H2: the 1.0.0 release predates the source but carries the same version (OTA cannot upgrade it) | firmware release |
+| H1: a `HAS_LAN 1` image drives SPI on DIP pins of PCB 14021011. The default image is `HAS_LAN 0`; the LAN board is a separate build | firmware |
+| H2: source is 1.1.0. A board still running the old 1.0.0 image reports that version until it is flashed | firmware release |
 | H3: the LM2596 value in the schematic (3.3 V) is wrong for the DevKit's 5 V input | hardware |
-| H4: Modbus, local API and the TiTi Hub's RS-485 path confirm writes before the relay engine decides | firmware + `firmware/esp32-hub/rs485.cpp` |
 | M1: RS-485 termination / bias on every board, the MAX485 variant unreferenced and off-spec at 3.3 V | hardware |
-| M2: `modbus_rtu` driver ignores `pulse_s` (a pulse latches ON) | `hub/drivers/modbus_tcp.py` |
-| M3: 20 KB NVS for up to 12 KB rules | firmware partitions |
-| M9: `hub-provision --mode wifi` fails on `HAS_LAN 0` builds (no `--wifi`) | `hub/provision.py` |
+| M3: 20 KB NVS for up to 12 KB rules. A failed rules write is logged and the previous blob is kept. The partition is not resized. | firmware partitions |
 | LAN revision PCB layout | hardware |
 
 ## 10. Commissioning and tests

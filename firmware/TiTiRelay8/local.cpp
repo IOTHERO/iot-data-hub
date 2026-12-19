@@ -150,15 +150,15 @@ void handleCommand(AsyncWebServerRequest* r) {
   }
   int relay = -1;
   if (!strncmp(tag, "relay_", 6)) relay = atoi(tag + 6) - 1;
-  if (relay < 0 || relay >= RELAY_COUNT || !relays::fitted(relay)) return fail(r, 200, "unknown tag");
+  if (relay < 0 || relay >= RELAY_COUNT || !relays::fitted((uint8_t)relay)) return fail(r, 200, "unknown tag");
   JsonDocument v;
   if (deserializeJson(v, vj)) return fail(r, 200, "bad value");
   bool on;
   if (v.is<bool>()) on = v.as<bool>();
   else if (v.is<long>() && (v.as<long>() == 0 || v.as<long>() == 1)) on = v.as<long>();
   else return fail(r, 200, "bad value");
-  if (!relays::set(relay, on, relays::SRC_LOCAL)) return fail(r, 200, "busy");
-  log(relay, on, "local");
+  if (relays::refuse((uint8_t)relay, on)) return fail(r, 200, "interlock");
+  if (!relays::set((uint8_t)relay, on, relays::SRC_LOCAL)) return fail(r, 200, "busy");
   JsonDocument d;
   d["ok"] = true;
   d["tag"] = tag;

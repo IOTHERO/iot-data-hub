@@ -30,7 +30,9 @@ from datetime import UTC, datetime
 from typing import Any
 
 from hub import jalali
+from hub.firmware_cmd_queue import FirmwareCmdQueue, Module
 from hub.platform.local_sign import NONCE_TTL_S, new_key, new_nonce, verify
+from hub.spool import Spool, rank_of
 from simulators.native_device import NativeDeviceSim
 
 log = logging.getLogger(__name__)
@@ -79,11 +81,14 @@ class EspHubSim:
         self._last_fire: dict[str, Any] = {}
         self._value_true: dict[str, bool] = {}
         self._client: Any = None
-        self._outbox: list[tuple[str, dict[str, Any], bool]] = []
+        self.spool = Spool()
         self.local_key_from_server = False
         self.registry: list[dict[str, Any]] = []     # from the server: who may sign in
         self.server_time: str | None = None
         self._down_task: asyncio.Task[None] | None = None
+        self.cmd_queue = FirmwareCmdQueue()
+        self._cmd_seq = 0
+        self._cmd_nvs: tuple[str, str] = ("[]", "[]")
 
     # --- modules -----------------------------------------------------------------------------
 
@@ -92,6 +97,7 @@ class EspHubSim:
         self.alias[alias] = sim.device_id
         self.seen[sim.device_id] = self.clock()
         self.online[sim.device_id] = True
+        self._cmd_sync_module(sim.device_id)
 
     def module_may_sign_in(self, device_id: str, secret: str) -> bool:
         """The firmware's check (broker.cpp / moduleSecretOk): a plain secret or its SHA-256."""
@@ -105,42 +111,108 @@ class EspHubSim:
     async def module_message(self, module_id: str, kind: str, payload: dict[str, Any]) -> None:
         """A message from a module reached the hub: note it, pass it up."""
         self.seen[module_id] = self.clock()
+        was_off = not self.online.get(module_id, False)
         if kind == "state" and payload.get("state") == "offline":
             self._set_online(module_id, False)
         else:
             self._set_online(module_id, True)
+        if kind == "ack":
+            st = payload.get("status")
+            cid = str(payload.get("command_id") or "")
+            if cid and st in ("done", "failed"):
+                self.cmd_queue.on_ack(module_id, cid, st)
+                self._cmd_nvs_save()
         await self.publish("up", {"d": module_id, "k": kind, "p": payload})
+        if was_off and self.online.get(module_id):
+            await self._cmd_flush(module_id)
 
     def _set_online(self, module_id: str, on: bool) -> None:
         if self.online.get(module_id) == on:
             return
         self.online[module_id] = on
+        self._cmd_sync_module(module_id)
         name = "module_online" if on else "module_offline"
         self.events.append((name, module_id))
         if not on:
             self.alarm_raise(f"module_{module_id}", f"Module offline: {module_id}")
         else:
             self.alarm_clear(f"module_{module_id}")
+            with contextlib.suppress(RuntimeError):
+                asyncio.get_running_loop().create_task(self._cmd_flush(module_id))
 
     def check_modules(self) -> None:
         for mid in self.modules:
             if self.online[mid] and self.clock() - self.seen[mid] > self.module_offline_s:
                 self._set_online(mid, False)
 
+    def _cmd_sync_module(self, device_id: str) -> None:
+        self.cmd_queue.modules[device_id] = Module(device_id, self.online.get(device_id, False))
+
+    def _cmd_nvs_save(self) -> None:
+        self._cmd_nvs = self.cmd_queue.save()
+
+    def cmd_nvs_load(self) -> None:
+        """Reload cmdBox/cmdDone as after a hub reboot (RAM cmd_once cleared in firmware)."""
+        cmds, done = self._cmd_nvs
+        self.cmd_queue.restart()
+        self.cmd_queue.load(cmds, done)
+
+    async def _cmd_deliver_one(self, module_id: str, payload: dict[str, Any], cid: str) -> bool:
+        """Hand one queued command to the module; True when sent (in-flight until terminal ack)."""
+        if self.cmd_queue.already_delivered(cid):
+            return True
+        if any(q.cid == cid and q.inflight for q in self.cmd_queue.cmd_box):
+            return True
+        sim = self.modules.get(module_id)
+        mod = self.cmd_queue.modules.get(module_id)
+        if sim is None or mod is None or not mod.online:
+            return False
+        for q in self.cmd_queue.cmd_box:
+            if q.cid == cid and q.module_id == module_id:
+                q.inflight = True
+                break
+        self._cmd_nvs_save()
+        for reply in sim.handle(payload):
+            kind = reply.pop("type")
+            await self.module_message(module_id, kind, reply)
+        return True
+
+    async def _cmd_flush(self, module_id: str) -> None:
+        """broker.cpp flushModuleCommands — skip inflight rows, stop when the module is offline."""
+        self._cmd_sync_module(module_id)
+        i = 0
+        box = self.cmd_queue.cmd_box
+        while i < len(box):
+            q = box[i]
+            if q.module_id != module_id:
+                i += 1
+                continue
+            if q.inflight:
+                i += 1
+                continue
+            mod = self.cmd_queue.modules.get(module_id)
+            if mod is None or not mod.online:
+                break
+            await self._cmd_deliver_one(module_id, q.payload, q.cid)
+            i += 1
+
     async def command_module(
         self, target: str, value: Any, pulse_s: float = 0, by: str = "local"
     ) -> bool:
-        """'<module or alias>:<tag>' -> a command to the module; its replies go up."""
+        """'<module or alias>:<tag>' -> hold in cmdBox, flush when the module path is up."""
+        _ = by
         key, _, tag = target.partition(":")
         sim = self._module(key)
-        if sim is None or not self.online.get(sim.device_id):
+        if sim is None:
             return False
-        cmd = {"command_id": f"h{len(sim.executed) + 1}", "tag": tag, "value": value}
+        self._cmd_seq += 1
+        cid = f"h{self._cmd_seq}"
+        cmd: dict[str, Any] = {"command_id": cid, "tag": tag, "value": value}
         if pulse_s:
             cmd["pulse_s"] = pulse_s
-        for reply in sim.handle(cmd):
-            kind = reply.pop("type")
-            await self.module_message(sim.device_id, kind, reply)
+        self.cmd_queue.hold(sim.device_id, cmd, cid)
+        self._cmd_nvs_save()
+        await self._cmd_flush(sim.device_id)
         return True
 
     # --- server link -------------------------------------------------------------------------
@@ -159,21 +231,24 @@ class EspHubSim:
         if "eid" not in body:
             raw = json.dumps({"k": kind, "p": body}, sort_keys=True, default=str)
             body["eid"] = hashlib.sha256(raw.encode()).hexdigest()[:16]
-        if self._client is None:
-            if not any(item[1].get("eid") == body["eid"] for item in self._outbox):
-                if len(self._outbox) >= 64:
-                    self._outbox.pop(0)
-                self._outbox.append((kind, body, retain))
+        # Alarms, acks and logs stay until spool_ack even while the link is up.
+        # Telemetry is journaled only while the link is down.
+        if self._client is None or rank_of(kind, body) >= 3:
+            self.spool.put(kind, body, retain=retain)
+            if self._client is not None:
+                await self._flush()
             return
         await self._client.publish(self.topic(kind), json.dumps(body), qos=1, retain=retain)
 
     async def _flush(self) -> None:
-        pending, self._outbox = self._outbox, []
-        for kind, body, retain in pending:
+        now = time.monotonic()
+        for record in self.spool.due(now):
             if self._client is None:
-                self._outbox.append((kind, body, retain))
-                continue
-            await self._client.publish(self.topic(kind), json.dumps(body), qos=1, retain=retain)
+                return
+            wire = {k: v for k, v in record.body.items() if k != "_next"}
+            await self._client.publish(
+                self.topic(record.kind), json.dumps(wire), qos=1, retain=record.retain)
+            self.spool.mark_sent(record.eid, now)
 
     async def connect_cloud(self, host: str, port: int) -> None:
         import aiomqtt
@@ -192,6 +267,7 @@ class EspHubSim:
         await client.__aenter__()
         await client.subscribe(self.topic("down"), qos=1)
         self._client = client
+        self.spool.on_link()
         await self._flush()
         await self.publish(
             "state",
@@ -246,9 +322,11 @@ class EspHubSim:
             if sim is None:
                 return
             if kind == "cmd":
-                for reply in sim.handle(msg["p"]):
-                    k = reply.pop("type")
-                    await self.module_message(sim.device_id, k, reply)
+                body = dict(msg["p"])
+                cid = str(body.get("command_id") or "")
+                self.cmd_queue.hold(sim.device_id, body, cid)
+                self._cmd_nvs_save()
+                await self._cmd_flush(sim.device_id)
             else:
                 sim.receive(
                     {"type": kind, **msg.get("p", {})} if kind in ("rules", "config") else msg["p"]
@@ -257,9 +335,12 @@ class EspHubSim:
             body = dict(msg.get("p") or {})
             sim = self._module(msg.get("d", ""))
             if sim is not None:
-                sim.receive({"type": "ota", "job_id": body.get("job_id"),
-                             "version": body.get("version"), "sha256": body.get("sha256"),
-                             "size": body.get("size"), "url": body.get("url")})
+                offer = {"type": "ota", "job_id": body.get("job_id"),
+                         "version": body.get("version"), "sha256": body.get("sha256"),
+                         "size": body.get("size"), "url": body.get("url")}
+                if body.get("sig"):
+                    offer["sig"] = body["sig"]
+                sim.receive(offer)
         elif kind == "registry":
             self.registry = list(msg.get("modules") or [])
         elif kind == "time":
@@ -272,6 +353,10 @@ class EspHubSim:
             self.apply_hubconfig(msg)
         elif kind == "ack":
             self.alarms.clear()
+        elif kind == "spool_ack":
+            eid = (msg.get("p") or {}).get("eid")
+            if isinstance(eid, str) and eid:
+                self.spool.ack(eid)
 
     def apply_hubconfig(self, msg: dict[str, Any]) -> None:
         if msg.get("local", {}).get("key"):

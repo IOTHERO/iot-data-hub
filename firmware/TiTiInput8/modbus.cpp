@@ -29,6 +29,7 @@
 //   باز هم خطای 02 برمی‌گردد تا آدرس اشتباه دیده شود.
 // =====================================================================================
 #include <esp_task_wdt.h>
+#include <esp_timer.h>
 #include "core.h"
 
 namespace modbus {
@@ -124,8 +125,18 @@ uint16_t word32(uint32_t v, bool first) {
   return high ? v >> 16 : v & 0xFFFF;
 }
 
+static uint32_t snapUp = 0;
+static uint32_t snapAct[DI_COUNT];
+static bool snapOn = false;
+
+static void takeSnap() {
+  snapUp = (uint32_t)(esp_timer_get_time() / 1000000LL);
+  for (uint8_t i = 0; i < DI_COUNT; i++) snapAct[i] = di::activations(i);
+  snapOn = true;
+}
+
 uint16_t inputReg(uint16_t idx) {
-  uint32_t up = millis() / 1000;
+  uint32_t up = snapOn ? snapUp : (uint32_t)(esp_timer_get_time() / 1000000LL);
   switch (idx) {
     case 0: return di::state();
     case 1: return inputs::raw();
@@ -139,16 +150,16 @@ uint16_t inputReg(uint16_t idx) {
     case 9: return health::safeMode();
   }
   if (idx >= 10 && idx < 10 + 2 * DI_COUNT) {      // دفعات فعال شدن هر ورودی: دو رجیستر
-    uint32_t c = di::activations((idx - 10) / 2);
+    uint32_t c = snapOn ? snapAct[(idx - 10) / 2] : di::activations((idx - 10) / 2);
     return word32(c, ((idx - 10) & 1) == 0);
   }
   return 0;
 }
 
 // نوشتن یک رجیستر Holding (شمارهٔ داخلی). 0 = انجام شد، وگرنه کد خطای Modbus.
-uint8_t writeHolding(uint16_t idx, uint16_t v) {
+uint8_t writeHolding(uint16_t idx, uint16_t v, bool commit = true) {
   if (idx != 0) return EX_ADDRESS;
-  if (v == 2) leds::identify(10000);               // شناسایی: چراغ‌ها چشمک می‌زنند
+  if (v == 2) { if (commit) leds::identify(10000); }   // شناسایی: چراغ‌ها چشمک می‌زنند
   else if (v != 0) return EX_VALUE;
   return 0;
 }
@@ -182,6 +193,7 @@ void handle(const uint8_t* f, uint16_t n, bool broadcast) {
       if (broadcast) return;
       if (q < 1 || q > 125) return exception(fn, EX_VALUE);
       if (fit(t, a, q) == FIT_NONE) return exception(fn, EX_ADDRESS);
+      if (fn == 4) takeSnap();
       out[2] = q * 2;
       for (uint16_t i = 0; i < q; i++) {
         int idx = idxOf(t, (uint32_t)a + i);
@@ -189,6 +201,7 @@ void handle(const uint8_t* f, uint16_t n, bool broadcast) {
         out[3 + i * 2] = v >> 8;
         out[4 + i * 2] = v & 0xFF;
       }
+      snapOn = false;
       return send(out, 3 + q * 2);
     }
     case 5:                                        // نوشتن Coil: ماژول ورودی کویل ندارد
@@ -208,13 +221,23 @@ void handle(const uint8_t* f, uint16_t n, bool broadcast) {
       uint8_t bc = f[6];
       if (q < 1 || q > 123 || bc != q * 2) return broadcast ? void() : exception(fn, EX_VALUE);
       if (fit(MB_T_HOLDING, a, q) == FIT_NONE) return broadcast ? void() : exception(fn, EX_ADDRESS);
+      uint16_t acceptIdx[123], acceptVal[123];
+      uint16_t nAccept = 0;
       for (uint16_t i = 0; i < q; i++) {
         int idx = idxOf(MB_T_HOLDING, (uint32_t)a + i);
-        if (idx < 0) continue;                     // بخش خارج از نقشه (فقط حالت تحمل‌کننده): نادیده
-        uint8_t ex = writeHolding(idx, be16(f + 7 + i * 2));
+        if (idx < 0) {
+          if (settings::cur.mbLenient) continue;
+          return broadcast ? void() : exception(fn, EX_ADDRESS);
+        }
+        uint16_t val = be16(f + 7 + i * 2);
+        uint8_t ex = writeHolding((uint16_t)idx, val, false);
         if (ex == EX_ADDRESS && settings::cur.mbLenient) continue;
         if (ex) return broadcast ? void() : exception(fn, ex);
+        acceptIdx[nAccept] = (uint16_t)idx;
+        acceptVal[nAccept] = val;
+        nAccept++;
       }
+      for (uint16_t i = 0; i < nAccept; i++) writeHolding(acceptIdx[i], acceptVal[i], true);
       if (broadcast) return;
       memcpy(out, f, 6);
       return send(out, 6);

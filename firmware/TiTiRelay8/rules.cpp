@@ -272,7 +272,11 @@ void apply(const char* json, size_t len) {
     doc = d;
     load(doc);
     Preferences p;
-    if (p.begin("rules", false)) { p.putBytes("j", json, len); p.end(); }
+    if (p.begin("rules", false)) {
+      size_t n = p.putBytes("j", json, len);
+      p.end();
+      if (n != len) LOGE("rules", "settings partition refused %u bytes (stored %u)", len, (unsigned)n);
+    }
     LOGI("rules", "%u offline rules received (version %s)", n, ver);
   } else {
     delete d;

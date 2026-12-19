@@ -23,6 +23,13 @@ app (`app/`) and the same translation files (`assets/i18n/` = `app/i18n/`, check
   straight to the devices, signed with each device's local key (`lib/core/local.dart`,
   contract in `docs/platform.md` → *Local control*). Secrets live in the phone's keystore.
 
+## Firebase push (staging)
+
+FCM uses `firebase_core` and `firebase_messaging`. Place the staging Console download at
+`android/app/google-services.json` (see `google-services.json.example` and
+`docs/mobile/FIREBASE_STAGING.md`). Without that file the APK still builds; tokens are obtained
+only when Firebase initializes successfully.
+
 ## Build
 
 Flutter 3.47 (stable). On GitHub: **Actions → mobile** builds the APK (artifact

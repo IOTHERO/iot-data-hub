@@ -18,6 +18,7 @@
 //    تغییر رله‌ها را به صف رله‌ها می‌سپاریم.
 // =====================================================================================
 #include <ArduinoJson.h>
+#include <deque>
 #include <esp_crt_bundle.h>
 #include <mqtt_client.h>
 #include "core.h"
@@ -91,8 +92,35 @@ String onlineMsg() {
   return s;
 }
 
+struct HeldPub { String topic, body; int qos; bool retain; };
+static std::deque<HeldPub> held;
+
+static bool keepOffline(const char* topic) {
+  return topic && (strstr(topic, "/ack") || strstr(topic, "local_log"));
+}
+
+static void holdPub(const char* topic, const char* payload, int q, bool retain) {
+  if (held.size() >= 16) held.pop_front();
+  held.push_back({topic, payload, q, retain});
+}
+
+static void flushHeld() {
+  while (state == UP && client && !held.empty()) {
+    HeldPub h = held.front();
+    held.pop_front();
+    if (esp_mqtt_client_publish(client, h.topic.c_str(), h.body.c_str(), 0, h.qos, h.retain) >= 0) {
+      tx++;
+      leds::data();
+    }
+  }
+}
+
 void publish(const char* topic, const char* payload, int q, bool retain) {
-  if (!client || state != UP) return;
+  if (!client) return;
+  if (state != UP) {
+    if (keepOffline(topic)) holdPub(topic, payload, q, retain);
+    return;
+  }
   if (esp_mqtt_client_publish(client, topic, payload, 0, q, retain) >= 0) {
     tx++;
     leds::data();
@@ -539,6 +567,7 @@ void loop() {
       if (evConnected) {
         evConnected = false;
         state = UP;
+        flushHeld();
         upAt = now;
         downAt = 0;
         LOGI("mqtt", "connected to %s", server().name);

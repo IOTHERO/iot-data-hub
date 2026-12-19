@@ -51,6 +51,20 @@ const x=await fetch("/api/ota?fs=1",{method:"POST",headers:{"X-Auth":tk},body:fd
 // ── تبدیل Settings به JSON و برعکس (برای منو) ────────────────────────────────────────
 // مقدارهایی که در JSON نباشند، در Settings بدون تغییر می‌مانند.
 
+// Fixed window so a wrong password does not return early on the first differing byte.
+bool ctEq(const char* a, const char* b) {
+  char x[64] = {}, y[64] = {};
+  if (a) for (size_t i = 0; i < 63 && a[i]; i++) x[i] = a[i];
+  if (b) for (size_t i = 0; i < 63 && b[i]; i++) y[i] = b[i];
+  uint8_t diff = 0;
+  for (size_t i = 0; i < 64; i++) diff |= (uint8_t)(x[i] ^ y[i]);
+  return diff == 0;
+}
+
+bool defaultsOpen() {
+  return ctEq(settings::cur.adminPass, DEFAULT_ADMIN_PASSWORD) || ctEq(settings::cur.apPass, DEFAULT_AP_PASSWORD);
+}
+
 void str(JsonObjectConst in, const char* key, char* dst, size_t cap) {
   if (in[key].is<const char*>()) strlcpy(dst, in[key].as<const char*>(), cap);
 }
@@ -147,7 +161,7 @@ void toJson(const Settings& s, JsonObject o, bool withSecrets) {
   JsonObject sy = o["system"].to<JsonObject>();
   sy["logLevel"] = s.logLevel;
   sy["apPassSet"] = true;
-  sy["adminDefault"] = strcmp(s.adminPass, DEFAULT_ADMIN_PASSWORD) == 0;   // منو هشدار می‌دهد رمز پیش‌فرض را عوض کنید
+  sy["adminDefault"] = ctEq(s.adminPass, DEFAULT_ADMIN_PASSWORD) || ctEq(s.apPass, DEFAULT_AP_PASSWORD);
   if (withSecrets) {
     sy["apPass"] = s.apPass;
     sy["adminPass"] = s.adminPass;
@@ -318,8 +332,9 @@ void sendOk(AsyncWebServerRequest* r) { r->send(200, "application/json", "{\"ok\
 // مسیر POST با بدنهٔ JSON که ورود مدیر می‌خواهد (بدون توکن معتبر: خطای 401).
 void jsonRoute(const char* uri, std::function<void(AsyncWebServerRequest*, JsonObjectConst)> fn,
                size_t maxLen = 4096) {
-  auto* h = new AsyncCallbackJsonWebHandler(uri, [fn](AsyncWebServerRequest* r, JsonVariant& j) {
+  auto* h = new AsyncCallbackJsonWebHandler(uri, [fn, uri](AsyncWebServerRequest* r, JsonVariant& j) {
     if (!authed(r)) return sendError(r, 401, "login");
+    if (defaultsOpen() && strcmp(uri, "/api/settings") != 0) return sendError(r, 403, "must_change");
     fn(r, j.as<JsonObjectConst>());
   });
   h->setMethod(HTTP_POST);
@@ -480,7 +495,7 @@ void routes() {
     if (fails >= PORTAL_MAX_FAILS && now - lockedAt < PORTAL_LOCKOUT_MS) return sendError(r, 429, "locked");
     if (fails >= PORTAL_MAX_FAILS) fails = 0;
     const char* pass = j["password"] | "";
-    if (strcmp(pass, settings::cur.adminPass) != 0) {
+    if (!ctEq(pass, settings::cur.adminPass)) {
       if (++fails >= PORTAL_MAX_FAILS) lockedAt = now;
       LOGW("portal", "wrong password (%u)", fails);
       return sendError(r, 403, "password");
@@ -493,7 +508,8 @@ void routes() {
     LOGI("portal", "signed in");
     JsonDocument d;
     d["token"] = slot->v;
-    d["adminDefault"] = strcmp(settings::cur.adminPass, DEFAULT_ADMIN_PASSWORD) == 0;
+    d["mustChange"] = defaultsOpen();
+    d["adminDefault"] = defaultsOpen();
     sendJson(r, 200, d);
   });
   login->setMethod(HTTP_POST);
@@ -515,9 +531,18 @@ void routes() {
     sendJson(r, 200, d);
   });
 
+  jsonRoute("/api/fwkey", [](AsyncWebServerRequest* r, JsonObjectConst in) {
+    const char* pub = in["pub"] | "";
+    settings::setFwPub(pub) ? sendOk(r) : sendError(r, 400, "invalid", "pub");
+  });
+
   jsonRoute("/api/settings", [](AsyncWebServerRequest* r, JsonObjectConst in) {
     Settings* s = new Settings(settings::cur);
     fromJson(*s, in);
+    if (defaultsOpen() && (ctEq(s->adminPass, DEFAULT_ADMIN_PASSWORD) || ctEq(s->apPass, DEFAULT_AP_PASSWORD))) {
+      delete s;
+      return sendError(r, 403, "must_change");
+    }
     String err;
     if (!settings::validate(*s, err)) {
       delete s;
@@ -543,8 +568,9 @@ void routes() {
 
   server.on("/api/backup", HTTP_GET, [](AsyncWebServerRequest* r) {
     if (!authed(r)) return sendError(r, 401, "login");
+    if (defaultsOpen()) return sendError(r, 403, "must_change");
     JsonDocument d;
-    toJson(settings::cur, d.to<JsonObject>(), true);
+    toJson(settings::cur, d.to<JsonObject>(), false);
     d["model"] = FW_MODEL;
     d["fw"] = FW_VERSION;
     String s;
@@ -642,11 +668,13 @@ void routes() {
     },
     [](AsyncWebServerRequest* r, const String& name, size_t index, uint8_t* data, size_t len, bool final) {
       if (!authed(r)) return;
+      if (defaultsOpen()) { otaError = "must_change"; return; }
       if (index == 0) {
         otaOk = false;
         otaError = "";
         // با ?fs=1 فایل ارسالی «تصویر LittleFS» (ظاهر منو) است، نه Firmware.
         bool fs = r->hasParam("fs");
+        if (!fs) { otaError = settings::fwPub()[0] ? "signature" : "no_key"; return; }
         LOGI("ota", "%s upload: %s", fs ? "filesystem" : "firmware", name.c_str());
         if (fs && fsOk) { LittleFS.end(); fsOk = false; }
         if (!Update.begin(UPDATE_SIZE_UNKNOWN, fs ? U_SPIFFS : U_FLASH)) { otaError = Update.errorString(); return; }

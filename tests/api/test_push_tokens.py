@@ -141,6 +141,24 @@ async def test_delivery_dedupe_skips_second_send(store) -> None:
     assert len(provider.sent) == 1
 
 
+async def test_delivery_log_api_omits_sealed_payload(backend: Backend) -> None:
+  h = await _headers(backend)
+  await backend.client.put("/api/platform/my/push-tokens", headers=h,
+                           json={"platform": "android", "token": TOKEN_A})
+  await backend.client.put("/api/platform/my/notification-preferences", headers=h,
+                           json={"preferences": {"telemetry_alarm": True}})
+  delivery = PushDelivery(backend.store, data_key="k" * 32)
+  delivery.start()
+  user_id = (await backend.client.get("/api/auth/me", headers=h)).json()["user_id"]
+  await delivery.enqueue(user_id=user_id, category="telemetry_alarm", title="T", body="B")
+  await asyncio.sleep(0.2)
+  await delivery.close()
+  rows = (await backend.client.get("/api/platform/my/push-deliveries", headers=h)).json()
+  assert rows
+  assert "payload" not in rows[0]
+  assert "token" not in str(rows[0]).lower()
+
+
 async def test_register_requires_data_key(backend: Backend) -> None:
     backend.services.settings = backend.services.settings.model_copy(update={"data_key": None})
     backend.services.push = PushDelivery(backend.store, data_key=None)

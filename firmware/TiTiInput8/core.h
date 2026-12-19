@@ -106,6 +106,8 @@ bool active(uint8_t input);
 bool fitted(uint8_t input);      // پایه‌ای برای آن تعریف شده است
 uint32_t activations(uint8_t input);  // دفعات فعال شدن (لبهٔ بالارونده) از زمان روشن شدن
 uint32_t changes();              // با هر تغییر پذیرفته‌شده زیاد می‌شود (محرک ارسال وضعیت)
+uint8_t seenSinceReport();       // bits that activated since the last clearSeen()
+void clearSeen();
 const char* name(uint8_t input);
 }
 

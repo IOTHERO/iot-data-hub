@@ -76,11 +76,17 @@ function linkCard(href, ic, label) {
 }
 
 export function heroAlarms() {
+  let activeOnly = true;
+  const filter = h("label", { class: "row tight chip-toggle" },
+    h("input", { type: "checkbox", checked: true, onchange: (ev) => {
+      activeOnly = ev.target.checked;
+      draw();
+    } }), t("hero.active_only"));
   const body = h("div", { class: "stack" }, loading());
-  const page = h("div", { class: "page" }, header(t("hero.alarms"), "#/hero"), body);
+  const page = h("div", { class: "page" }, header(t("hero.alarms"), "#/hero"), filter, body);
   const draw = async () => {
     try {
-      const data = await unifiedAlarms(true);
+      const data = await unifiedAlarms(activeOnly);
       const rows = data.alarms || [];
       if (!rows.length) {
         body.replaceChildren(h("p", { class: "muted" }, t("hero.no_alarms")));

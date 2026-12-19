@@ -18,7 +18,7 @@ No datasheet, BOM spreadsheet or test report of the board exists in the project 
 | Revision | What | Firmware build |
 |---|---|---|
 | **14021011** (Jan 2024), the PCB that exists | 8-way DIP switch U6 (AD1..AD7 = Modbus address, AD8 = config mode), no Ethernet | `HAS_LAN 0` (see issue H1) |
-| LAN revision (change sheet, not laid out yet) | U6 and its 4.7 k pull-downs removed. A W5500 module uses the freed GPIOs. Config switch moves to GPIO39; W5500 RST uses GPIO26 | `HAS_LAN 1` (the default in `config.h`) |
+| LAN revision (change sheet, not laid out yet) | U6 and its 4.7 k pull-downs removed. A W5500 module uses the freed GPIOs. Config switch moves to GPIO39; W5500 RST uses GPIO26 | build with `HAS_LAN 1` |
 
 ## 2. Block diagram
 
@@ -130,7 +130,7 @@ ESP32 comes from the DevKit's own LDO.
 | 29 | GND | – | GND | – | – |
 | 30 | VIN | – | VCC/VDD (buck output) | – | – |
 
-The current firmware (`HAS_LAN 1`) reads the config switch on GPIO39 and drives W5500 reset on
+A `HAS_LAN 1` build reads the config switch on GPIO39 and drives W5500 reset on
 GPIO26. Relay 8 stays on GPIO12 until that pin is reworked. `HAS_LAN 0` skips the reset pulse
 and still reads GPIO39.
 
@@ -287,7 +287,7 @@ ULN2003, a 9–36 V → 5 V isolated DC-DC). Do not take them as part of this bo
 - RS-485 bias and termination on every board, no bus GND terminal. The MAX485 variant is not
   referenced and runs out of its supply spec.
 - The logic regulator value in the schematic is wrong for the DevKit (check the BOM).
-- The DIP board and the current firmware default (`HAS_LAN 1`) do not match.
+- The default image is `HAS_LAN 0`, which matches the DIP board. A `HAS_LAN 1` image does not.
 - EN is not routed to the board: no external reset or watchdog. The firmware uses the ESP32's
   task watchdog.
 

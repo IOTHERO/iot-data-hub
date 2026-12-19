@@ -92,7 +92,7 @@ tags:
 |---|---|---|---|
 | sent | published on `d/<id>/cmd` | relayed `h/<hub>/down` | – |
 | delivered | ack `received` | ack `received` (from the hub) | FC5 reply |
-| executed | ack `done` after the relay **reached** the target | ack `done` after the FC5/FC6 reply (**not** a read-back, issue H4) | – |
+| executed | ack `done` after the relay **reached** the target | ack `done` after a coil read matches (otherwise `failed` / `not_executed`) | – |
 | confirmed | the value in telemetry | the hub reads the coils again at once | read-back equals the value (`readback_timeout_s`) |
 | failed | ack `failed` + reason (`interlock`, `not_fitted`, `expired`, `busy`, `superseded`, …) | `unknown_tag`, `bad_value`, `no_reply` | write exception, or read-back mismatch / timeout |
 
@@ -257,7 +257,7 @@ relay engine or Modbus map changes, change the model and its tests in the same c
    refused.
 5. Network: DATA steady. The device is online in the dashboard. Switch each relay from the hub;
    the command ends `confirmed`. Unplug the network and check the link-loss action.
-6. RS-485: Modbus Poll reads input register 3 = `0x0100` and coil 0..7. Then the hub's
+6. RS-485: Modbus Poll reads input register 3 = `0x0110` and coil 0..7. Then the hub's
    `modbus_rtu` device polls online. Check CRC errors (input 7) after an hour. They must stay
    flat.
 7. Power cycle with relays on: each relay returns per its `powerOn` setting.

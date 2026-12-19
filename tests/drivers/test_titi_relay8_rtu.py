@@ -7,6 +7,7 @@ code path). Writes use a WriteGrant here only because this is a driver test (CLA
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
@@ -14,7 +15,7 @@ from typing import Any
 import pytest
 
 from hub.drivers.base import WriteGrant
-from hub.drivers.modbus_tcp import ModbusTcpDriver
+from hub.drivers.modbus_tcp import ModbusDeviceException, ModbusTcpDriver
 from hub.platform.template import ProductTemplate, build_tags
 from simulators.titi_relay8 import Relay8, Relay8RtuServer, Relay8Settings
 from tests.drivers.helpers import Recorder, device
@@ -59,14 +60,18 @@ async def test_poll_and_switch_two_modules_on_one_line() -> None:
             await da.write_tag("relay_3", WriteGrant("r1", path, True))
             assert await da.read_back("relay_3") is True
             assert a.cur == 0b100 and b.cur == 0b1000_0000
+            path1 = da.device.tag_path("relay_1")
+            await da.write_tag("relay_1", WriteGrant("p1", path1, True, pulse_s=0.1))
+            await asyncio.sleep(0.08)              # stagger, then the 100 ms pulse is on
+            assert a.cur & 1
+            await asyncio.sleep(0.4)
+            assert await da.read_back("relay_1") is False
         finally:
             await da._disconnect()
             await db._disconnect()
 
 
-async def test_refused_interlock_write_shows_in_the_read_back() -> None:
-    """The module echoes the coil write even when its interlock refuses it; the hub's polled
-    command path compares the read-back, so the command ends as a mismatch, not as done."""
+async def test_refused_interlock_write_is_an_exception_and_the_coil_stays_off() -> None:
     m = Relay8(Relay8Settings(address=1, interlock={1: 2, 2: 1}))
     m.set(0, True)
     async with Relay8RtuServer({1: m}) as line:
@@ -75,7 +80,8 @@ async def test_refused_interlock_write_shows_in_the_read_back() -> None:
         driver = ModbusTcpDriver(dev, rec.on_samples, rec.on_status)
         await driver._connect()
         try:
-            await driver.write_tag("relay_2", WriteGrant("r2", dev.tag_path("relay_2"), True))
+            with pytest.raises(ModbusDeviceException):
+                await driver.write_tag("relay_2", WriteGrant("r2", dev.tag_path("relay_2"), True))
             assert await driver.read_back("relay_2") is False
             assert await driver.read_back("relay_1") is True
         finally:

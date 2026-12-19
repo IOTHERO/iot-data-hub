@@ -105,8 +105,10 @@ header comment promises that shorter blobs from older firmware are read onto def
 not do that yet. The first struct change will therefore fall back to "identity restored, mode unset"
 (the portal opens). Fix that before 1.1.
 
-Secrets (Wi-Fi, device secret, admin password) are stored in plain NVS; flash encryption is not
-enabled, so physical access to the board means access to its secret.
+Secrets (Wi-Fi, device secret, admin password) are stored in plain NVS. Flash encryption is not
+enabled and must not be burned until a bad image has been shown to roll back. A USB session
+cannot change the device id or secret until `auth` matches the portal admin password. Physical
+read-out of the flash still reveals the secret.
 
 ## 6. Security model
 
@@ -114,7 +116,7 @@ enabled, so physical access to the board means access to its secret.
 |---|---|
 | MQTT | username = device id, password = device secret; TLS with the device CA (`/ca.pem` in LittleFS or pasted in the portal), else the ESP-IDF public bundle |
 | Hub HTTPS | `Authorization: Bearer <secret>`; an `http://` `apiUrl` is accepted and would send the secret in clear |
-| OTA | offer over MQTT (authenticated), image over HTTPS, size + SHA-256 checked before `Update.end`; no code signing, no rollback check |
+| OTA | offer over MQTT (authenticated), image over HTTPS, size + SHA-256 + Ed25519 digest signature before `Update.end`. No stored public key refuses the image. App rollback was not executed |
 | Local API | HMAC-SHA256 with a 32-byte key from the hub, single-use 30 s nonces, constant-time compare; read-only |
 | Portal | only in config mode; WPA2 AP, admin password, 32-hex tokens (8 h), 5 failures → 60 s lock |
 | USB console | none: anyone with the USB cable can rewrite id/secret or `wipe yes` (production tool) |
@@ -133,7 +135,7 @@ enabled, so physical access to the board means access to its secret.
 | F8 | Low | Closed. `README.md` now says the offline rules run and a write is refused. | |
 | F9 | Low | Relay-era comments and UI strings (`core.h` "relays", console "TiTiRelay8.ino", portal "relay test", UI link-loss/relay tooltips, "Coil start (relays)"). | Clean up. |
 | F10 | Low | `mock_portal.py` returns `secure` where the firmware returns `lock` in `/api/scan`. | Align. |
-| F11 | Low | `HAS_LAN 1` by default while no LAN board exists. | Build `HAS_LAN 0` for the 14021011 PCB. |
+| F11 | Low | The default image is `HAS_LAN 0`. | A LAN board is built with `HAS_LAN 1`. |
 | F12 | Info | Offline rules can only log on this module (no writable tag); they are still useful as `local_log` markers. | Document; no change. |
 
 ## 8. Source control

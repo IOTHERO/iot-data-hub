@@ -121,6 +121,9 @@ void begin(bool safeMode, bool configMode = false);   // configMode: همه خا
 void loop();
 bool post(const Cmd& c);                      // از هر Task؛ false اگر صف پر است
 bool set(uint8_t relay, bool on, Source src, uint32_t pulseMs = 0);
+// 0 if a single-relay command may be queued. Modbus exception 04 if the relay is absent or
+// its interlock partner is on (or already targeted). Checked before a master is told the write landed.
+uint8_t refuse(uint8_t relay, bool on);
 bool setMask(uint8_t mask, Source src);
 bool allOff(Source src, bool force);
 void onResult(ResultFn fn);

@@ -37,6 +37,7 @@ uint32_t lastAnyChange = 0;
 uint32_t lastPersist = 0;
 uint32_t changeCount = 0;
 char pendingId[RELAY_COUNT][40] = {{0}};   // command waiting for its relay to reach the target
+bool pendingLocal[RELAY_COUNT] = {};       // a local command is logged when the coil reaches it
 Preferences prefs;
 bool prefsOk = false;
 
@@ -90,6 +91,7 @@ void supersede(uint8_t r) {
     report(pendingId[r], false, r, (cur >> r) & 1, "superseded");
     pendingId[r][0] = 0;
   }
+  pendingLocal[r] = false;
 }
 
 // اجرای یک فرمان از صف: فقط «وضعیت هدف» (want) را عوض می‌کند. وصل و قطع واقعی را apply()
@@ -115,6 +117,7 @@ void handle(const Cmd& c) {
       pulseUntil[r] = (c.value && c.pulseMs) ? millis() + c.pulseMs : 0;
       if (pulseUntil[r] == 0 && c.value && c.pulseMs) pulseUntil[r] = 1;   // millis() wrapped to 0
       if (c.id[0]) strlcpy(pendingId[r], c.id, sizeof pendingId[r]);
+      pendingLocal[r] = c.src == SRC_LOCAL;
       LOGI("relay", "%s: relay %u -> %s%s", sourceName(c.src), r + 1, c.value ? "ON" : "OFF",
            c.pulseMs && c.value ? " (pulse)" : "");
       break;
@@ -173,11 +176,17 @@ void apply() {
   }
   // Report commands whose relay reached its target.
   for (uint8_t r = 0; r < RELAY_COUNT; r++) {
-    if (!pendingId[r][0]) continue;
+    if (!pendingId[r][0] && !pendingLocal[r]) continue;
     bool target = (want >> r) & 1;
     if (((cur >> r) & 1) == target) {
-      report(pendingId[r], true, r, target, nullptr);
-      pendingId[r][0] = 0;
+      if (pendingId[r][0]) {
+        report(pendingId[r], true, r, target, nullptr);
+        pendingId[r][0] = 0;
+      }
+      if (pendingLocal[r]) {
+        local::log(r, target, "local");          // the coil has moved, not merely been queued
+        pendingLocal[r] = false;
+      }
     }
   }
 }
@@ -238,6 +247,14 @@ void loop() {
   }
   apply();
   persist();
+}
+
+uint8_t refuse(uint8_t relay, bool on) {
+  if (relay >= RELAY_COUNT || !fitted(relay)) return 4;
+  if (!on) return 0;
+  uint8_t partner = settings::cur.interlock[relay];
+  if (partner && ((cur | want) & (1u << (partner - 1)))) return 4;
+  return 0;
 }
 
 bool post(const Cmd& c) {

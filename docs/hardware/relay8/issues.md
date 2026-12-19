@@ -9,7 +9,7 @@ this commit: the sketch is an unchanged copy of upstream. Fixes belong upstream 
 
 ### H1. The default firmware build drives SPI on the DIP-switch pins of the existing PCB
 
-`firmware/TiTiRelay8/config.h` sets `HAS_LAN 1` by default, and `net.cpp` then starts the W5500 on GPIO25
+A build with `HAS_LAN 1` starts the W5500 on GPIO25
 (SCK), 33 (MOSI) and 32 (CS). On PCB 14021011 these GPIOs are DIP positions AD7, AD6 and AD5,
 which tie the pin straight to +3.3 V when ON (`netlist-14021011-8DO.txt`: `MCU_AD5..7`,
 U6 commons on `+3.3V`, no series resistor). The SPI driver makes them outputs: a closed DIP
@@ -45,21 +45,13 @@ schematic BOM would not run.
 **Fix:** measure `VCC/VDD` on a built unit, then correct the value to LM2596S-5.0 in the
 schematic and BOM.
 
-### H4. Writes over Modbus, the local API and the central hub are confirmed before they happen
+### H4. Closed in software: confirm, then log
 
-`modbus.cpp` replies to FC5/6/15/16 as soon as the command is queued. `local.cpp`
-(`handleCommand`) answers `ok` and writes `local_log` at the same point. The relay loop decides
-later and may refuse: interlock partner on, relay not fitted, queue full (Modbus ignores the
-`post()` result). The central hub's `rs485.cpp` then sends `done` to the server on the strength
-of that reply. The result: the app, the hub's command history and the local log can show
-"switched" for a relay that stayed off. Only the MQTT platform path (`cloud.cpp`) reports the
-real outcome.
-
-**Fix:** in `rs485.cpp`, ack `done` only if the coil read back right after the write matches,
-else `failed` with `not_executed`. The hub's own `modbus_rtu` path already compares the
-read-back. In the module, check the interlock synchronously before replying: answer Modbus
-exception 04 for a refused write, and the local API `{"ok": false, "error": "interlock"}`. Log
-to `local_log` from the relay result, not from the request.
+`firmware/esp32-hub/rs485.cpp` reports `done` only after a coil read matches, otherwise
+`failed` / `not_executed`. A refused single-relay write (interlock, relay not fitted, full
+queue) is Modbus exception 04. The local API answers `interlock` before queueing that write.
+`local_log` is written from the relay loop when the coil matches the local command, not when
+the command is queued. Not proven on a board.
 
 ## Medium
 
@@ -75,15 +67,11 @@ for 4.75–5.25 V but sits on +3.3V. There is also no GND/shield terminal for th
 +3.3V/GND when U8 is fitted. MAX3485/SP3485 for the non-isolated variant. A third terminal for
 the bus reference.
 
-### M2. Pulses are lost on the `modbus_rtu` binding
+### M2. Closed in the driver when `pulse_base` is set
 
-`hub/drivers/modbus_tcp.py` ignores `WriteGrant.pulse_s`. A momentary command through the
-product's `modbus_rtu` binding (or a YAML device) leaves the relay on. The native path and the
-central hub honour pulses.
-
-**Fix (hub):** in the Modbus driver, map `pulse_s` for products that declare a pulse register
-(for this module: holding `2 + n`, value × 0.1 s), or refuse momentary writes on drivers that
-cannot do them.
+`hub/drivers/modbus_tcp.py` writes holding `pulse_base + coil` with value `pulse_s * pulse_scale`
+(DEVICE 8DO: base 2, scale 10) when the grant carries `pulse_s` and the connection sets
+`pulse_base`. A coil write without `pulse_s` is still FC5. The product template sets both fields.
 
 ### M3. NVS partition too small for the documented limits
 
@@ -91,7 +79,7 @@ Minimal SPIFFS gives NVS 20 KB (5 pages, one kept free for garbage collection). 
 may be 12 KB, and is written as a new copy before the old one is erased. Next to it sit the
 settings blob (≈ 2.3 KB), the identity copy of a server entry and the Wi-Fi (≈ 0.5 KB), the CA
 (≤ 4 KB), the label and the counters. A large rules message, or a CA plus rules, can fail to
-save. `rules.cpp` does not check `putBytes()`, so the server is never told.
+save. `rules.cpp` checks `putBytes()` and logs when the stored length is short. The partition is not resized.
 
 **Fix:** a custom `partitions.csv` with a 64 KB NVS, as `firmware/esp32-hub` has. This needs a
 full reflash, so plan it with the LAN release. Meanwhile, check the return value and log or
@@ -114,8 +102,9 @@ results and resend them after reconnecting.
 `Authorization: Bearer <device secret>`. A provisioning typo (`http://`) exposes the secret on
 the network. OTA images are hash-checked, but the hash comes over the same channel.
 
-**Fix:** accept `http://` only for private addresses (the central hub on the LAN), and warn in
-the portal.
+**Fix, in software:** `http://` is accepted only for a literal private, loopback or link-local
+address. A public host or a hostname on clear text is refused at save time. The portal itself
+stays plain HTTP on the setup Wi-Fi, which still needs the config switch at power-up.
 
 ### M6. Portal defaults and backups
 
@@ -125,8 +114,11 @@ downloads every secret in clear text, including the device secret. The portal is
 the soft-AP. Mitigation: the portal exists only while the config switch was ON at power-up,
 which needs physical access.
 
-**Fix:** force new passwords on first login, use a constant-time compare, and offer an encrypted
-backup or leave the device secret out of it (it is restorable from production).
+**Fix, in software:** while either password is still the default, every change except replacing
+both passwords is refused (`must_change`). Five wrong portal logins lock the session. The
+compare does not stop at the first differing byte. `/api/backup` no longer includes passwords
+or the device secret. The portal is still plain HTTP and still needs the config switch. USB
+identity commands need `nonce` then `auth <password> <nonce>`; five failures lock that console.
 
 ### M7. No boot rollback after an OTA
 
@@ -139,17 +131,13 @@ and mark the app valid after the first stable minute with a platform connection.
 
 ### M8. Local commands and rule actions are logged as done
 
-See H4: `local::log()` is called when the command is queued. `local_log` can report a switch that
-the interlock refused.
+A refused local command is not logged. `local_log` is written when the coil matches.
 
-### M9. Provisioning a `HAS_LAN 0` build with `--mode wifi` fails
+### M9. Closed: `hub-provision --wifi`
 
-Without a W5500, `validate()` needs `wifi.ssid` in network mode. `hub-provision` never sends
-`wifi`, so `save` answers `refused: wifi.ssid` for the 1.0.0 release and any `HAS_LAN 0`
-build.
-
-**Fix:** add `--wifi SSID [PASS]` to `hub-provision`, or provision without `--mode` and let the
-installer choose in the portal.
+`hub-provision --mode wifi` requires `--wifi SSID`. It sends `wifi <ssid> [pass]` before `save`.
+`--mode lan` sends `net lan` and is refused by a `HAS_LAN 0` image (`refused: no lan`). The
+console command `net lan|wifi` is in the relay firmware.
 
 ### M10. Offline `interval` rules drift around midnight
 

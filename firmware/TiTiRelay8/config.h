@@ -25,8 +25,8 @@
 // -------------------------------------------------------------------------------------
 #define FW_NAME     "TiTi Relay-8"      // نام نمایشی محصول
 #define FW_MODEL    "TR8-CPU"           // مدل (در منو و کنسول سریال نمایش داده می‌شود)
-#define FW_VERSION  "1.0.0"             // نسخه؛ با آپدیت از پلتفرم مقایسه می‌شود
-#define FW_VER_HEX  0x0100              // همان نسخه برای Modbus (رجیستر Input 3): بالا = major، پایین = minor
+#define FW_VERSION  "1.1.0"             // نسخه؛ با آپدیت از پلتفرم مقایسه می‌شود
+#define FW_VER_HEX  0x0110              // همان نسخه برای Modbus (رجیستر Input 3): بالا = major، پایین = minor
 
 // -------------------------------------------------------------------------------------
 //  ۲) پایه‌های سخت‌افزار (طبق شماتیک برد؛ نام نت‌ها MCU_DIx / MCU_ADx / ADM_xxx)
@@ -74,8 +74,10 @@ static constexpr uint8_t PIN_CONFIG = 39;
 // پالس را خود برنامه می‌زند و ETH.begin با rst=-1 تا درایور دوباره پالس نزند.
 // HAS_LAN 0 پالس ریست را حذف می‌کند؛ کلید کانفیگ همچنان GPIO39 خوانده می‌شود.
 // GPIO36 آزاد می‌ماند (فقط ورودی). برد بدون W5500: HAS_LAN را 0 کنید.
+// PCB 14021011 has DIP switches on the SPI pins and no W5500. The default image must not
+// drive those pins. A LAN-revision board is built with -DHAS_LAN=1.
 #ifndef HAS_LAN
-#define HAS_LAN 1
+#define HAS_LAN 0
 #endif
 // DS3231 on this board. The pin map is not in the repository, so the driver stays off.
 // Do not invent GPIOs here and do not copy another board's clock pins.
@@ -367,6 +369,8 @@ bool setCaPem(const String& pem);
 uint8_t modbusAddress();                   // آدرس مؤثر Slave (دیپ یا دستی)؛ 0 = نامعتبر
 int8_t platformServer();                   // اندیس اولین سرور پلتفرم فعال، -1 اگر نیست
 const char* deviceSecret();                // رمز دستگاه (رمز همان سرور)
+const char* fwPub();                       // 64 hex Ed25519 public key; empty refuses OTA
+bool setFwPub(const char* hex);            // empty clears; anything else must be 64 hex characters
 String apSsid();                           // نام وای‌فای برد: TiTi-R8-xxxx
 String defaultClientId();
 }

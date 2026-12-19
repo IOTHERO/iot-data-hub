@@ -60,6 +60,16 @@ def test_hub_master_reads_the_eight_coils() -> None:
     assert reply == bytes([5, 0x01, 1, 0b0000_0100])
 
 
+def test_hub_master_is_refused_when_the_interlock_partner_is_on() -> None:
+    m, clock = module(address=5, interlock={1: 2, 2: 1})
+    m.set(0, True)
+    run(m, clock, 20)
+    frame = req(5, 0x05, 1, 0xFF00)                          # relay_2 ON while relay_1 is ON
+    reply = ok(m.modbus(frame))
+    assert reply[1] == 0x85 and reply[2] == 4                # exception 04, coil unchanged
+    assert m.cur == 0b0001
+
+
 def test_hub_master_switches_a_relay_with_fc5() -> None:
     m, clock = module(address=5)
     frame = req(5, 0x05, 3, 0xFF00)                          # writeCoil(addr, relay_4, on)
@@ -80,6 +90,14 @@ def test_hub_master_pulses_through_holding_2_to_9() -> None:
 
 # --- register map (README "Modbus RTU map") ---------------------------------------------------
 
+def test_fc16_changes_no_register_when_a_later_value_is_invalid() -> None:
+    m, _clock = module()
+    frame = with_crc(struct.pack(">BBHHBHH", 1, 16, 20, 2, 4, 1, 5))
+    reply = m.modbus(frame)
+    assert reply is not None and reply[1] == 0x90 and reply[2] == 3
+    assert m.cur == 0
+
+
 def test_input_registers() -> None:
     m, clock = module(address=9)
     clock.advance(70_000 * 1000)                             # uptime 70 000 s = 0x0001_1170
@@ -87,7 +105,7 @@ def test_input_registers() -> None:
     run(m, clock, 10)
     reply = ok(m.modbus(req(9, 0x04, 0, 6)))
     regs = struct.unpack(">6H", reply[3:])
-    assert regs[0] == 1 and regs[2] == 9 and regs[3] == 0x0100
+    assert regs[0] == 1 and regs[2] == 9 and regs[3] == 0x0110
     assert (regs[4] << 16 | regs[5]) == 70_000               # high word first by default
     swapped, clock2 = module(address=9, word_swap=True)
     clock2.advance(70_000 * 1000)
@@ -172,14 +190,12 @@ def test_broadcast_foreign_slaves_crc_echo_and_unknown_functions() -> None:
 
 # --- relay engine -----------------------------------------------------------------------------
 
-def test_interlock_refuses_but_modbus_still_answers_ok() -> None:
-    """A Modbus write is acknowledged before the relay loop runs: a refused interlock write
-    still gets the normal echo. A master must read the coil back (the hub's polled path does)."""
+def test_interlock_is_a_modbus_exception_and_the_coil_stays_off() -> None:
     m, clock = module(interlock={1: 2, 2: 1})
     m.set(0, True)
     run(m, clock, 10)
-    frame = req(1, 0x05, 1, 0xFF00)
-    assert ok(m.modbus(frame)) == frame[:-2]
+    reply = ok(m.modbus(req(1, 0x05, 1, 0xFF00)))
+    assert reply[1:] == bytes([0x85, 4])
     run(m, clock, 300)
     assert m.cur == 0b01
 

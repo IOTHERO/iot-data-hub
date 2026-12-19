@@ -99,7 +99,7 @@ class Handler(BaseHTTPRequestHandler):
         url = urlparse(self.path)
         p = url.path
         if p == "/api/info":
-            return self._json({"fw": "1.0.0", "model": "TR8-CPU", "name": SETTINGS["deviceName"],
+            return self._json({"fw": "1.1.0", "model": "TR8-CPU", "name": SETTINGS["deviceName"],
                                "mac": "AA:BB:CC:DD:A1:B2"})
         if p.startswith("/api/"):
             if not self._authed():
@@ -113,7 +113,7 @@ class Handler(BaseHTTPRequestHandler):
                                    "serial": "TR8-0001"})
             if p == "/api/backup":
                 body = json.dumps(
-                    {**SETTINGS, "model": "TR8-CPU", "fw": "1.0.0"}, indent=2).encode()
+                    {**SETTINGS, "model": "TR8-CPU", "fw": "1.1.0"}, indent=2).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Disposition",

@@ -76,7 +76,7 @@ table start address (default 0, "start at 1" preset, or custom 0..65535) + the n
 | Input (FC4) | 0 | 30001 | R | relay mask now |
 | | 1 | 30002 | R | config switch in bit 7 |
 | | 2 | 30003 | R | slave address |
-| | 3 | 30004 | R | firmware version, major << 8 \| minor (`0x0100` = 1.0) |
+| | 3 | 30004 | R | firmware version, major << 8 \| minor (`0x0110` = 1.1) |
 | | 4, 5 | 30005, 30006 | R | uptime in seconds, uint32, high word first (low word first with "word swap") |
 | | 6, 7 | 30007, 30008 | R | good frames, CRC errors (low 16 bits) |
 | | 8, 9 | 30009, 30010 | R | boot count (low 16 bits), safe mode (0/1) |

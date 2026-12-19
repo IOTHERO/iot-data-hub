@@ -27,5 +27,5 @@ I = integration. Ordered by severity.
 | F8 | Low | firmware | README says rules are ignored; they run. | Fix the README. | open |
 | F9 | Low | firmware | Relay-era comments and UI strings. | Clean up. | open |
 | F10 | Low | firmware | Mock portal `/api/scan` field name differs from the firmware. | Align. | open |
-| F11 | Low | firmware | `HAS_LAN 1` default, no LAN PCB yet. | Build `HAS_LAN 0` for 14021011. | open |
+| F11 | Low | firmware | The default image is `HAS_LAN 0` (PCB 14021011 has no LAN). | A LAN board is built with `HAS_LAN 1`. | fixed |
 | I2 | Low | docs | `docs/fa/platform/esp32-hub-device-8di.md` ended with a corrupted duplicate line. | Fixed in this integration. | fixed |

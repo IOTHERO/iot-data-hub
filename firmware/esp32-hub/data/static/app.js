@@ -20,7 +20,7 @@ server:"سرور (OPC / پلتفرم)",serverSub:"هاب خودش را با ای
 modBroker:"سرور محلی ماژول‌ها",modBrokerSub:"ماژول‌های همین شبکه فقط به این هاب وصل می‌شوند و اتصال جدا به سرور ابری باز نمی‌کنند. آدرس و پورت همین‌جا است.",offlineS:"قطع‌شدن ماژول بعد از (ثانیه)",
 phoneApi:"کنترل از گوشی (شبکهٔ محلی)",phoneApiSub:"اپ فلاتر با کلید امضا مستقیم به هاب وصل می‌شود؛ بدون اینترنت هم کار می‌کند.",localEnabled:"کنترل محلی فعال",showKeys:"نمایش کلیدها",newKey:"کلید تازهٔ گوشی",keyNote:"کلید گوشی و کلید پیامک را فقط در اپ مدیر وارد کنید.",
 ntp:"سرور زمان (NTP)",utcOffset:"اختلاف از UTC (دقیقه؛ ایران ۲۱۰)",
-gsm:"مودم GSM",gsmEnabled:"مودم فعال",simPin:"PIN سیم‌کارت (اگر دارد)",smsEnabled:"فرمان و هشدار با پیامک",smsHelp:"فرمان پیامکی امضا دارد و فقط از شماره‌های مجاز پذیرفته می‌شود: HUB شمارنده نام.تگ=مقدار امضا. پیامک هشدار انگلیسی کوتاه است.",
+gsm:"مودم GSM",gsmEnabled:"مودم فعال",gsmModem:"نوع مودم",busBaud:"سرعت RS-485",busParity:"parity",busStop:"بیت توقف",busBase:"آدرس شروع",simPin:"PIN سیم‌کارت (اگر دارد)",smsEnabled:"فرمان و هشدار با پیامک",smsHelp:"فرمان پیامکی امضا دارد و فقط از شماره‌های مجاز پذیرفته می‌شود: HUB شمارنده نام.تگ=مقدار امضا. پیامک هشدار انگلیسی کوتاه است.",
 contacts:"شمارهٔ مجاز",contactsSub:"تا ۱۰ شماره. «فرمان» یعنی می‌تواند پیامک فرمان بفرستد؛ «هشدار» یعنی هشدار را می‌گیرد.",phone:"شماره",cmds:"فرمان",alarmsShort:"هشدار",addContact:"افزودن شماره",
 time:"زمان هاب (محلی)",source:"منبع ساعت",rtc:"ساعت RTC",setFromDevice:"تنظیم از ساعت این دستگاه",clockHelp:"ساعت RTC باتری‌دار است و با قطع برق هم زمان را نگه می‌دارد. اگر اینترنت نباشد، اپ گوشی هنگام وصل شدن ساعت را تنظیم می‌کند.",srcNone:"نامعتبر",srcRtc:"RTC",srcNtp:"NTP",srcServer:"سرور",srcPhone:"گوشی",srcPortal:"دستی",rtcLost:"باتری یا زمان از دست رفته",rtcNone:"نصب نیست",
 general:"عمومی",devName:"نام هاب",newAdmin:"رمز جدید مدیر (خالی = بدون تغییر)",apPass:"رمز وای‌فای پیکربندی (خالی = بدون تغییر)",logLevel:"سطح گزارش",lvE:"فقط خطا",lvW:"هشدار",lvI:"اطلاعات",lvD:"اشکال‌زدایی",
@@ -28,7 +28,7 @@ firmware:"به‌روزرسانی Firmware",otaSub:"فایل .bin را انتخ�
 unsaved:"تغییرات ذخیره نشده",discard:"لغو",
 rsTitle:"راه‌اندازی مجدد",rsText:"هاب دوباره راه‌اندازی می‌شود. ماژول‌ها چند ثانیه بعد دوباره وصل می‌شوند. اگر کلید کانفیگ روشن بماند، دوباره وارد حالت پیکربندی می‌شود.",rsGo:"ریست کن",cancel:"انصراف",restarting:"در حال راه‌اندازی مجدد…",
 facTitle:"بازگشت به تنظیمات کارخانه",facText:"همهٔ تنظیمات، فهرست ماژول‌ها و سناریوها پاک می‌شود. برای تأیید RESET را بنویسید.",
-adminDef:"رمز مدیر هنوز پیش‌فرض است. در صفحهٔ سیستم آن را تغییر دهید.",cfgStill:"کلید کانفیگ روشن است. پس از پایان تنظیمات آن را خاموش و هاب را ریست کنید.",rtcWarn:"ساعت RTC زمان را از دست داده است (باتری CR2032؟). تا رسیدن زمان درست، سناریوهای زمانی اجرا نمی‌شوند.",
+adminDef:"رمز مدیر یا رمز وای‌فای پیکربندی هنوز پیش‌فرض است. تا هر دو در صفحهٔ سیستم عوض شوند، بقیهٔ تغییرات ذخیره نمی‌شود.",cfgStill:"کلید کانفیگ روشن است. پس از پایان تنظیمات آن را خاموش و هاب را ریست کنید.",rtcWarn:"ساعت RTC زمان را از دست داده است (باتری CR2032؟). تا رسیدن زمان درست، سناریوهای زمانی اجرا نمی‌شوند.",
 al_rtc_lost:"ساعت RTC زمان را از دست داده است",al_no_time:"ساعت معتبر نیست؛ سناریوهای زمانی اجرا نمی‌شوند",al_gsm_down:"مودم GSM در شبکه ثبت نیست",al_gsm_power:"ولتاژ تغذیهٔ مودم کم است",al_no_link:"هیچ ارتباط شبکه‌ای نیست",al_config_on:"کلید کانفیگ هنوز روشن است",al_default_pass:"رمز مدیر پیش‌فرض است",al_cloud_lost:"ارتباط با سرور قطع است (هاب محلی کار می‌کند)",
 sent:"ارسال شد",failed:"ناموفق",ok:"موفق",uploading:"در حال ارسال…",done:"انجام شد؛ هاب ریست می‌شود",
 d:"روز",h:"ساعت",m:"دقیقه",addedRow:"ردیف اضافه شد",
@@ -59,7 +59,7 @@ server:"Server (OPC / platform)",serverSub:"The hub introduces itself to the ser
 modBroker:"Local server for modules",modBrokerSub:"Modules on this network connect only to this hub and do not also open the cloud server. The address and port are here.",offlineS:"Module offline after (s)",
 phoneApi:"Phone control (local network)",phoneApiSub:"The Flutter app reaches the hub directly with a signed key; it works with no internet.",localEnabled:"Local control enabled",showKeys:"Show keys",newKey:"New phone key",keyNote:"Enter the phone key and SMS key only in the admin app.",
 ntp:"Time server (NTP)",utcOffset:"Offset from UTC (minutes; Iran 210)",
-gsm:"GSM modem",gsmEnabled:"Modem enabled",simPin:"SIM PIN (if any)",smsEnabled:"SMS commands and alarms",smsHelp:"SMS commands are signed and accepted only from allowed numbers: HUB counter name.tag=value signature. Alarm SMS are short English texts.",
+gsm:"GSM modem",gsmEnabled:"Modem enabled",gsmModem:"Modem type",busBaud:"RS-485 baud",busParity:"Parity",busStop:"Stop bits",busBase:"Start address",simPin:"SIM PIN (if any)",smsEnabled:"SMS commands and alarms",smsHelp:"SMS commands are signed and accepted only from allowed numbers: HUB counter name.tag=value signature. Alarm SMS are short English texts.",
 contacts:"Allowed numbers",contactsSub:"Up to 10. \"Commands\": may send SMS commands. \"Alarms\": receives alarms.",phone:"Number",cmds:"Commands",alarmsShort:"Alarms",addContact:"Add number",
 time:"Hub time (local)",source:"Clock source",rtc:"RTC clock",setFromDevice:"Set from this device's clock",clockHelp:"The RTC has a battery and keeps the time through a power cut. With no internet the phone app sets the clock when it connects.",srcNone:"Invalid",srcRtc:"RTC",srcNtp:"NTP",srcServer:"Server",srcPhone:"Phone",srcPortal:"Manual",rtcLost:"Battery or time lost",rtcNone:"Not fitted",
 general:"General",devName:"Hub name",newAdmin:"New admin password (empty = keep)",apPass:"Config Wi-Fi password (empty = keep)",logLevel:"Log level",lvE:"Errors only",lvW:"Warnings",lvI:"Info",lvD:"Debug",
@@ -67,7 +67,7 @@ firmware:"Firmware update",otaSub:"Pick the .bin. The hub restarts after install
 unsaved:"Unsaved changes",discard:"Discard",
 rsTitle:"Restart",rsText:"The hub restarts. Modules reconnect a few seconds later. If the config switch stays ON the hub comes back in config mode.",rsGo:"Restart",cancel:"Cancel",restarting:"Restarting…",
 facTitle:"Factory reset",facText:"All settings, the module list and scenes are erased. Type RESET to confirm.",
-adminDef:"The admin password is still the default. Change it on the System page.",cfgStill:"The config switch is ON. When done, turn it OFF and restart.",rtcWarn:"The RTC lost its time (CR2032 battery?). Time scenes do not run until a correct time arrives.",
+adminDef:"The admin or config Wi-Fi password is still the default. Other changes stay blocked until both are replaced on the System page.",cfgStill:"The config switch is ON. When done, turn it OFF and restart.",rtcWarn:"The RTC lost its time (CR2032 battery?). Time scenes do not run until a correct time arrives.",
 al_rtc_lost:"RTC lost its time",al_no_time:"No valid clock: time scenes will not run",al_gsm_down:"GSM modem not registered",al_gsm_power:"GSM supply voltage is low",al_no_link:"No network link",al_config_on:"Config switch is still ON",al_default_pass:"Admin password is the default",al_cloud_lost:"Server link lost (the hub keeps working locally)",
 sent:"Sent",failed:"Failed",ok:"OK",uploading:"Uploading…",done:"Done; the hub restarts",
 d:"d",h:"h",m:"min",addedRow:"Row added",
@@ -180,12 +180,12 @@ function render(){
   $("#ssc").textContent=ST.scenes.length;$("#sen").textContent=h.enroll_left?t("open")+" ("+h.enroll_left+" s)":t("closed");
   $("#enrollBtn").textContent=h.enroll_left?t("enrollOpenNow")+" ("+h.enroll_left+" s)":t("enrollOpen");
   const al=$("#alerts");al.innerHTML="";
-  if(S&&S.system&&S.system.adminPassDefault){const a=el("div","alert warn",t("adminDef"));al.appendChild(a)}
+  if(S&&S.system&&(S.system.adminPassDefault||S.system.apPassDefault)){const a=el("div","alert warn",t("adminDef"));al.appendChild(a)}
   const L=$("#alarmList");L.innerHTML="";
   if(!ST.alarms.length)L.appendChild(el("p",null,t("noAlarms")));
   for(const a of ST.alarms){const key="al_"+a.code;const txt=T[lang][key]||(a.code.startsWith("module_")?(lang==="fa"?"ماژول قطع شد: ":"Module offline: ")+a.code.slice(7):a.text);
     L.appendChild(el("div","alert "+(a.acked?"info":"bad"),txt+"  ("+clockText(a.at,h.utc_offset_min)+")"))}
-  $("#gsmState").textContent=h.gsm_enabled?(h.gsm_up?(h.gsm_operator||"")+" · CSQ "+h.gsm_csq:t("notConnected")):t("disabled");
+  $("#gsmState").textContent=(h.gsm_enabled?(h.gsm_up?(h.gsm_operator||"")+" · CSQ "+h.gsm_csq:t("notConnected")):t("disabled"))+(h.gsm_modem?" · "+h.gsm_modem:"")+(h.gsm_fault?" · "+h.gsm_fault:"");
   if($("#gsmOp"))$("#gsmOp").textContent=h.gsm_operator||"—";
   if($("#gsmCsq"))$("#gsmCsq").textContent=h.gsm_enabled?String(h.gsm_csq):"—";
   if($("#gsmMv"))$("#gsmMv").textContent=h.gsm_mv?h.gsm_mv+" mV":"—";

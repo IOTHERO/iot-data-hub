@@ -14,6 +14,7 @@ import argparse
 import asyncio
 import contextlib
 import logging
+import secrets
 from dataclasses import dataclass, field
 
 log = logging.getLogger("simulators.factory_board")
@@ -28,6 +29,9 @@ class _Settings:
     tls: bool = False
     api: str = ""
     mode: str = "unset"
+    ssid: str = ""
+    wifi_pass: str = ""
+    net: str = "wifi"          # lan or wifi; lan is refused when the board has no W5500
 
 
 @dataclass
@@ -35,11 +39,18 @@ class FactoryBoard:
     mac: str = "24:6F:28:AA:BB:CC"
     firmware: str = "1.4.2"
     broken_storage: bool = False        # a faulty board: save fails
+    has_lan: bool = False               # HAS_LAN 1 image; the default PCB image is 0
     saved: _Settings = field(default_factory=_Settings)
     draft: _Settings | None = None
     qr: str = ""
     serial: str = ""
     port: int = 0
+    unlocked: bool = False
+    admin_password: str = "admin"
+    nonce: str = ""
+    auth_fails: int = 0
+    auth_locked: bool = False
+    fw_pub: str = ""
 
     def _d(self) -> _Settings:
         if self.draft is None:
@@ -61,6 +72,36 @@ class FactoryBoard:
         arg = arg.strip()
         if cmd == "show":
             return self._show()
+        if cmd == "nonce":
+            self.nonce = secrets.token_hex(4)
+            return [f"nonce {self.nonce}"]
+        if cmd == "auth":
+            if self.auth_locked:
+                return ["refused: locked"]
+            parts = arg.split()
+            ok = (len(parts) == 2 and parts[0] == self.admin_password and parts[1] == self.nonce
+                  and self.nonce != "")
+            self.nonce = ""
+            if ok:
+                self.unlocked = True
+                self.auth_fails = 0
+                return ["unlocked"]
+            self.unlocked = False
+            self.auth_fails += 1
+            if self.auth_fails >= 5:
+                self.auth_locked = True
+                self.auth_fails = 0
+                return ["refused: locked"]
+            return ["refused: password"]
+        locked = cmd in ("id", "secret", "qr", "serial", "factory", "wipe", "fwkey")
+        if locked and not self.unlocked:
+            return ["refused: auth <admin password> <nonce> first"]
+        if cmd == "fwkey" and arg:
+            hex_ok = len(arg) == 64 and all(c in "0123456789abcdefABCDEF" for c in arg)
+            if arg != "-" and not hex_ok:
+                return ["refused: 64 hex characters, or - to clear"]
+            self.fw_pub = "" if arg == "-" else arg
+            return ["firmware key stored"]
         if cmd == "id" and arg:
             self._d().device_id = arg
             return ["device id set (also the server username)"]
@@ -83,6 +124,19 @@ class FactoryBoard:
                 return ["mode wifi | mode rs485"]
             self._d().mode = arg
             return ["mode set"]
+        if cmd == "wifi" and arg:
+            parts = arg.split(" ", 1)
+            d = self._d()
+            d.ssid = parts[0][:32]
+            d.wifi_pass = parts[1] if len(parts) > 1 else ""
+            return ["wifi set"]
+        if cmd == "net":
+            if arg not in ("lan", "wifi"):
+                return ["net lan | net wifi"]
+            if arg == "lan" and not self.has_lan:
+                return ["refused: no lan"]
+            self._d().net = arg
+            return ["net set"]
         if cmd == "save":
             if self.draft is None:
                 return ["nothing to save"]
@@ -90,6 +144,10 @@ class FactoryBoard:
                 return ["storage error"]
             if not self.draft.device_id or not self.draft.secret or not self.draft.host:
                 return ["refused: device id, secret and server are required"]
+            # Same rule as settings::validate: wifi mode on a board without LAN needs an SSID.
+            if self.draft.mode == "wifi" and not self.draft.ssid and (
+                    self.draft.net == "wifi" or not self.has_lan):
+                return ["refused: wifi.ssid"]
             self.saved, self.draft = self.draft, None
             return ["saved; restart to use"]
         if cmd == "qr":
@@ -104,6 +162,13 @@ class FactoryBoard:
             return ["serial number stored"]
         if cmd == "factory" and arg == "yes":
             self.saved, self.draft = _Settings(), None
+            self.unlocked = False
+            self.nonce = ""
+            self.auth_fails = 0
+            self.auth_locked = False
+            self.fw_pub = ""
+            self.qr = ""
+            self.serial = ""
             return ["factory reset"]
         return ["unknown command (help)"]
 

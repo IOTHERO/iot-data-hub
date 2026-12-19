@@ -457,6 +457,12 @@ main,.card,.grid>*{min-width:0}
           <h3 style="margin-top:18px" data-t="ntp"></h3>
           <label class="f"><span data-t="ntp"></span><input class="in ltr" data-k="net.ntp" maxlength="39"></label>
           <label class="f"><span data-t="utcOffset"></span><input class="in ltr" type="number" data-k="net.utcOffsetMin" data-num></label>
+          <label class="f"><span data-t="busBaud"></span><input class="in ltr" type="number" data-k="bus.baud" data-num value="9600"></label>
+          <label class="f"><span data-t="busParity"></span><select class="in" data-k="bus.parity">
+            <option value="N">N</option><option value="E">E</option><option value="O">O</option>
+          </select></label>
+          <label class="f"><span data-t="busStop"></span><input class="in ltr" type="number" data-k="bus.stop" data-num value="1"></label>
+          <label class="f"><span data-t="busBase"></span><input class="in ltr" type="number" data-k="bus.base" data-num value="0"></label>
         </div>
       </div>
     </section>
@@ -468,6 +474,9 @@ main,.card,.grid>*{min-width:0}
           <h3><span data-t="gsm"></span><small id="gsmState"></small></h3>
           <label class="tg"><span data-t="gsmEnabled"></span><input type="checkbox" data-k="gsm.enabled"><i></i></label>
           <label class="tg"><span data-t="gsmData"></span><input type="checkbox" data-k="gsm.data"><i></i></label>
+          <label class="f"><span data-t="gsmModem"></span><select class="in" data-k="gsm.modem">
+            <option value="sim800l">SIM800L</option><option value="mc60">MC60</option><option value="ec200u">EC200U</option>
+          </select></label>
           <p class="sub" data-t="gsmDataHelp"></p>
           <div class="kv" id="gsmLive">
             <span data-t="gsmOp"></span><b id="gsmOp">—</b>

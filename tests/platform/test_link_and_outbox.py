@@ -28,12 +28,17 @@ def test_outbox_sends_each_event_once_when_the_link_returns() -> None:
     async def run() -> None:
         await hub.publish("alarm", {"code": "mains", "text": "power"})
         await hub.publish("alarm", {"code": "mains", "text": "power"})
-        assert len(hub._outbox) == 1
+        assert len(hub.spool.records) == 1
         client = _Client()
         hub._client = client
+        hub.spool.on_link()
         await hub._flush()
-        assert hub._outbox == []
+        assert len(hub.spool.records) == 1          # published, still held until spool_ack
         assert len(client.sent) == 1 and client.sent[0]["eid"]
+        await hub._flush()
+        assert len(client.sent) == 1                # not due again yet
+        await hub.on_down({"type": "spool_ack", "p": {"eid": client.sent[0]["eid"]}})
+        assert hub.spool.records == []
         await hub.publish("alarm", {"code": "mains", "text": "power"})
         assert client.sent[-1]["eid"] == client.sent[0]["eid"]
 

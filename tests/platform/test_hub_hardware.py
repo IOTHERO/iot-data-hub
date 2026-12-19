@@ -86,3 +86,16 @@ def test_module_pages_follow_the_template() -> None:
             assert re.search(rf"^## {re.escape(heading)}\b", text, re.MULTILINE), \
                 f"{page.name}: missing section '{heading}'"
         assert f"]({page.name})" in index, f"{page.name} is not linked in docs/hardware/README.md"
+
+
+def test_ota_has_two_slots_and_the_page_does_not_claim_rollback_is_proven() -> None:
+    table = (FIRMWARE / "partitions.csv").read_text(encoding="utf-8")
+    apps = re.findall(r"app,\s+ota_([01]),\s+\S+,\s+(0x[0-9A-Fa-f]+)", table)
+    assert [name for name, _size in apps] == ["0", "1"]
+    assert len({size.upper() for _name, size in apps}) == 1
+    assert "otadata" in table
+    page = HUB_DOC.read_text(encoding="utf-8")
+    assert "CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE" in page
+    assert "was not executed" in page
+    ini = (FIRMWARE / "platformio.ini").read_text(encoding="utf-8")
+    assert "CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y" in ini

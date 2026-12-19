@@ -62,10 +62,17 @@ def firmware_via_hub(offer: dict[str, Any], hub_addr: str | None, *, hub_id: str
     lan = f"http://{host}:{hub_port}/fw/{release}" if host else offer["url"]
     path = f"/ingest/v1/devices/{hub_id}/firmware/{release}?module={module_id}"
     base = public_url.rstrip("/")
-    return {"type": "firmware", "d": module_id, "p": {
+    payload: dict[str, Any] = {
         "job_id": offer["job_id"], "release_id": release, "version": offer["version"],
         "sha256": offer["sha256"], "size": offer["size"], "url": lan,
-        "fetch": f"{base}{path}" if base else path}}
+        "fetch": f"{base}{path}" if base else path}
+    from hub.firmware_sign import sign_digest
+
+    digest = bytes.fromhex(str(offer["sha256"]))
+    sig = sign_digest(digest)
+    if sig:
+        payload["sig"] = sig
+    return {"type": "firmware", "d": module_id, "p": payload}
 
 
 def sensor_event_allowed(seen_via: str | None, on_bus: bool, *,

@@ -16,6 +16,7 @@ import 'energy.dart';
 import 'home_settings.dart';
 import 'members.dart';
 import 'notifications.dart';
+import 'push_settings.dart';
 import '../hero/hub_screen.dart';
 
 class MeScreen extends StatelessWidget {
@@ -172,6 +173,7 @@ class MeScreen extends StatelessWidget {
         link(Icons.bolt_rounded, s.t('energy.title'), () => open(EnergyScreen(state: s))),
         const SizedBox(height: 12),
         link(Icons.notifications_none_rounded, s.t('nav.notifications'), () => open(NotificationsScreen(state: s))),
+        link(Icons.phonelink_ring_rounded, s.t('push_settings.title'), () => open(PushSettingsScreen(state: s))),
       ]),
       Section(icon: Icons.settings_outlined, title: s.t('me.preferences'), hint: s.t('sec.prefs_hint'), children: [
         WebCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

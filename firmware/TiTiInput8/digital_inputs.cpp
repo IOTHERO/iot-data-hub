@@ -10,8 +10,10 @@
 //      (برای شمارش پالس، مثلاً کنتور آب یا سرعت‌سنج).
 //
 //  این ماژول هیچ‌چیزی را روی پایه‌ها نمی‌نویسد؛ برنامهٔ دستگاه فقط خواننده است.
-//  شمارنده‌ها در RAM هستند: با ریست برد صفر می‌شوند.
+//  شمارنده‌ها در NVS (namespace "di") ذخیره می‌شوند، حداکثر هر ۵ ثانیه. قطع برق
+//  شمارش همین پنجره را از دست می‌دهد، نه کل شمارنده را.
 // =====================================================================================
+#include <Preferences.h>
 #include "core.h"
 
 namespace di {
@@ -25,8 +27,35 @@ struct Point {
 
 Point pts[DI_COUNT];
 volatile uint8_t bits = 0;           // بیت i = ورودی i+1 فعال است (برای Modbus و پورتال)
+volatile uint8_t sinceReport = 0;    // activations since the last telemetry, kept across the 250 ms gap
 volatile uint32_t changeCount = 0;   // با هر تغییر پذیرفته‌شده زیاد می‌شود
 uint32_t lastSample = 0;
+bool cntDirty = false;
+uint32_t cntSavedAt = 0;
+
+void loadCounts() {
+  Preferences p;
+  if (!p.begin("di", true)) return;
+  uint32_t buf[DI_COUNT] = {};
+  if (p.getBytes("cnt", buf, sizeof buf) == sizeof buf) {
+    for (uint8_t i = 0; i < DI_COUNT; i++) pts[i].activations = buf[i];
+  }
+  p.end();
+}
+
+void saveCounts(bool force) {
+  if (!cntDirty) return;
+  if (!force && millis() - cntSavedAt < 5000) return;   // a power cut can lose at most this window
+  Preferences p;
+  if (!p.begin("di", false)) return;
+  uint32_t buf[DI_COUNT];
+  for (uint8_t i = 0; i < DI_COUNT; i++) buf[i] = pts[i].activations;
+  if (p.putBytes("cnt", buf, sizeof buf) == sizeof buf) {
+    cntDirty = false;
+    cntSavedAt = millis();
+  }
+  p.end();
+}
 
 // سطح خام پایه: HIGH = true
 bool rawLevel(uint8_t i) { return digitalRead(DI_PINS[i]) == HIGH; }
@@ -50,6 +79,7 @@ void begin() {
     pts[i] = Point{act, act, millis(), 0};
     if (act) bits = bits | (1 << i);
   }
+  loadCounts();
   lastSample = millis();
   LOGI("input", "%u inputs ready, active %s, debounce %u ms", DI_COUNT,
        settings::cur.diActiveHigh ? "HIGH" : "LOW", settings::cur.diDebounceMs);
@@ -70,17 +100,24 @@ void loop() {
     }
     if (act == p.stable || now - p.since < debounce) continue;
     p.stable = act;
-    if (act) p.activations = p.activations + 1;
+    if (act) {
+      p.activations = p.activations + 1;
+      sinceReport |= 1u << i;              // a short pulse stays visible until telemetry is sent
+      cntDirty = true;
+    }
     changeCount = changeCount + 1;
     if (act) bits = bits | (1 << i); else bits = bits & ~(1 << i);
     LOGI("input", "%s %s", settings::cur.diName[i], act ? "ON" : "OFF");
   }
+  saveCounts(false);
 }
 
 uint8_t state() { return bits; }
 bool active(uint8_t i) { return i < DI_COUNT && ((bits >> i) & 1); }
 bool fitted(uint8_t i) { return i < DI_COUNT && DI_PINS[i] >= 0; }
 uint32_t activations(uint8_t i) { return i < DI_COUNT ? pts[i].activations : 0; }
+uint8_t seenSinceReport() { return sinceReport; }
+void clearSeen() { sinceReport = 0; }
 uint32_t changes() { return changeCount; }
 const char* name(uint8_t i) { return settings::cur.diName[i < DI_COUNT ? i : 0]; }
 }  // namespace di

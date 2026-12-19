@@ -22,6 +22,8 @@
 
 #include <Preferences.h>
 #include <esp_mac.h>
+#include <esp_ota_ops.h>
+#include <esp_random.h>
 #include <esp_system.h>
 #include <esp_task_wdt.h>
 #include <stdarg.h>
@@ -364,7 +366,20 @@ namespace {
 constexpr uint8_t CONSOLE_LINE_CHARS = 200;   // حداکثر طول یک دستور
 char line[CONSOLE_LINE_CHARS];
 uint8_t len = 0;
+bool unlocked = false;
+char authNonce[9] = "";
+uint8_t authFails = 0;
+uint32_t authLockedUntil = 0;
 Settings* draft = nullptr;      // پیش‌نویس تنظیمات تا دستور save
+
+bool ctEq(const char* a, const char* b) {
+  char x[64] = {}, y[64] = {};
+  if (a) for (size_t i = 0; i < 63 && a[i]; i++) x[i] = a[i];
+  if (b) for (size_t i = 0; i < 63 && b[i]; i++) y[i] = b[i];
+  uint8_t diff = 0;
+  for (size_t i = 0; i < 64; i++) diff |= (uint8_t)(x[i] ^ y[i]);
+  return diff == 0;
+}
 
 Settings& d() {
   if (!draft) draft = new Settings(settings::cur);
@@ -408,8 +423,28 @@ void show() {
 void run(char* cmd) {
   char* arg = strchr(cmd, ' ');
   if (arg) { *arg++ = 0; while (*arg == ' ') arg++; }
+  bool identity = !strcmp(cmd, "id") || !strcmp(cmd, "secret") || !strcmp(cmd, "wipe") ||
+                  !strcmp(cmd, "factory") || !strcmp(cmd, "qr") || !strcmp(cmd, "serial") || !strcmp(cmd, "fwkey");
+  if (!strcmp(cmd, "nonce")) {
+    snprintf(authNonce, sizeof authNonce, "%08lx", (unsigned long)esp_random());
+    char lineOut[20];
+    snprintf(lineOut, sizeof lineOut, "nonce %s", authNonce);
+    return reply(lineOut);
+  }
+  if (!strcmp(cmd, "auth")) {
+    if ((int32_t)(authLockedUntil - millis()) > 0) return reply("refused: locked");
+    char pass[40] = "", nonce[16] = "";
+    if (arg) sscanf(arg, "%39s %15s", pass, nonce);
+    bool ok = authNonce[0] && ctEq(pass, settings::cur.adminPass) && ctEq(nonce, authNonce);
+    authNonce[0] = 0;
+    if (ok) { unlocked = true; authFails = 0; return reply("unlocked"); }
+    unlocked = false;
+    if (++authFails >= 5) { authLockedUntil = millis() + 60000; authFails = 0; return reply("refused: locked"); }
+    return reply("refused: password");
+  }
+  if (identity && !unlocked) return reply("refused: auth <admin password> <nonce> first");
   if (!strcmp(cmd, "help") || !*cmd) {
-    reply("id, secret, server <host> [port] [tls], api <url>, wifi <ssid> [pass], mode wifi|rs485, qr <text>, serial <sn>, show, led, save, restart, factory yes, wipe yes");
+    reply("nonce, auth <admin password> <nonce>, id, secret, fwkey <64 hex|->, server <host> [port] [tls], api <url>, wifi <ssid> [pass], mode wifi|rs485, qr <text>, serial <sn>, show, led, save, restart, factory yes, wipe yes");
   } else if (!strcmp(cmd, "show")) {
     show();
   } else if (!strcmp(cmd, "led")) {
@@ -419,6 +454,9 @@ void run(char* cmd) {
     strlcpy(d().deviceId, arg, sizeof d().deviceId);
     strlcpy(platformServer().user, arg, sizeof platformServer().user);   // نام کاربری MQTT همان شناسهٔ دستگاه است
     reply("device id set (also the server username)");
+  } else if (!strcmp(cmd, "fwkey") && arg && *arg) {
+    const char* hex = !strcmp(arg, "-") ? "" : arg;
+    reply(settings::setFwPub(hex) ? "firmware key stored" : "refused: 64 hex characters, or - to clear");
   } else if (!strcmp(cmd, "secret") && arg && *arg) {
     strlcpy(platformServer().pass, arg, sizeof platformServer().pass);
     reply("secret set");
@@ -522,8 +560,8 @@ const char* faultReason() {
   return cloud::configured() ? nullptr : "no server configured";
 }
 
-// ورودی‌هایی که هنگام قطع سرور عوض شدند در local_log می‌روند و پس از اتصال به سرور گزارش می‌شوند
-// (تله‌متری فقط وضعیت فعلی را می‌دهد، نه اینکه وسط قطعی چه شد).
+// Every debounced edge is a local_log entry, online or not. Telemetry stays on its 250 ms
+// gap and only carries the latest level plus the counters. The log is the event list.
 void logOfflineInputs() {
   static uint8_t prev = 0;
   static bool init = false;
@@ -531,7 +569,7 @@ void logOfflineInputs() {
   if (!init) { prev = now; init = true; return; }
   uint8_t diff = now ^ prev;
   prev = now;
-  if (!diff || cloud::connected()) return;
+  if (!diff) return;
   char tag[12];
   for (uint8_t i = 0; i < DI_COUNT; i++)
     if ((diff >> i) & 1) {
@@ -626,6 +664,12 @@ void setup() {
 
 void loop() {
   uint32_t now = millis();
+  static bool appMarked = false;
+  if (!appMarked && now > 60000) {
+    appMarked = true;        // without this, a bootloader with rollback reverts a good image on the next reset
+    esp_err_t marked = esp_ota_mark_app_valid_cancel_rollback();
+    if (marked != ESP_OK) LOGW("ota", "boot confirm returned %d", (int)marked);
+  }
   health::feed();            // به Watchdog بگو برنامه زنده است
   inputs::loop();
   di::loop();

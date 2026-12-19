@@ -25,6 +25,7 @@ Categories: `telemetry_alarm`, `platform_event`, `plant_alarm`, `command`, `secu
 
 - `backend/push_delivery.py`: `PushProvider`, `NullPushProvider`, `FcmLegacyPushProvider`, `RecordingPushProvider` (tests).
 - **Production delivery** when `HUB_FCM_SERVER_KEY` is set (FCM legacy HTTP). Otherwise deliveries log `no_provider` / `skipped`.
+- **Production enqueue:** `backend/push_router.PushRouter` (Phase 10.4) subscribes to the live bus and plant alarm listeners.
 - No provider credentials in Flutter, Customer Web, or git.
 
 ## Flutter client

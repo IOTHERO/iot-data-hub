@@ -523,8 +523,9 @@ void log(const char* tag, bool value, const char* by) {
   strlcpy(e.tag, tag, sizeof e.tag);
   e.value = value;
   strlcpy(e.by, by, sizeof e.by);
+  uint8_t n = logCount;
   xSemaphoreGive(logMtx);
-  if (cloud::connected()) flushLog();
+  if (n >= 20) flushLog();                       // a burst is sent as one batch before the ring wraps
 }
 
 void flushLog() {

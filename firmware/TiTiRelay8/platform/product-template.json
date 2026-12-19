@@ -212,7 +212,9 @@
         "parity": "N",
         "stopbits": 1,
         "timeout_ms": 300,
-        "retries": 2
+        "retries": 2,
+        "pulse_base": 2,
+        "pulse_scale": 10
       },
       "device": {
         "poll_interval_ms": 500

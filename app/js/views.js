@@ -1331,7 +1331,9 @@ export function me(state) {
       h("a", { class: "card tight row link-card", href: "#/energy" },
         h("span", { class: "ico" }, icon("bolt")), h("span", { class: "grow" }, t("energy.title")), icon("next")),
       h("a", { class: "card tight row link-card", href: "#/notifications" },
-        h("span", { class: "ico" }, icon("bell")), h("span", { class: "grow" }, t("nav.notifications")), icon("next"))),
+        h("span", { class: "ico" }, icon("bell")), h("span", { class: "grow" }, t("nav.notifications")), icon("next")),
+      h("a", { class: "card tight row link-card", href: "#/push-settings" },
+        h("span", { class: "ico" }, icon("bell")), h("span", { class: "grow" }, t("push_settings.title")), icon("next"))),
     section("gear", t("me.preferences"), t("sec.prefs_hint"), h("div", { class: "card stack" },
       h("div", { class: "row between" }, h("span", { class: "row" }, icon("globe"), t("me.language")),
         h("button", { class: "btn", onclick: async () => {

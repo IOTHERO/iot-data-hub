@@ -59,6 +59,33 @@ class RecordingPushProvider:
         return True, None, False
 
 
+class InvalidTokenPushProvider:
+    """Test double: always reports an unregistered device token."""
+
+    async def send(self, *, platform: str, device_token: str, title: str, body: str,
+                   data: dict[str, str]) -> tuple[bool, str | None, bool]:
+        return False, "NotRegistered", True
+
+
+class FlakyPushProvider:
+    """Test double: fails transiently then succeeds (per token attempt counter)."""
+
+    def __init__(self, *, fails: int = 1) -> None:
+        self._fails = fails
+        self._counts: dict[str, int] = {}
+        self.sent: list[dict[str, Any]] = []
+
+    async def send(self, *, platform: str, device_token: str, title: str, body: str,
+                   data: dict[str, str]) -> tuple[bool, str | None, bool]:
+        n = self._counts.get(device_token, 0) + 1
+        self._counts[device_token] = n
+        if n <= self._fails:
+            return False, "transient_error", False
+        self.sent.append({"platform": platform, "token": device_token, "title": title,
+                          "body": body, "data": dict(data)})
+        return True, None, False
+
+
 class FcmLegacyPushProvider:
     """Google FCM legacy HTTP API (server key in HUB_FCM_SERVER_KEY)."""
 
@@ -157,12 +184,13 @@ class PushDelivery:
             await self.store.push.add_delivery(user_id=user_id, token_id=None, category=category,
                                                status="skipped", payload={"reason": "preferences"})
             return
-        if dedupe_key and await self.store.push.delivery_already_sent(dedupe_key):
+        if dedupe_key and await self.store.push.delivery_already_sent(dedupe_key, user_id):
             return
         await self._queue.put(_Job(user_id, category, title, body, dict(data or {}), dedupe_key))
 
     async def _deliver(self, job: _Job) -> None:
-        if job.dedupe_key and await self.store.push.delivery_already_sent(job.dedupe_key):
+        if job.dedupe_key and await self.store.push.delivery_already_sent(
+                job.dedupe_key, job.user_id):
             return
         tokens = await self.store.push.active_tokens_for_user(job.user_id)
         if not tokens:

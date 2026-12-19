@@ -9,7 +9,7 @@ The first hardware module of IOT-DATA-HUB and the system's main gateway inside a
 | Contract (source of truth) | `docs/fa/platform/esp32-hub-for-opc-server.md` (Persian) |
 | Reference model | `simulators/esp_hub.py` |
 | Product template | `firmware/esp32-hub/product-template.json` |
-| Status | compiled (RAM 17 %, flash 82 %), simulator and server tests pass, **not tested on hardware** |
+| Status | build 2026-12-15 after Phase 5.1: RAM 17.6% (57648 / 327680), flash 86.2% (1524905 / 1769472). Host tests pass. **Not tested on hardware.** A failed image rolling back was not executed. |
 
 `tests/platform/test_hub_hardware.py` checks this page against `config.h`. When a pin, port or limit
 changes in the firmware, change it here in the same commit.
@@ -130,7 +130,7 @@ LOW at boot and never use it as an output).
 | Discovery | mDNS | LAN | `_titihub._tcp` (TXT `id`, `fw`) and `_http._tcp` | none (discovery only) |
 | Time | UDP 123 | hub → NTP | SNTP (`pool.ntp.org` by default) | none |
 | RS-485 | UART1, 9600 8N1 (`RS485_BAUD`) | hub ↔ modules | Modbus RTU master | none (wired bus) |
-| GSM | UART2, 9600 (`GSM_BAUD`) | SMS in / out | AT commands (SIM800 / SIM7600 / A7670 text mode), 2G on SIM800L | signed commands, allowed numbers, rising counter, rate limit |
+| GSM | UART2, 9600 (`GSM_BAUD`) | SMS in / out | AT commands. Default SIM800L (`CSTT`). Portal can select MC60 or EC200U; those pin maps are not confirmed | signed commands, allowed numbers, rising counter, rate limit |
 | Access point | Wi-Fi, config mode only | installer → hub | `TiTi-HUB-XXXX`, 192.168.1.100 | WPA2 with `apPass` (default `titi1234`) |
 
 Network selection (`netMode`): 0 = LAN first with Wi-Fi as backup (default), 1 = Wi-Fi first,
@@ -173,9 +173,13 @@ reconnects, the hub sends its state and the state and latest values of every mod
 5. **RS-485 module.** The hub polls one bus module every `RTU_POLL_MS` (500 ms) in turn and reports
    its values on change, or at least every 30 s, through the same path as an MQTT module. DEVICE 8DO:
    coils 0..7 = `relay_1..8` (FC1 read, FC5 write); holding 2..9 = a pulse in 0.1 s (FC6). DEVICE 8DI:
-   discrete inputs 0..7 = `input_1..8` (FC2), and a command is refused with `unsupported`.
-   **The hub assumes 9600 8N1 and a Modbus start address of 0** (`mb.base` in the module's
-   portal). Commission each module with those settings.
+   discrete inputs 0..7 = `input_1..8` (FC2). Input registers 4–5 are `uptime_s` and 10–25 are
+   `count_1..8`. A command other than `identify` is refused with `unsupported`.
+   **The default is 9600 8N1 and Modbus start address 0** (`RS485_BAUD`, portal `bus.baud`,
+   `bus.parity`, `bus.stop`, `bus.base`). Commission each module to the same settings.
+   `identify` writes holding 1 = 2 on an output module and holding 0 = 2 on an input module.
+   A relay write is reported `done` only after a coil read shows the requested state (ON for a
+   pulse). If the coil does not move within 400 ms the hub reports `failed` / `not_executed`.
 6. **Offline (no internet or server).** Scenes run from the DS3231 clock. The phone finds the hub
    by mDNS and controls it with the signed local API. `/local/v1/state` also gives the module
    addresses (the hub is the home's address book). SMS commands and alarm SMS keep working.
@@ -281,14 +285,13 @@ manual scene run, hub card in the apps, offline path in the apps (mDNS, address 
 | Item | Where |
 |---|---|
 | Test on real hardware (SAT), including TLS against the production EMQX | outside the code |
-| Store-and-forward queue on the hub for events and commands while the server is gone | firmware |
+| Store-and-forward is an 8 KB two-slot NVS journal (about one sample from each of 32 modules, not a chatter history). Lower priority is dropped first. An alarm is not deleted to store another alarm. Critical records wait for `spool_ack` even while the link looks up. Not proven on a board. | firmware, not hardware-tested |
 | Hub alarms and scene log are in memory on the server (lost on restart, not in the alarm engine or history) | `backend/hub_relay.py` |
-| Hub firmware update from the server (today only by upload in the portal; modules can be updated through the hub) | firmware + server |
-| Scene editor in the apps (phase 4) | `app/`, `mobile/` |
-| A registry above 32 devices is cut off (the server logs a warning; the owner is not told) | `backend/hub_relay.py` |
-| RS-485 speed and Modbus start address are fixed (9600 8N1, base 0) | firmware |
+| Hub firmware from the server is `hub_firmware` (HTTPS, CA, SHA-256, and an Ed25519 digest signature). No stored `fwPub` refuses the image (`no_key`). Portal upload of an application image is refused; a `?fs=1` filesystem image is still accepted. USB esptool can still overwrite flash because secure boot is not burned. Two OTA slots are in `partitions.csv`. The prebuilt ESP32 bootloader sdkconfig has `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`. The app confirms itself after 60 s. A failed image rolling back was not executed. | firmware, not hardware-tested |
+| Scene editor in the apps | `app/`, `mobile/` |
+| RS-485 firmware still holds 32 modules (`MAX_MODULES`). The server sends `module_total`, `module_limit`, and `module_omitted` with the registry; omitted ids are listed in the API (`GET /api/platform/my/devices/{hub}/hub`) | `backend/hub_relay.py` |
 | Hub's own I/O, HTTP/TCP module transports, hub-to-hub links, incoming Persian SMS | firmware |
-| Hub PCB: the modem board variants (SIM800 / MC60 / EC200U) in the design files are not checked against this pin map. The EC200U is LTE Cat 1 with a different supply and AT set. | hardware |
+| Modem AT paths exist for SIM800L (default), MC60 and EC200U. The PCB pin map and supply for MC60 and EC200U are still unchecked. An invalid modem name falls back to SIM800L and sets `gsm_fault`. | hardware |
 
 ## 10. Commissioning and tests
 

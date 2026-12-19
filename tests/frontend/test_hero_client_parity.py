@@ -75,6 +75,18 @@ def test_hero_clients_agree_on_unified_alarms_query() -> None:
     dart_text = (HERO_DART_DIR / "api.dart").read_text(encoding="utf-8")
     assert "active_only=true" in js_text
     assert "active_only" in dart_text
+    assert "hero.active_only" in js_text
+
+
+def test_hero_ack_routes_by_alarm_source() -> None:
+    """Customer hero uses unified list; ack goes to platform or plant API by source."""
+    text = HERO_JS.read_text(encoding="utf-8")
+    assert "/api/alarms/unified" in text
+    assert "/api/platform/my/devices/${a.device_id}/alarms/" in text or (
+        "/api/platform/my/devices/" in text and "/alarms/" in text and "acknowledge" in text
+    )
+    assert 'a.source === "telemetry"' in text
+    assert 'a.source === "plant"' in text and "/api/alarms/" in text
 
 
 def test_hero_alarms_page_fetches_on_mount() -> None:
