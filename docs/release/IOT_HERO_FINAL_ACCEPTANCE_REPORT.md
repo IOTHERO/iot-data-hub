@@ -119,7 +119,7 @@ Industrial IoT Data Hub with **IOT HERO** customer experience:
 - **Package S2/D3:** Production security readiness report (code-derived prod audit); OTA security acceptance plan; third-party pentest scope; **S1-013** / **S1-018** tests; local platform pentest **6 passed**; Linux CI log **OPEN** (`IOT_HERO_PRODUCTION_SECURITY_READINESS_REPORT.md`). **Verdict unchanged:** not production-ready.
 - **Package S3:** Repository-wide gap reconciliation; consolidated roadmap **R1–R6**; claim validation (alarm ack, `getValues`, test counts); S3 re-verification — quick gate **871**, frontend **59**, flutter **49**, dirty-tree hub tests **17** (`IOT_HERO_MASTER_GAP_ANALYSIS.md`, `IOT_HERO_FINAL_REMAINING_WORK_PLAN.md`).
 - **Phase 11:** Release traceability audit — **158** working-tree changes vs `a4f3800`; gitignore fix for `docs/release/`; CI `platform` branch; RC manifest; stale APK **disallowed**; local gates PASS; **remote CI not run** (`PHASE_11_REPOSITORY_STABILIZATION_REPORT.md`).
-- **Phase 12:** Git release manifest (`RC-12`); **113M+46??** reconciled; local tests **871/59/49**; **commit/push/CI OPEN** pending operator approval (`PHASE_12_RELEASE_TRACEABILITY_REPORT.md`).
+- **Phase 12:** Pushed `94ae943` + `22ca775` to `origin/platform`; **ci** ubuntu **1319** / windows **1322** pass; **mobile** CI pass; fresh APK SHA `ded9978f…` (debug-signed) (`PHASE_12_CI_VERIFICATION_REPORT.md`).
 
 ---
 

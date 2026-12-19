@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-19  
 **Overall CI verdict:** **OPEN / CONDITIONAL** — workflows reviewed and locally aligned; **no remote run** on candidate SHA.  
-**Phase 12:** Release manifest prepared — see `PHASE_12_GIT_RELEASE_MANIFEST.md`; remote verification tracked in `PHASE_12_CI_VERIFICATION_REPORT.md` (still **OPEN** until push).
+**Phase 12:** Remote CI **PASS** on `94ae943` / `22ca775` — see `PHASE_12_CI_VERIFICATION_REPORT.md`.
 
 ---
 

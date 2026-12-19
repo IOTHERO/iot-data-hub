@@ -181,9 +181,9 @@ This plan orders work by **dependency**. Status labels: **DONE** (verified), **C
 ## Phase 12 — Git release & CI verification (2026-12-19)
 
 - [x] P12: Re-audit vs RC-11; `PHASE_12_GIT_RELEASE_MANIFEST.md` + traceability + CI report; local tests re-run (**871** quick).
-- [ ] P12 (operator): Approve staging → `commit` + `push origin platform` → fill CI report with SHA + URLs.
+- [x] P12 (operator): Commit `94ae943` + push; mobile fix `22ca775`; CI + mobile green on tip.
 
-**Verdict:** **CONDITIONAL** — prepared, **not pushed**.
+**Verdict:** **TRACEABILITY COMPLETE** — acceptance gates (FCM, HIL, prod) **OPEN**.
 
 ---
 

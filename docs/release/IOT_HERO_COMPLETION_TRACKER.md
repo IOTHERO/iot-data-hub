@@ -45,7 +45,7 @@
 | Hero getValues / MQTT contract tests | **TESTED** | S1-013; `test_hero_rpc_scope.py` |
 | Multi-node rate limit scope test | **TESTED** | S1-018; `test_rate_limit_node_scope.py` |
 | Platform pentest integration (local) | **TESTED** | 6 passed — **not** CI substitute |
-| Linux CI `test` job log (ubuntu) | **OPEN** | S2-001; authorized git push required |
+| Linux CI `test` job log (ubuntu) | **DONE** | `94ae943` / `22ca775`; run 50506152788 |
 | External pentest | **OPEN** | operator |
 | Production security SAT | **BLOCKED** | S2-002; no prod deploy |
 | FCM live security SAT | **BLOCKED** | G1–G4 |
@@ -259,10 +259,11 @@
 |------|--------|-----------|
 | Re-audit vs Phase 11 | **DONE** | `PHASE_12_RELEASE_TRACEABILITY_REPORT.md` |
 | Git release manifest | **DONE** | `PHASE_12_GIT_RELEASE_MANIFEST.md` |
-| CI verification report | **OPEN** | `PHASE_12_CI_VERIFICATION_REPORT.md` |
-| Operator git approval | **PENDING** | Manifest §8 |
-| Final release SHA | **PENDING** | — |
-| Ubuntu CI on final SHA | **PENDING** | P12-CI-01 |
+| CI verification report | **DONE** | `PHASE_12_CI_VERIFICATION_REPORT.md` |
+| Operator git approval | **DONE** | 2026-12-19 |
+| Final release SHA | **DONE** | tip `22ca775`, body `94ae943` |
+| Ubuntu CI on final SHA | **DONE** | **1319** pass @ `94ae943`; green @ `22ca775` |
+| Mobile CI (G5) | **PARTIAL** | PASS @ `22ca775`; APK SHA `ded9978f…` (debug sign) |
 
 ### Stale APK (do not accept)
 

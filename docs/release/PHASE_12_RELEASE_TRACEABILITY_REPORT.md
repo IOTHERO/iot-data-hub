@@ -1,7 +1,10 @@
 # Phase 12 — Release Traceability Report
 
 **Date:** 2026-12-19  
-**Phase verdict:** **CONDITIONAL** — release change set prepared and locally verified; **Git write and remote CI pending operator approval.**
+**Phase verdict:** **COMPLETE** (traceability + hub CI + mobile CI); product acceptance gates **OPEN** (FCM device, HIL, pentest, prod).
+
+**Release tip SHA:** `22ca775514304b836ef3cad6e78c8e40d954d803`  
+**Baseline commit:** `94ae9434b1cdc607cf082afc493a09e54fccb9dc`
 
 ---
 
@@ -19,7 +22,7 @@ Close the Phase 11 → production-acceptance gap by defining **one** commit that
 | HEAD | `a4f380022519e3895035f943a873fc0e9c659d3c` |
 | Working tree | **113** modified + **46** untracked product paths (**.phase85/** not listed — ignored) |
 | RC id | `RC-12-2026-12-19` |
-| Final SHA | **TBD** |
+| Final SHA | `22ca775` (tip); body `94ae943` |
 
 ---
 
@@ -84,10 +87,10 @@ Comparable to Phase 11 (871 quick gate; ~8m runtime).
 | Step | Status |
 |------|--------|
 | Proposed file set | **READY** — see manifest §4–5 |
-| Operator approval | **PENDING** |
-| Commit | **NOT DONE** |
-| Push | **NOT DONE** |
-| Remote CI on final SHA | **NOT DONE** |
+| Operator approval | **DONE** (2026-12-19) |
+| Commit | **DONE** `94ae943` + `22ca775` |
+| Push | **DONE** `origin/platform` |
+| Remote CI on final SHA | **DONE** — see `PHASE_12_CI_VERIFICATION_REPORT.md` |
 
 ---
 

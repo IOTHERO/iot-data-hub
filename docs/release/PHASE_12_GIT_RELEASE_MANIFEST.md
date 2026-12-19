@@ -4,8 +4,9 @@
 **Base SHA:** `a4f380022519e3895035f943a873fc0e9c659d3c`  
 **Branch:** `platform`  
 **Push target:** `origin` → `https://github.com/cmuiran/iot-data-hub.git` branch **`platform`**  
-**Final SHA:** *pending authorized commit*  
-**Status:** **PREPARED — NOT COMMITTED** (authorization gate §8)
+**Final SHA:** `22ca775514304b836ef3cad6e78c8e40d954d803` (tip)  
+**Baseline SHA:** `94ae9434b1cdc607cf082afc493a09e54fccb9dc`  
+**Status:** **PUSHED** 2026-12-19
 
 ---
 
@@ -138,7 +139,7 @@ git push origin platform
 | Step | Status | Actor | Time |
 |------|--------|-------|------|
 | Manifest prepared | **DONE** | Phase 12 agent | 2026-12-19 |
-| Operator approval | **PENDING** | — | — |
-| `git commit` | **PENDING** | — | — |
-| `git push` | **PENDING** | — | — |
-| CI verified on final SHA | **PENDING** | — | — |
+| Operator approval | **DONE** | Peyman | 2026-12-19 |
+| `git commit` | **DONE** | `94ae943`, `22ca775` | — |
+| `git push` | **DONE** | `origin/platform` | — |
+| CI verified on final SHA | **DONE** | runs 50506152788, 50508832699, 50508829450 | — |

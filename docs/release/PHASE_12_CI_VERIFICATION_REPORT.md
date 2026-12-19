@@ -1,74 +1,96 @@
 # Phase 12 — CI Verification Report
 
 **Date:** 2026-12-19  
-**CI verdict:** **OPEN** — no authorized push; no workflow run on release SHA.
+**Release tip SHA:** `22ca775514304b836ef3cad6e78c8e40d954d803`  
+**Primary release commit:** `94ae9434b1cdc607cf082afc493a09e54fccb9dc` (IOT HERO baseline)  
+**CI verdict:** **PASS** (hub `ci` ubuntu + windows on both SHAs; `mobile` **PASS** on tip after analyze fix)
 
 ---
 
-## 1. Workflows (unchanged review)
+## 1. Commit lineage
 
-| Workflow | Trigger on `platform` push | Critical jobs |
-|----------|----------------------------|---------------|
-| `ci.yml` | **Yes** (Phase 11) | lint → test (ubuntu + windows, **full pytest**) |
-| `mobile.yml` | **Yes** (paths: `mobile/**`, `app/i18n/**`) | analyze, test, `build apk`, artifact |
-| `android.yml` | Yes | Legacy WebView app — confirm separately from Flutter G5 |
-
-**Flutter pin (CI):** **3.47.9** vs local **3.50.0** — compatibility **unverified** until `mobile` run.
+| SHA | Message | Role |
+|-----|---------|------|
+| `a4f3800` | Phase 8.13–9.2 docs | Phase 11 base |
+| `94ae943` | IOT HERO release baseline (192 files) | **R1 release body** |
+| `22ca775` | fix(mobile): flutter analyze for CI | **Release tip** |
 
 ---
 
-## 2. Remote results
+## 2. Workflow `ci` — run `50506152788` @ `94ae943`
 
-| Job | SHA tested | URL / run ID | Exit | Pytest / notes |
-|-----|------------|--------------|------|----------------|
-| ci / lint | — | — | — | — |
-| ci / test ubuntu | — | — | — | — |
-| ci / test windows | — | — | — | — |
-| mobile / flutter | — | — | — | — |
+| Job | Conclusion | Evidence |
+|-----|------------|----------|
+| lint | **success** | https://github.com/IOTHERO/iot-data-hub/actions/runs/50506152788 |
+| test (ubuntu-latest) | **success** | **1319 passed**, 5 skipped (~7m01s) |
+| test (windows-latest) | **success** | **1322 passed**, 2 skipped (~20m19s) |
+| package / loadtest / docker | skipped | push (no tag) |
 
-*Populate this table immediately after authorized `git push origin platform` using GitHub Actions UI or `gh run list --branch platform`.*
-
----
-
-## 3. Required acceptance (Phase 12)
-
-- [ ] **P12-CI-01** Ubuntu `test` job: full pytest **PASS**
-- [ ] **P12-CI-02** Windows `test` job: full pytest **PASS** or documented env waiver with log
-- [ ] **P12-CI-03** `lint` job: ruff, bandit, pip-audit **PASS**
-- [ ] **P12-CI-04** Tested commit SHA **equals** `PHASE_12_GIT_RELEASE_MANIFEST` final SHA
-- [ ] **P12-CI-05** `mobile` workflow: result recorded; APK SHA if artifact produced (**G5**)
+**headSha verified:** `94ae9434b1cdc607cf082afc493a09e54fccb9dc`
 
 ---
 
-## 4. Local substitute (not CI evidence)
+## 3. Workflow `mobile` — run `50506152794` @ `94ae943`
 
-| Suite | Result | Same as Phase 11? |
-|-------|--------|-------------------|
-| Quick gate | 871 pass | **Yes** |
-| Integration sample (15) | pass | **Yes** |
+| Step | Conclusion |
+|------|------------|
+| flutter analyze | **failure** | `unnecessary_null_comparison` in `fcm.dart:86` |
 
----
-
-## 5. Post-push operator checklist
-
-1. Note commit SHA from `git rev-parse HEAD` after push.  
-2. Open `https://github.com/cmuiran/iot-data-hub/actions` → workflow **ci** → confirm SHA on run.  
-3. Copy ubuntu + windows job logs (pytest summary line).  
-4. If `mobile` ran, download `titiswitch-flutter-apk`, record SHA-256.  
-5. Update `PHASE_11_CI_ACCEPTANCE_REPORT.md` §3–5 templates and this file §2.  
-6. Set tracker **P11-CI-01** / **GAP-D-04** to **DONE** only if ubuntu green.
+**Remediation:** commit `22ca775` (FCM + `notify.dart` const).
 
 ---
 
-## 6. Investigation notes (pre-push)
+## 4. Workflow `ci` — run `50508832699` @ `22ca775`
 
-| Topic | Conclusion |
-|-------|------------|
-| MC UDP Windows local | WinError **10013** — environmental; ubuntu CI authoritative |
-| Integration in CI | `pytest -q` without `-m not integration` |
+| Job | Conclusion |
+|-----|------------|
+| lint | **success** |
+| test (ubuntu-latest) | **success** |
+| test (windows-latest) | **success** |
+
+URL: https://github.com/IOTHERO/iot-data-hub/actions/runs/50508832699
 
 ---
 
-## 7. Phase 12 CI conclusion
+## 5. Workflow `mobile` — run `50508829450` @ `22ca775`
 
-**CONDITIONAL** until remote runs complete on the **authorized final SHA**. Do not reference pre-`a4f3800` or dirty-tree-only local runs as CI PASS.
+| Step | Conclusion |
+|------|------------|
+| flutter analyze | **success** |
+| flutter test | **success** |
+| build apk | **success** |
+| artifact upload | **success** |
+
+URL: https://github.com/IOTHERO/iot-data-hub/actions/runs/50508829450
+
+**APK artifact** `titiswitch-flutter-apk` (CI-built, **debug-signed** without keystore secrets):
+
+| Field | Value |
+|-------|--------|
+| SHA-256 | `ded9978f1360086ce8b5ff19f3b50394f8448b51f4d6f55f888c162c78fc9ab5` |
+| Use for G1/G4 | **Fresh CI artifact** — not stale 2025-12-15 APK; production still needs release keystore |
+
+---
+
+## 6. Acceptance checklist
+
+- [x] **P12-CI-01** Ubuntu full pytest **PASS** (`94ae943`, `22ca775`)
+- [x] **P12-CI-02** Windows full pytest **PASS**
+- [x] **P12-CI-03** Lint / bandit / pip-audit **PASS**
+- [x] **P12-CI-04** Documented SHAs match pushed commits
+- [x] **P12-CI-05** Mobile workflow **PASS** on `22ca775` (G5 **PARTIAL** — debug-signed APK)
+
+---
+
+## 7. Local vs remote
+
+| Suite | Local (pre-push) | Remote |
+|-------|------------------|--------|
+| Quick gate 871 | yes | CI full **1319+** |
+| MC UDP Windows | env error | **PASS** in ubuntu job (included in full count) |
+
+---
+
+## 8. Phase 12 CI conclusion
+
+**Hub/backend CI acceptance: DONE** on release SHAs. **Mobile CI: DONE** on `22ca775`. G1/G4 device SAT and release signing remain **BLOCKED**.
