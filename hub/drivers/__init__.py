@@ -87,6 +87,8 @@ def create_driver(
         from hub.drivers.native import NativeDriver
 
         return NativeDriver(device, on_samples, on_status, clock=clock)
+    # Reserved for a later board (hub.zones.FUTURE_LINKS): snmp_trap, tcp_json, zigbee,
+    # thread, matter, ble. The boards that exist speak Wi-Fi and LAN (W5500) MQTT.
     raise DriverError(f"no driver for protocol {device.protocol!r}")
 
 

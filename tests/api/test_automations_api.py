@@ -200,6 +200,11 @@ async def test_holidays_and_calendar(backend: Backend) -> None:
     assert by_date["1405/01/01"]["source"] == "fixed"
     assert by_date["1405/02/10"] == by_date["1405/02/10"] | {"source": "organization",
                                                             "name": "Family day"}
+    hid = by_date["1405/02/10"]["holiday_id"]
+    assert (await b.client.delete(f"{base}/holidays/{hid}", headers=sara)).status_code == 204
+    left = (await b.client.get(f"{base}/holidays", headers=sara, params={"year": 1405})).json()
+    assert "1405/02/10" not in {d["date"] for d in left}
+    assert (await b.client.delete(f"{base}/holidays/999999", headers=sara)).status_code == 404
     r = await b.client.get("/api/platform/calendar", headers=sara,
                            params={"day": "1405/01/13"})
     assert r.json() | {} == r.json() and r.json()["holiday"] == "روز طبیعت"

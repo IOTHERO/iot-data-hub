@@ -31,7 +31,12 @@ class Api {
   String? _access;
   bool mustChangePassword = false;           // the last sign-in asked for a new password
 
-  static const _cached = ['/api/auth/me', '/api/account/organizations', '/api/platform/my/'];
+  static const _cached = [
+    '/api/auth/me',
+    '/api/account/organizations',
+    '/api/platform/my/',
+    '/api/alarms/unified',
+  ];
 
   /// The hub address the user entered ("https://hub.example/app/" or the bare host); a maker's
   /// link may carry ?brand=<maker org> (the start page shows that maker, as the web app).
@@ -200,7 +205,20 @@ class Api {
     try {
       final r = await call('GET', '/api/platform/my/local-keys') as Map<String, dynamic>;
       await local.saveKeys(r['devices'] as List);
-    } catch (_) {}
+    } catch (_) {
+      return;
+    }
+    // find the devices on the home Wi-Fi now, while it is easy: the addresses are then known
+    // when the internet goes away (Phase 1: control without internet)
+    unawaited(local.prepare().then((_) => refreshReadiness()).catchError((_) {}));
+  }
+
+  /// "Ready for use without the internet": which of the devices this phone can switch locally.
+  final ValueNotifier<Readiness?> readiness = ValueNotifier(null);
+
+  Future<void> refreshReadiness([Iterable<String>? ids]) async {
+    final all = ids ?? [for (final k in await local.keys()) k.deviceId];
+    readiness.value = await local.readiness(all);
   }
 
   Future<dynamic> _send(String method, String path, Object? body, {bool auth = true}) async {

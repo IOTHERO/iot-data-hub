@@ -1,13 +1,15 @@
 // Router and start-up of the consumer app (hash routes; account links put their token after #).
 
-import { api, h, icon, live, loadLanguage, saved, session, t } from "./core.js";
+import { api, h, icon, live, loadLanguage, saved, session, setAccent, t } from "./core.js";
 import { startPickers } from "./picker.js";
 import { startChecks } from "./checks.js";
 import { splash } from "./splash.js";
-import { refreshKeys } from "./local.js";
+import { prepare, refreshKeys } from "./local.js";
 import { automationsPage } from "./auto.js";
 import { alertEvent, alertsPage, loadAlerts } from "./alerts.js";
+import * as hero from "./hero.js";
 import * as more from "./more.js";
+import { pushSettingsPage } from "./push_settings.js";
 import * as v from "./views.js";
 
 const root = document.getElementById("app");
@@ -23,7 +25,7 @@ const PUBLIC = new Set(["login", "phone", "signup", "forgot", "account"]);
 const theme = saved.get("app.theme");
 if (theme) document.documentElement.dataset.theme = theme;
 const accent = saved.get("app.accent");
-if (accent) document.documentElement.dataset.accent = accent;
+if (accent) setAccent(accent);
 splash({ sound: saved.get("app.sound") !== "off" });   // the logo plays while the app loads
 
 async function render() {
@@ -47,12 +49,13 @@ async function render() {
       location.hash = "#/login";
       return;
     }
-    refreshKeys(api);                      // the local keys, while the server is reachable
+    refreshKeys(api).then(() => prepare());   // keys, then addresses, before the internet goes
     if (!state.stopLive) {                 // one live connection while signed in
       state.stopLive = live((type, data) => {
         if (type === "alert") alertEvent(data);          // the alarm bar and page follow by themselves
         else if (type === "security") document.querySelector(".security-box")?.reload?.();
         else if (state.onLive) state.onLive(type, data);
+        hero.handleHeroStream(type, data);
       });
       loadAlerts();
     }
@@ -77,6 +80,7 @@ async function render() {
       if (args[0] === "edge") return show(v.addEdge(state, args[1] || null), "add");
       return show(v.add(state), "add");
     case "me": return show(v.me(state), "me");
+    case "push-settings": return show(pushSettingsPage(), "me");
     case "notifications": return show(v.notifications(state), "home");
     case "alerts": {
       const page = alertsPage();
@@ -89,6 +93,11 @@ async function render() {
     }
     case "members": return show(v.members(state, args[0]), "me");
     case "group": return show(more.groupPage(state, args[0]), "home");
+    case "hero": {
+      const page = hero.heroRoute(args[0]);
+      if (page.cleanup) state.cleanup = page.cleanup;
+      return show(page, "me");
+    }
     case "energy": return show(more.energyPage(state), "home");
     case "home-settings": return show(more.homeSettings(state, args[0]), "me");
     case "ticket": return show(more.ticketPage(state, args[0]), "home");
@@ -147,15 +156,8 @@ async function brand() {
     saved.set("app.brand", id);
     state.brand = b;
     document.title = b.display_name;
-    if (b.accent && !saved.get("app.accent")) {
-      const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-      const [r, g, bl] = rgb(b.accent);
-      const options = { "": "#19B8D0", gold: "#E8B86A", teal: "#7FD1C7", violet: "#A99BFF", coral: "#FF9F7A" };
-      const nearest = Object.entries(options).sort(([, a], [, c]) => {
-        const d = (x) => rgb(x).reduce((sum, v, i) => sum + (v - [r, g, bl][i]) ** 2, 0);
-        return d(a) - d(c);
-      })[0][0];
-      if (nearest) document.documentElement.dataset.accent = nearest;
+    if (b.accent && !saved.get("app.accent") && /^#[0-9A-Fa-f]{6}$/.test(b.accent)) {
+      setAccent(b.accent);
     }
   } catch { saved.set("app.brand", null); }
 }

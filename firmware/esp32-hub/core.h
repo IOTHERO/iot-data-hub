@@ -18,6 +18,7 @@ struct Contact {
 struct Settings {
   String deviceName = PRODUCT_NAME;
   String hubId, hubSecret;                 // the hub's own identity on the server (h/<hubId>/...)
+  String fwPub;                            // 64 hex chars: Ed25519 public key. Empty refuses OTA (no unsigned image)
   String adminPass = ADMIN_PASS_DEFAULT;
   String apPass = AP_PASS_DEFAULT;
   uint8_t logLevel = 2;                    // 0 error, 1 warn, 2 info, 3 debug
@@ -50,9 +51,19 @@ struct Settings {
   uint16_t localPort = LOCAL_PORT_DEFAULT;
   String localKey;                         // base64url, 32 bytes; made on first start or sent by the server
 
-  // GSM and SMS
+  // GSM and SMS. gsmModem: 0 SIM800L (default), 1 MC60, 2 EC200U.
+  // An unknown value is stored as 0 and gsmModemFault explains it. The pin map is the SIM800
+  // map; MC60 and EC200U are separate AT paths and are not confirmed on a built board.
   bool gsmEnabled = false;
+  bool gsmData = false;           // default off. 4G data only when Ethernet and Wi-Fi are both down
+  uint8_t gsmModem = 0;
+  String gsmModemFault;
   String apn, simPin;
+  // RS-485 master. Defaults match config.h (9600 8N1, start address 0).
+  uint32_t rtuBaud = 9600;
+  uint8_t rtuParity = 0;          // 0 none, 1 even, 2 odd
+  uint8_t rtuStop = 1;
+  uint16_t rtuBase = 0;
   bool smsEnabled = false;
   String smsLang = "en";                   // alarm SMS text: "en" (7-bit) or "fa" (Persian, UCS2)
   String smsKey;                           // base64url, signs SMS commands
@@ -78,6 +89,8 @@ struct Module {
                                            // which never has the secret itself); "" = use secret
   uint8_t rtu = 0;                         // 1..247: on the RS-485 bus at this Modbus address
                                            // (the hub polls it); 0 = an MQTT module
+  bool input = false;                      // DEVICE 8DI: discrete inputs 0..7 as input_1..input_8
+                                           // (read-only, registry "kind":"input"). false = DEVICE 8DO relays
   bool online = false;
   uint32_t lastSeenMs = 0;
   String addr, firmware;
@@ -112,7 +125,7 @@ void hlog(uint8_t level, const char *fmt, ...);
 String logTail(uint32_t &seq);               // lines newer than seq, newline separated
 
 // ------------------------------------------------------------------ clock ------------------------
-void clockBegin();                           // DS3231, then NTP when a link is up
+void clockBegin();                           // DS3231 on SDA 21, SCL 22, SQW 34, then NTP when a link is up
 void clockLoop();
 bool clockValid();
 time_t nowUtc();
@@ -126,6 +139,7 @@ String clockSource();
 void toJalali(int gy, int gm, int gd, int &jy, int &jm, int &jd);
 bool isHoliday(int jy, int jm, int jd);      // fixed holidays + the list in Settings
 int gsmVbatMv();                             // SIM800L supply voltage, 0 = unknown
+const char *gsmModemName();
 
 // ------------------------------------------------------------------ network ---------------------
 void netBegin(bool configMode);
@@ -138,6 +152,7 @@ String netAddr();                            // main IP address, "" when none
 String netJson();
 void netScanStart();                         // Wi-Fi scan in the background
 String netScanJson();                        // {"busy":bool,"nets":[{ssid,rssi,open}]}
+String moduleScanJson();                     // mDNS _titiswitch._tcp: {found:[{id,kind,name,addr,port}]}
 
 // ------------------------------------------------------------------ broker, server link ---------
 void brokerBegin();
@@ -146,8 +161,10 @@ bool cloudUp();
 void enrollmentOpen(uint16_t seconds);
 uint16_t enrollmentLeft();
 // target: "<module id or alias>:<tag>"; value is JSON text (true, 1, 25.5); pulse_s 0 = none.
+// If that module is offline the command waits and is sent once when it is back. The same
+// command_id is not sent twice. A reachable module is still commanded while the server is down.
 bool commandModule(const String &target, const String &valueJson, float pulseS, const char *by, String &err);
-void cloudPublishHub(const char *kind, const String &payload);   // h/<hubId>/<kind>
+void cloudPublishHub(const char *kind, const String &payload);   // h/<hubId>/<kind>; queued while the server link is down, then sent once
 void cloudEnvelope(const String &moduleId, const char *kind, const String &payload);
 String modulesStateJson();                   // [{id,name,alias,online,age_s,addr,fw,values:{}}]
 size_t modulesOnline();
@@ -166,13 +183,18 @@ void sceneEvent(const char *event, const String &device);
 // ------------------------------------------------------------------ local API (phone) -------------
 void localBegin();
 void localLoop();
+bool fwLookup(const String &release, String &fetch);   // GET /fw/<release> on the local port; no separate setting
 // shared by the local API and SMS: execute "<target>" with a value (command, "scene:<id>", "hub:ack").
 bool execTarget(const String &target, const String &valueJson, const char *by, String &err);
 
 // ------------------------------------------------------------------ GSM / SMS ---------------------
+class Client;
 void gsmBegin();
 void gsmLoop();
 bool gsmUp();
+bool gsmDataUp();                        // PDP is up: 4G can carry the server link
+bool hostIsPrivate(const char *host);    // literal private, loopback, link-local, or localhost
+Client &gsmNet();                        // TCP on the modem, only while that backup is the link
 int gsmSignal();                             // 0..31 from AT+CSQ, -1 unknown
 String gsmOperator();
 void smsSend(const String &to, const String &text);

@@ -102,7 +102,10 @@ async def test_outage_keeps_everything_in_order(tmp_path: Path) -> None:
             await asyncio.sleep(0)
         await wait_until(lambda: pub.spool.count >= 60, timeout=10)  # type: ignore[union-attr]
         kafka.down = False
-        await wait_until(lambda: len(kafka.received) == 80, timeout=20)
+        await wait_until(
+            lambda: len(kafka.received) == 80 and pub.spool.count == 0,  # type: ignore[union-attr]
+            timeout=20,
+        )
         assert [v["v"] for _, _, v in kafka.received] == [float(i) for i in range(80)]
         assert pub.stats["dropped"] == 0 and pub.spool.count == 0  # type: ignore[union-attr]
     finally:

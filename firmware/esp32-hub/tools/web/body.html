@@ -65,6 +65,15 @@
         <div class="card stat"><div class="k" data-t="enrollment"></div><div class="v" id="sen" style="font-size:16px">-</div></div>
       </div>
       <div class="card" style="margin-top:16px">
+        <h3 data-t="fromApp"></h3>
+        <p class="note" data-t="fromAppSub"></p>
+        <div class="kv">
+          <span data-t="scenes"></span><b id="custScenes">—</b>
+          <span data-t="contacts"></span><b id="custContacts">—</b>
+          <span data-t="holidayCount"></span><b id="custHolidays">—</b>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
         <h3><span data-t="alarms"></span><small><button class="btn sm" id="ackBtn" data-t="ack"></button></small></h3>
         <div id="alarmList"></div>
       </div>
@@ -77,6 +86,20 @@
         <span style="color:var(--mut);font-size:12.5px" data-t="enrollSub"></span>
       </div>
       <div id="modList"></div>
+      <div class="card fold" id="findCard" style="margin-top:16px">
+        <button type="button" class="foldhead" id="findToggle">
+          <span class="foldtitle" data-t="findMods"></span>
+          <span class="chev"></span>
+        </button>
+        <div class="foldbody">
+          <p class="sub" data-t="findModsSub"></p>
+          <div class="bar scanbar">
+            <button type="button" class="btn" id="scanMods" data-t="scanManual"></button>
+            <button type="button" class="btn" id="scanAuto" data-t="scanAutoOff"></button>
+          </div>
+          <div id="foundMods"></div>
+        </div>
+      </div>
       <div class="card" style="margin-top:16px">
         <h3 data-t="registry"></h3>
         <p class="sub" data-t="registrySub"></p>
@@ -91,10 +114,11 @@
     <section class="page" id="p-scenes">
       <div class="card" style="margin-bottom:16px">
         <h3><span data-t="scenes"></span><small data-t="scenesSub"></small></h3>
+        <p class="note" data-t="sceneFromApp"></p>
         <div id="sceneList"></div>
       </div>
       <div class="card">
-        <h3 data-t="sceneEditor"></h3>
+        <h3 data-t="sceneJsonTitle"></h3>
         <p class="sub" data-t="sceneHelp"></p>
         <div class="bar" style="margin-bottom:10px">
           <select class="in" id="tplSel" style="max-width:260px"></select>
@@ -126,16 +150,17 @@
           <div class="bar" style="margin-bottom:10px"><button class="btn sm" id="scanBtn" data-t="scan"></button></div>
           <div class="nets" id="nets"></div>
           <label class="f"><span data-t="ssid"></span><input class="in ltr" data-k="net.wifiSsid" maxlength="32"></label>
-          <label class="f"><span data-t="password"></span><input class="in ltr" type="password" data-k="net.wifiPass" data-secret="net.wifiPassSet" maxlength="63" autocomplete="new-password"></label>
+          <label class="f"><span data-t="password"></span><div class="pw"><input class="in ltr" id="wpass" type="password" data-k="net.wifiPass" data-secret="net.wifiPassSet" maxlength="63" autocomplete="new-password"><button class="eye" type="button" data-eye="wpass"><svg width="18" height="18"><use href="#i-eye"/></svg></button></div></label>
           <label class="f"><span data-t="backupNet"></span><input class="in ltr" data-k="net.wifiSsid2" maxlength="32"></label>
-          <label class="f"><span data-t="password"></span><input class="in ltr" type="password" data-k="net.wifiPass2" data-secret="net.wifiPass2Set" maxlength="63" autocomplete="new-password"></label>
+          <label class="f"><span data-t="password"></span><div class="pw"><input class="in ltr" id="wpass2" type="password" data-k="net.wifiPass2" data-secret="net.wifiPass2Set" maxlength="63" autocomplete="new-password"><button class="eye" type="button" data-eye="wpass2"><svg width="18" height="18"><use href="#i-eye"/></svg></button></div></label>
         </div>
         <div class="card">
           <h3 data-t="server"></h3>
+          <p class="note" data-t="serverRole"></p>
           <p class="sub" data-t="serverSub"></p>
           <label class="tg"><span data-t="srvEnabled"></span><input type="checkbox" data-k="cloud.enabled"><i></i></label>
           <label class="f"><span data-t="hubId"></span><input class="in ltr" data-k="id.hubId" maxlength="32"></label>
-          <label class="f"><span data-t="hubSecret"></span><input class="in ltr" type="password" data-k="id.hubSecret" data-secret="id.hubSecretSet" maxlength="64" autocomplete="new-password"></label>
+          <label class="f"><span data-t="hubSecret"></span><div class="pw"><input class="in ltr" id="hsec" type="password" data-k="id.hubSecret" data-secret="id.hubSecretSet" maxlength="64" autocomplete="new-password"><button class="eye" type="button" data-eye="hsec"><svg width="18" height="18"><use href="#i-eye"/></svg></button></div></label>
           <label class="tg"><span data-t="tls"></span><input type="checkbox" data-k="cloud.tls"><i></i></label>
           <label class="f"><span data-t="caPem"></span><textarea class="in" rows="3" data-k="cloud.ca" data-secret="cloud.caSet" spellcheck="false"></textarea></label>
           <div class="bar" style="margin-bottom:12px"><button class="btn sm" id="caClear" data-t="clearCa"></button></div>
@@ -149,6 +174,7 @@
         </div>
         <div class="card">
           <h3 data-t="modBroker"></h3>
+          <p class="note" data-t="hubIsServer"></p>
           <p class="sub" data-t="modBrokerSub"></p>
           <div class="row">
             <label class="f"><span data-t="port"></span><input class="in ltr" type="number" data-k="modules.brokerPort" data-num></label>
@@ -173,20 +199,20 @@
         <div class="card">
           <h3><span data-t="gsm"></span><small id="gsmState"></small></h3>
           <label class="tg"><span data-t="gsmEnabled"></span><input type="checkbox" data-k="gsm.enabled"><i></i></label>
+          <label class="tg"><span data-t="gsmData"></span><input type="checkbox" data-k="gsm.data"><i></i></label>
+          <p class="sub" data-t="gsmDataHelp"></p>
+          <div class="kv" id="gsmLive">
+            <span data-t="gsmOp"></span><b id="gsmOp">—</b>
+            <span data-t="gsmCsq"></span><b id="gsmCsq">—</b>
+            <span data-t="gsmMv"></span><b id="gsmMv">—</b>
+          </div>
           <label class="f"><span>APN</span><input class="in ltr" data-k="gsm.apn" maxlength="31"></label>
-          <label class="f"><span data-t="simPin"></span><input class="in ltr" type="password" data-k="gsm.simPin" data-secret="gsm.simPinSet" maxlength="8" autocomplete="new-password"></label>
+          <label class="f"><span data-t="simPin"></span><div class="pw"><input class="in ltr" id="simpin" type="password" data-k="gsm.simPin" data-secret="gsm.simPinSet" maxlength="8" autocomplete="new-password"><button class="eye" type="button" data-eye="simpin"><svg width="18" height="18"><use href="#i-eye"/></svg></button></div></label>
           <label class="tg"><span data-t="smsEnabled"></span><input type="checkbox" data-k="gsm.smsEnabled"><i></i></label>
+          <div class="bar"><button class="btn sm" id="smsKeyNew" type="button" data-t="newSmsKey"></button></div>
           <label class="f"><span data-t="smsLang"></span><select class="in" data-k="gsm.smsLang">
             <option value="en" data-t="smsLangEn"></option><option value="fa" data-t="smsLangFa"></option></select></label>
           <p class="sub" data-t="smsHelp"></p>
-        </div>
-        <div class="card">
-          <h3 data-t="contacts"></h3>
-          <p class="sub" data-t="contactsSub"></p>
-          <div class="tblwrap"><table>
-            <thead><tr><th data-t="name"></th><th data-t="phone"></th><th data-t="cmds"></th><th data-t="alarmsShort"></th><th></th></tr></thead>
-            <tbody id="ctBody"></tbody></table></div>
-          <div class="bar" style="margin-top:14px"><button class="btn sm" id="ctAdd" data-t="addContact"></button></div>
         </div>
         <div class="card">
           <h3 data-t="clock"></h3>
@@ -201,6 +227,13 @@
           <p class="sub" data-t="holidaysHelp"></p>
         </div>
       </div>
+      <div class="card" style="margin-top:16px">
+        <h3 data-t="contacts"></h3>
+        <p class="note" data-t="contactsFromApp"></p>
+        <p class="sub" data-t="contactsSub"></p>
+        <div id="ctBody"></div>
+        <div class="bar" style="margin-top:14px"><button class="btn sm" id="ctAdd" type="button" data-t="addContact"></button></div>
+      </div>
     </section>
 
     <!-- SYSTEM -->
@@ -209,8 +242,8 @@
         <div class="card">
           <h3 data-t="general"></h3>
           <label class="f"><span data-t="devName"></span><input class="in" data-k="deviceName" maxlength="31"></label>
-          <label class="f"><span data-t="newAdmin"></span><input class="in ltr" type="password" data-k="system.adminPass" data-secret="system.adminPassSet" maxlength="32" autocomplete="new-password"></label>
-          <label class="f"><span data-t="apPass"></span><input class="in ltr" type="password" data-k="system.apPass" data-secret="system.apPassSet" maxlength="63" autocomplete="new-password"></label>
+          <label class="f"><span data-t="newAdmin"></span><div class="pw"><input class="in ltr" id="apass" type="password" data-k="system.adminPass" data-secret="system.adminPassSet" maxlength="32" autocomplete="new-password"><button class="eye" type="button" data-eye="apass"><svg width="18" height="18"><use href="#i-eye"/></svg></button></div></label>
+          <label class="f"><span data-t="apPass"></span><div class="pw"><input class="in ltr" id="appass" type="password" data-k="system.apPass" data-secret="system.apPassSet" maxlength="63" autocomplete="new-password"><button class="eye" type="button" data-eye="appass"><svg width="18" height="18"><use href="#i-eye"/></svg></button></div></label>
           <label class="f"><span data-t="logLevel"></span><select class="in" data-k="system.logLevel" data-num>
             <option value="0" data-t="lvE"></option><option value="1" data-t="lvW"></option><option value="2" data-t="lvI"></option><option value="3" data-t="lvD"></option></select></label>
         </div>

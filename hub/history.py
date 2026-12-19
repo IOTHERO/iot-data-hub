@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from hub.models import NUMERIC_TYPES, Quality, Sample, TagBase
+from hub.telemetry_outcomes import TelemetryOutcome
 
 
 @dataclass
@@ -40,6 +41,23 @@ class HistoryFilter:
         else:
             self.filtered += 1
         return keep
+
+    def classify(self, sample: Sample, tag: TagBase, heartbeat_s: int) -> TelemetryOutcome:
+        """Why a sample would or would not be stored (does not mutate counters)."""
+        if not tag.history:
+            return TelemetryOutcome.FILTERED_NO_HISTORY
+        if self._decide(sample, tag, heartbeat_s):
+            last = self._last.get(sample.tag)
+            if (last is not None and sample.quality == last.quality
+                    and sample.value == last.value
+                    and sample.timestamp - last.ts >= timedelta(seconds=heartbeat_s)):
+                return TelemetryOutcome.STORED
+            return TelemetryOutcome.STORED
+        last = self._last.get(sample.tag)
+        if (last is not None and sample.quality == last.quality
+                and sample.timestamp - last.ts < timedelta(seconds=heartbeat_s)):
+            return TelemetryOutcome.FILTERED_BY_DEADBAND
+        return TelemetryOutcome.FILTERED_BY_HEARTBEAT
 
     def _decide(self, sample: Sample, tag: TagBase, heartbeat_s: int) -> bool:
         if not tag.history:

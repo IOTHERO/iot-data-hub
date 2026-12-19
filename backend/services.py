@@ -48,6 +48,9 @@ class Services:
     automations: Any = None     # backend.automations.AutomationEngine (scenes, automations)
     versions: Any = None        # backend.versions.VersionService (upgrades, firmware)
     home_alerts: Any = None     # backend.home_alerts.HomeAlerts (PIR / magnet / smoke, 0021)
+    telemetry_hub: Any = None   # backend.telemetry_hub.TelemetryHubService (Phase 7)
+    push: Any = None            # backend.push_delivery.PushDelivery (Phase 8.4)
+    push_router: Any = None     # backend.push_router.PushRouter (Phase 10.4)
 
     def __post_init__(self) -> None:
         from backend.config_admin import ConfigAdmin
@@ -126,6 +129,19 @@ class Services:
         if self.home_alerts is None:
             from backend.home_alerts import HomeAlerts
             self.home_alerts = HomeAlerts(self)
+        if self.telemetry_hub is None:
+            from backend.telemetry_hub import TelemetryHubService
+            self.telemetry_hub = TelemetryHubService(self)
+            self.hub.sample_hooks.append(self.telemetry_hub.on_samples)
+            self.hub.status_hooks.append(self._telemetry_status_hook)
+        if self.push is None:
+            from backend.push_delivery import PushDelivery
+
+            self.push = PushDelivery(self.store, data_key=self.settings.data_key)
+        if self.push_router is None:
+            from backend.push_router import PushRouter
+
+            self.push_router = PushRouter(self)
         if self.maintenance is None:
             self.maintenance = Maintenance(self.store, self.settings.maintenance(),
                                            database_url=self.settings.database_url,
@@ -155,6 +171,10 @@ class Services:
             await self.ingest.mqtt.start()
         if self.notifier is not None:
             await self.notifier.start()
+        if self.push is not None:
+            self.push.start()
+        if self.push_router is not None:
+            await self.push_router.start()
         if self.scheduler is not None:
             await self.scheduler.start()
         if self.automations is not None:
@@ -173,6 +193,19 @@ class Services:
             await self.health_watch.start()
         if self.maintenance is not None:
             await self.maintenance.start()
+
+    def _telemetry_status_hook(self, status: Any) -> None:
+        if self.telemetry_hub is None:
+            return
+        import asyncio
+
+        from hub.drivers.base import DeviceState
+        online = status.state is DeviceState.ONLINE
+        try:
+            loop = asyncio.get_running_loop()
+            loop.create_task(self.telemetry_hub.on_device_status(status.device_id, online))
+        except RuntimeError:
+            return
 
     def scope_of(self, source: str) -> tuple[str, str] | None:
         """(site, area) of an alarm source: a tag path or ``device:<id>``."""
@@ -265,6 +298,10 @@ class Services:
             await self.maintenance.stop()
         if self.notifier is not None:
             await self.notifier.stop()
+        if self.push_router is not None:
+            await self.push_router.stop()
+        if self.push is not None:
+            await self.push.close()
         if self.tcp_ingest is not None:
             await self.tcp_ingest.stop()
         if self.ingest is not None:

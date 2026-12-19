@@ -14,6 +14,7 @@
 #include <mbedtls/base64.h>
 #include <esp_task_wdt.h>
 #include <esp_system.h>
+#include <esp_ota_ops.h>
 #include <stdarg.h>
 #include "core.h"
 
@@ -262,6 +263,9 @@ String hubStatusJson() {
   d["gsm_up"] = gsmUp();
   d["gsm_csq"] = gsmSignal();
   d["gsm_operator"] = gsmOperator();
+  d["gsm_mv"] = gsmVbatMv();
+  d["gsm_modem"] = gsmModemName();
+  if (S.gsmModemFault.length()) d["gsm_fault"] = S.gsmModemFault;
   d["clock_valid"] = clockValid();
   d["clock_source"] = clockSource();
   d["time"] = (long)nowUtc();
@@ -332,6 +336,13 @@ void setup() {
 
 void loop() {
   esp_task_wdt_reset();
+  static bool appMarked = false;
+  if (!appMarked && millis() > 60000) {
+    appMarked = true;                                    // keep this image; a crash before this rolls back
+    esp_err_t marked = esp_ota_mark_app_valid_cancel_rollback();
+    if (marked != ESP_OK)
+      hlog(1, "boot confirm returned %d; rollback needs the bootloader flag", (int)marked);
+  }
   netLoop();
   clockLoop();
   brokerLoop();

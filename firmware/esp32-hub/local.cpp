@@ -17,6 +17,7 @@
 //   modules:put      replace the module registry (value_json = [{id,secret,name,alias}])
 
 #include <WebServer.h>
+#include <WiFi.h>
 #include <ArduinoJson.h>
 #include <esp_random.h>
 #include "core.h"
@@ -148,13 +149,73 @@ static void onCommand() {
   sendJson(ok ? 200 : 400, d);
 }
 
+static bool headerDone(WiFiClient &c, int &status) {
+  String line;
+  status = 0;
+  bool first = true;
+  uint32_t t0 = millis();
+  while (millis() - t0 < 8000) {
+    while (c.available()) {
+      char ch = (char)c.read();
+      if (ch == '\n') {
+        line.trim();
+        if (first) { first = false; status = line.substring(line.indexOf(' ') + 1).toInt(); }
+        if (!line.length()) return true;
+        line = "";
+      } else if (line.length() < 512) {
+        line += ch;
+      }
+    }
+    if (!c.connected() && !c.available()) return false;
+    delay(1);
+  }
+  return false;
+}
+
+// A module downloads its image from the hub. The hub does not keep the file (the data
+// partition is the web UI, 512 KB): it copies the bytes from the server as they arrive.
+static void serveFirmware() {
+  String uri = srv->uri();
+  if (!uri.startsWith("/fw/")) { fail(404, "not found"); return; }
+  String fetch;
+  if (!fwLookup(uri.substring(4), fetch)) { fail(404, "no image"); return; }
+  String rest = fetch.substring(7);
+  int slash = rest.indexOf('/');
+  String hostport = slash < 0 ? rest : rest.substring(0, slash);
+  String path = slash < 0 ? String("/") : rest.substring(slash);
+  int colon = hostport.indexOf(':');
+  String host = colon < 0 ? hostport : hostport.substring(0, colon);
+  int port = colon < 0 ? 80 : hostport.substring(colon + 1).toInt();
+  WiFiClient up;
+  if (!up.connect(host.c_str(), port, 8000)) { fail(502, "upstream"); return; }
+  up.print("GET " + path + " HTTP/1.0\r\nHost: " + host +
+           "\r\nAuthorization: Bearer " + S.hubSecret + "\r\nConnection: close\r\n\r\n");
+  int status = 0;
+  if (!headerDone(up, status) || status != 200) { up.stop(); fail(502, "upstream"); return; }
+  srv->setContentLength(CONTENT_LENGTH_UNKNOWN);
+  srv->send(200, "application/octet-stream", "");
+  uint8_t buf[512];
+  uint32_t t0 = millis();
+  while (millis() - t0 < 120000) {
+    int n = up.read(buf, sizeof buf);
+    if (n > 0) { srv->sendContent((const char *)buf, (size_t)n); t0 = millis(); }
+    else if (!up.connected()) break;
+    else delay(1);
+  }
+  up.stop();
+  srv->sendContent("");
+}
+
 void localBegin() {
   srv = new WebServer(S.localPort);
   srv->on("/local/v1/info", HTTP_GET, onInfo);
   srv->on("/local/v1/nonce", HTTP_GET, onNonce);
   srv->on("/local/v1/state", HTTP_POST, onState);
   srv->on("/local/v1/command", HTTP_POST, onCommand);
-  srv->onNotFound([]() { fail(404, "not found"); });
+  srv->onNotFound([]() {
+    if (srv->method() == HTTP_GET && srv->uri().startsWith("/fw/")) serveFirmware();
+    else fail(404, "not found");
+  });
   srv->begin();
 }
 

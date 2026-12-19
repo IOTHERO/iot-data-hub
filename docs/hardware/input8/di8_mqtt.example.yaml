@@ -1,0 +1,36 @@
+# TiTi Input-8 (DEVICE 8DI) on Wi-Fi / LAN, publishing to a plant broker in "generic MQTT" mode,
+# read by the hub's mqtt (mqtt_json) driver. Copy to config/devices/<device_id>.yaml.
+# Board side (portal, Connection page): network mode, server 1 = the broker, protocol "Generic",
+# topic base = kish/pump_station/di8_02 (no trailing slash), user/password from the broker's
+# account (never in this file). The board then publishes
+#   kish/pump_station/di8_02/telemetry  {"ts": <epoch ms>, "values": {"input_1": true, ...}}
+#   kish/pump_station/di8_02/status     online | offline   (retained, last will)
+# For TiTiSwitch platform devices use the product template instead (integration.md).
+device_id: di8_02
+name: TiTi Input-8 (MQTT)
+site: kish
+area: pump_station
+protocol: mqtt
+enabled: true
+connection:
+  broker_ref: plant_broker
+  telemetry_topic: kish/pump_station/di8_02/telemetry
+  status_topic: kish/pump_station/di8_02/status
+  payload_format: json
+  qos: 1
+  # "ts" is missing until the board has a clock (NTP or hub time): the hub then uses its receive
+  # time and marks the samples uncertain.
+  timestamp_path: $.ts
+  timestamp_format: unix_ms
+  # The board re-sends the state every telemetryS (default 30 s): 3 periods without a message = offline.
+  stale_after_s: 120
+tags:
+  - {name: input_1, data_type: bool, json_path: $.values.input_1}
+  - {name: input_2, data_type: bool, json_path: $.values.input_2}
+  - {name: input_3, data_type: bool, json_path: $.values.input_3}
+  - {name: input_4, data_type: bool, json_path: $.values.input_4}
+  - {name: input_5, data_type: bool, json_path: $.values.input_5}
+  - {name: input_6, data_type: bool, json_path: $.values.input_6}
+  - {name: input_7, data_type: bool, json_path: $.values.input_7}
+  - {name: input_8, data_type: bool, json_path: $.values.input_8}
+  - {name: uptime_s, data_type: uint32, unit: s, json_path: $.values.uptime_s}

@@ -42,6 +42,13 @@ JITTER = 0.2                      # +-20 % on every wait
 STABLE_S = 60.0                   # a session this long resets the delay
 
 
+def input8(device_id: str, secret: str, **kwargs: Any) -> NativeDeviceSim:
+    """A DEVICE 8DI (TiTiInput8): eight read-only inputs ``input_1``..``input_8`` that all
+    start inactive. A change is ``sim.report(input_3=True)``; any command is refused."""
+    values = {f"input_{i}": False for i in range(1, 9)} | {"uptime_s": 0}
+    return NativeDeviceSim(device_id, secret, values=values, read_only=True, **kwargs)
+
+
 def reconnect_delay(attempt: int, rng: random.Random | None = None) -> float:
     """Seconds to wait before reconnect try ``attempt`` (0 = the first after a cut): random
     0..10 s first, then doubling up to 5 minutes, always +-20 % random."""
@@ -74,6 +81,7 @@ class NativeDeviceSim:
     secret: str
     values: dict[str, Any] = field(default_factory=dict)
     refuse: bool = False
+    read_only: bool = False                 # an input module (DEVICE 8DI): every command fails
     silent: bool = False
     ack_only: bool = False
     executed: list[dict[str, Any]] = field(default_factory=list)
@@ -85,6 +93,12 @@ class NativeDeviceSim:
     clock_offset_s: float = 0.0             # hub time - own time, from the rules' server_time
     local_log: list[dict[str, Any]] = field(default_factory=list)   # rules run while cut off
     local_key: str | None = None            # from {"type": "config", "local": {...}}
+    link_order: list[str] | None = None     # ["hub", "server"] when a home hub owns the module
+    link_exclusive: bool = False            # hub on the LAN is the only uplink
+    hub_present: bool = False               # mDNS still sees that hub (cleared by hub_gone)
+    ignore_hub: bool = False                # advanced: stay on the cloud even if a hub is here
+    pending_ota: dict[str, Any] | None = None   # an image offered by the home hub on the LAN
+    clock: str | None = None                # a time given over the home network (the phone's)
     local_done: list[dict[str, Any]] = field(default_factory=list)  # phone commands, to report
     # an RF module (tags rf_band, rf_learn, rf_learnt, rf_send): a key "pressed" on the remote
     # rf_press_s after a learn command is learnt into that slot; None = nobody presses one
@@ -100,6 +114,27 @@ class NativeDeviceSim:
         if self._outbox is None:
             self._outbox = asyncio.Queue()
         return self._outbox
+
+    def uplink(self) -> str:
+        """The single live path. A hub on the LAN is the only uplink; the cloud is used when
+        the hub is gone, refused the module, or the advanced ignore is on."""
+        order = list(self.link_order or ["server"])
+        if not self.ignore_hub and self.hub_present and order[:1] == ["hub"]:
+            return "hub"
+        rest = [item for item in order if item != "hub"]
+        return rest[0] if rest else "server"
+
+    def hub_gone(self) -> None:
+        """The hub has been missing longer than the hold. The module uses the cloud."""
+        self.hub_present = False
+
+    def hub_back(self) -> None:
+        """The hub is on the LAN again. The module drops the cloud and uses only the hub."""
+        self.hub_present = True
+
+    def note_hub_refused(self) -> None:
+        """The hub rejected the login. Use the cloud, then try the hub again later."""
+        self.hub_present = False
 
     def report(self, **changes: Any) -> None:
         """A value changed on the device (an input, a local rule): telemetry goes out now."""
@@ -123,8 +158,15 @@ class NativeDeviceSim:
             local = message["local"]
             self.local_key = local.get("key") if local.get("enabled") else None
             self._nonces.clear()                 # nonces of the old key end with it
+            link = message.get("link")
+            if isinstance(link, dict) and isinstance(link.get("order"), list):
+                self.link_order = [str(x) for x in link["order"]]
+                self.link_exclusive = bool(link.get("exclusive", False))
+                self.hub_present = bool(self.link_order and self.link_order[0] == "hub")
             if isinstance(message.get("sms"), dict):
                 self.receive({"type": "config", "sms": message["sms"]})
+        elif message.get("type") == "ota":
+            self.pending_ota = message
         elif message.get("type") == "config" and isinstance(message.get("sms"), dict):
             sms = message["sms"]
             new = sms.get("key") if sms.get("enabled") else None
@@ -199,6 +241,9 @@ class NativeDeviceSim:
         cid = command.get("command_id")
         if self.silent:
             return []
+        if self.read_only and command.get("tag") != "identify":      # DEVICE 8DI: no outputs
+            return [{"type": "ack", "command_id": cid, "status": "failed",
+                     "error": "unsupported"}]
         if self.refuse:
             return [{"type": "ack", "command_id": cid, "status": "failed",
                      "error": "refused by the simulator"}]
@@ -260,6 +305,14 @@ class NativeDeviceSim:
             if not verify(self.local_key, body.get("sig", ""), self.device_id, nonce, "state"):
                 return 401, {"ok": False, "error": "signature"}
             return 200, {"ok": True, "values": dict(self.values)}
+        if path == "/local/v1/time":                  # the phone's clock, only while none is set
+            iso = str(body.get("time", ""))
+            if not verify(self.local_key, body.get("sig", ""), self.device_id, nonce, "time", iso):
+                return 401, {"ok": False, "error": "signature"}
+            take = self.clock is None
+            if take:
+                self.clock = iso
+            return 200, {"ok": True, "set": take}
         if path == "/local/v1/command":
             tag, value_json = str(body.get("tag", "")), str(body.get("value_json", ""))
             if not verify(self.local_key, body.get("sig", ""), self.device_id, nonce,
@@ -368,11 +421,30 @@ class NativeDeviceSim:
         r = await client.get(offer["url"], headers=headers)
         digest = hashlib.sha256(r.content).hexdigest()
         ok = r.status_code == 200 and not self.bad_image and digest == offer["sha256"]
+        error = None if ok else "checksum mismatch"
+        signature = offer.get("signature")
+        if ok and signature:
+            from hub.firmware_sign import verify_image
+            if not verify_image(r.content, signature):
+                ok, error = False, "signature"
+        digest_sig = offer.get("sig")
+        if ok:
+            from hub.firmware_sign import ota_decision, public_key_hex
+            try:
+                pinned = public_key_hex()
+            except OSError:
+                pinned, ok, error = None, False, "signature"
+            if pinned:
+                decision = ota_decision(pinned, bytes.fromhex(digest),
+                                        digest_sig if isinstance(digest_sig, str) else None)
+                ok = decision == "ok"
+                if not ok:
+                    error = decision
         if ok:
             self.firmware = offer["version"]
         await client.post(f"{base}/ota", headers=headers, json={
             "job_id": job, "status": "installed" if ok else "failed",
-            "version": self.firmware, "error": None if ok else "checksum mismatch"})
+            "version": self.firmware, "error": None if ok else error})
 
     # --- TCP ----------------------------------------------------------------------------------
 
@@ -416,14 +488,17 @@ class NativeDeviceSim:
     # --- MQTT ---------------------------------------------------------------------------------
 
     async def run_mqtt(self, host: str, port: int, prefix: str = "",
-                       ready: asyncio.Event | None = None) -> None:
+                       ready: asyncio.Event | None = None, *, hero_rpc: bool = False) -> None:
         import aiomqtt
 
         base = f"{prefix}d/{self.device_id}"
+        hero_base = f"{prefix}v1/device/{self.device_id}"
         async with aiomqtt.Client(host, port, username=self.device_id, password=self.secret,
                                   identifier=f"sim-{self.device_id}") as client:
             for topic in ("cmd", "rules", "config"):
                 await client.subscribe(f"{base}/{topic}", qos=1)
+            if hero_rpc:
+                await client.subscribe(f"{hero_base}/rpc/request/+", qos=1)
             await client.publish(f"{base}/telemetry", json.dumps(self.telemetry()), qos=1)
             if ready is not None:
                 ready.set()
@@ -437,17 +512,45 @@ class NativeDeviceSim:
             try:
                 async for message in client.messages:
                     topic = str(message.topic)
-                    if not topic.startswith(base + "/"):      # a test broker may hand out
-                        continue                              # retained messages of others
-                    command = json.loads(message.payload)
-                    if topic.rsplit("/", 1)[-1] in ("rules", "config"):
-                        self.receive(command)
+                    payload = json.loads(message.payload)
+                    if hero_rpc and topic.startswith(hero_base + "/rpc/request/"):
+                        req_id = topic.rsplit("/", 1)[-1]
+                        rpc = self._hero_command(payload, req_id)
+                        if rpc is not None:
+                            await client.publish(f"{hero_base}/rpc/response/{req_id}",
+                                                 json.dumps(rpc), qos=1)
+                            if rpc.get("success"):
+                                await client.publish(
+                                    f"{base}/telemetry", json.dumps(self.telemetry()), qos=1)
                         continue
-                    for reply in self.handle(command):
+                    if not topic.startswith(base + "/"):
+                        continue
+                    if topic.rsplit("/", 1)[-1] in ("rules", "config"):
+                        self.receive(payload)
+                        continue
+                    for reply in self.handle(payload):
                         kind = reply.pop("type")
                         await client.publish(f"{base}/{kind}", json.dumps(reply), qos=1)
             finally:
                 pumping.cancel()
+
+    def _hero_command(self, payload: dict[str, Any], req_id: str) -> dict[str, Any] | None:
+        """Execute one Hero RPC request and build the response body."""
+        cid = str(payload.get("command_id") or req_id)
+        if payload.get("method") != "setValues" or not isinstance(payload.get("params"), dict):
+            return {"command_id": cid, "success": False, "error": "unsupported method"}
+        ok = True
+        err = None
+        value = None
+        for key, val in payload["params"].items():
+            cmd = {"command_id": cid, "tag": key, "value": val}
+            replies = self.handle(cmd)
+            for reply in replies:
+                if reply.get("type") == "ack" and reply.get("status") == "failed":
+                    ok, err = False, reply.get("error")
+                if reply.get("type") == "ack" and "value" in reply:
+                    value = reply.get("value")
+        return {"command_id": cid, "success": ok, "value": value, "error": err}
 
 
 def main(argv: list[str] | None = None) -> int:

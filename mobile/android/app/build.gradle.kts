@@ -75,3 +75,8 @@ dependencies {
     implementation("androidx.window:window:1.0.0")
     implementation("androidx.window:window-java:1.0.0")
 }
+
+// When google-services.json is present, also declare in settings.gradle.kts:
+//   id("com.google.gms.google-services") version "4.4.2" apply false
+// then uncomment:
+// if (file("google-services.json").exists()) { apply(plugin = "com.google.gms.google-services") }

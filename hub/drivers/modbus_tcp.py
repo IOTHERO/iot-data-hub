@@ -36,9 +36,11 @@ from hub.drivers.base import (
     DeviceState,
     Driver,
     DriverError,
+    WriteGrant,
+    WriteNotPermitted,
     sleep_until_next,
 )
-from hub.models import ModbusDevice, ModbusRtuDevice, ModbusTag, RegisterType, TagBase
+from hub.models import Access, ModbusDevice, ModbusRtuDevice, ModbusTag, RegisterType, TagBase
 
 log = logging.getLogger(__name__)
 logging.getLogger("pymodbus").setLevel(logging.CRITICAL)  # its own retries/log spam
@@ -72,7 +74,8 @@ def connection_key(device: ModbusDevice | ModbusRtuDevice) -> tuple[str, ...]:
     c = device.connection
     if isinstance(device, ModbusRtuDevice):
         return ("serial", c.port.lower())  # type: ignore[union-attr]
-    return ("tcp", c.host.lower(), str(c.port), c.framer)  # type: ignore[union-attr]
+    return ("tcp", c.host.lower(), str(c.port), c.framer,  # type: ignore[union-attr]
+            "tls" if c.tls else "plain")  # type: ignore[union-attr]
 
 
 def _make_client(device: ModbusDevice | ModbusRtuDevice
@@ -87,8 +90,16 @@ def _make_client(device: ModbusDevice | ModbusRtuDevice
                                        reconnect_delay=0)
     tc = device.connection
     framer = FramerType.RTU if tc.framer == "rtu" else FramerType.SOCKET
-    return AsyncModbusTcpClient(tc.host, port=tc.port, framer=framer, timeout=timeout_s,
-                                retries=retries, reconnect_delay=0)
+    client = AsyncModbusTcpClient(tc.host, port=tc.port, framer=framer, timeout=timeout_s,
+                                  retries=retries, reconnect_delay=0)
+    if tc.tls:
+        from hub.net_tls import client_context
+
+        try:
+            client.comm_params.sslctx = client_context(tc.ca_file_env)
+        except OSError as exc:
+            raise DriverError(str(exc)) from exc
+    return client
 
 
 async def _acquire(device: ModbusDevice | ModbusRtuDevice) -> _Connection:
@@ -284,6 +295,38 @@ class ModbusTcpDriver(Driver[ModbusDevice]):
         assert isinstance(tag, ModbusTag)
         data = await self._read_area(tag.register_type, tag.address, tag.register_count)
         return self._extract(tag, data, tag.address)
+
+    async def write_tag(self, name: str, grant: WriteGrant) -> None:
+        """A momentary coil write goes to the pulse holding register when the connection
+        declares ``pulse_base``. The coil itself is not left on."""
+        tag = self.tag(name)
+        base = getattr(self.device.connection, "pulse_base", None)
+        if (isinstance(grant, WriteGrant) and grant.pulse_s and base is not None
+                and isinstance(tag, ModbusTag)
+                and tag.register_type is RegisterType.COIL and grant.raw_value):
+            if not isinstance(grant, WriteGrant):
+                raise WriteNotPermitted("writes need a WriteGrant from the control-safety layer")
+            if grant.tag_path != self.device.tag_path(name):
+                raise WriteNotPermitted(f"grant is for {grant.tag_path}, not {name}")
+            if tag.access is not Access.READ_WRITE:
+                raise WriteNotPermitted(f"{grant.tag_path} is not read_write")
+            scale = float(getattr(self.device.connection, "pulse_scale", 10.0))
+            tenths = int(round(float(grant.pulse_s) * scale))
+            tenths = min(65535, max(1, tenths))
+            await self._write_holding(int(base) + tag.address, tenths)
+            return
+        await super().write_tag(name, grant)
+
+    async def _write_holding(self, address: int, value: int) -> None:
+        conn = self._require_conn()
+        async with conn.lock:
+            try:
+                response = await conn.client.write_register(address, value, device_id=self._unit)
+            except ModbusException as exc:
+                raise DriverError(f"write holding {address}: {exc}") from exc
+        if isinstance(response, ExceptionResponse) or response.isError():
+            raise ModbusDeviceException(getattr(response, "exception_code", 0),
+                                        f"write holding {address}")
 
     async def _write_raw(self, tag: TagBase, raw: Value) -> None:
         assert isinstance(tag, ModbusTag)

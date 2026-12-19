@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Short commands for the production stack in deploy/ (hub, database, EMQX, Caddy).
+#
+#   opc update          pull GitHub, replace tracked files, rebuild
+#   opc logs            follow every service
+#   opc logs hub        follow one service (hub, db, emqx, caddy)
+#   opc ps              container status
+#   opc start|stop|restart [service]
+#
+# Install path is ~/titiswitch unless /etc/titiswitch-home or OPC_HOME says otherwise.
+# install-or-update.sh copies this file to /usr/local/bin/opc.
+set -euo pipefail
+
+ROOT="${OPC_HOME:-}"
+if [[ -z "$ROOT" && -r /etc/titiswitch-home ]]; then
+  ROOT="$(tr -d '[:space:]' < /etc/titiswitch-home)"
+fi
+ROOT="${ROOT:-$HOME/titiswitch}"
+DEPLOY="$ROOT/deploy"
+
+if [[ ! -f "$DEPLOY/docker-compose.yml" ]]; then
+  echo "opc: no stack at $DEPLOY (set OPC_HOME or /etc/titiswitch-home)" >&2
+  exit 1
+fi
+
+if docker info >/dev/null 2>&1; then
+  DOCKER=(docker)
+else
+  DOCKER=(sudo docker)
+fi
+compose() { "${DOCKER[@]}" compose -f "$DEPLOY/docker-compose.yml" --project-directory "$DEPLOY" "$@"; }
+
+usage() {
+  echo "usage: opc update | logs [service] | ps | start [service] | stop [service] | restart [service]" >&2
+  exit 2
+}
+
+cmd="${1:-}"
+shift || true
+case "$cmd" in
+  update) exec bash "$DEPLOY/install-or-update.sh" "$@" ;;
+  logs) compose logs -f --tail 200 "$@" ;;
+  ps|status) compose ps "$@" ;;
+  start) compose start "$@" ;;
+  stop) compose stop "$@" ;;
+  restart) compose restart "$@" ;;
+  *) usage ;;
+esac

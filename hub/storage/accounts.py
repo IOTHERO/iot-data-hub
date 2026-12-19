@@ -397,6 +397,39 @@ class AccountStore:
                 "level='owner' AND revoked_at IS NULL", (device_ids,))).fetchall()
         return {r["device_id"]: r["org_id"] for r in rows}
 
+    async def user_ids_for_platform_device(self, device_id: str) -> list[int]:
+        """Active users with membership in an org that currently has access to the device."""
+        async with self._conn() as conn:
+            rows = await (await conn.execute(
+                "SELECT DISTINCT r.user_id FROM device_access da "
+                "JOIN user_roles r ON r.org_id = da.org_id "
+                "JOIN users u ON u.user_id = r.user_id "
+                "WHERE da.device_id=%s AND da.revoked_at IS NULL AND u.is_active",
+                (device_id,))).fetchall()
+        return sorted({int(r["user_id"]) for r in rows})
+
+    async def user_ids_for_scope_permission(
+        self, site: str, area: str, site_orgs: dict[str, str],
+        permissions: frozenset[str] = frozenset({"data.read", "alarm.ack"}),
+    ) -> list[int]:
+        """Users whose role grants cover ``site``/``area`` and include a permission."""
+        from backend.rbac import Scope
+
+        async with self._conn() as conn:
+            rows = await (await conn.execute(
+                "SELECT DISTINCT ur.user_id, ur.site, ur.area, ur.org_id, rp.permission_id "
+                "FROM user_roles ur "
+                "JOIN users u ON u.user_id = ur.user_id AND u.is_active "
+                "JOIN role_permissions rp ON rp.role_id = ur.role_id "
+                "WHERE rp.permission_id = ANY(%s)",
+                (list(permissions),))).fetchall()
+        out: set[int] = set()
+        for r in rows:
+            scope = Scope(r["site"], r["area"], r["org_id"])
+            if scope.covers(site, area, site_orgs):
+                out.add(int(r["user_id"]))
+        return sorted(out)
+
     async def shares(self, orgs: set[str] | None, device_id: str) -> list[ShareRecord]:
         """Active shares of a device the caller owns (the owner row excluded)."""
         async with self._conn() as conn, conn.transaction():

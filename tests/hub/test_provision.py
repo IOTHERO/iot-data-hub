@@ -21,7 +21,8 @@ pytestmark = pytest.mark.integration
 
 SECRET_A = "s3cr3t-aaaaaaaaaaaaaaaaaaaaaaaa"
 SECRET_B = "s3cr3t-bbbbbbbbbbbbbbbbbbbbbbbb"
-TARGET = Target("192.168.1.173", 8883, True, "https://192.168.1.173", "wifi")
+TARGET = Target("192.168.1.173", 8883, True, "https://192.168.1.173", "wifi",
+                "plant-wifi", "plant-pass")
 
 
 @pytest.fixture
@@ -73,6 +74,11 @@ def port(board: FactoryBoard) -> Iterator[str]:
     yield from _serve(board)
 
 
+def _unlock(board: FactoryBoard) -> None:
+    nonce = board.run("nonce")[0].split()[1]
+    assert board.run(f"auth admin {nonce}") == ["unlocked"]
+
+
 def _once(port: str, codes: Path, log: Path, target: Target = TARGET):
     console = SerialConsole(port, boot_wait_s=0.3, reply_timeout_s=1.0)
     try:
@@ -87,8 +93,9 @@ def test_identity_goes_in_and_the_log_has_no_secret(board: FactoryBoard, port: s
     row = _once(port, codes, log)
     assert row.identifier == "CTRL-8R-0001"
     s = board.saved
-    assert (s.device_id, s.secret, s.host, s.port, s.tls, s.api, s.mode) == (
-        "d1aaaa", SECRET_A, "192.168.1.173", 8883, True, "https://192.168.1.173", "wifi")
+    assert (s.device_id, s.secret, s.host, s.port, s.tls, s.api, s.mode, s.ssid) == (
+        "d1aaaa", SECRET_A, "192.168.1.173", 8883, True, "https://192.168.1.173", "wifi",
+        "plant-wifi")
     assert board.qr.endswith("/CTRL-8R-0001/AAAA") and board.serial == "SN-1"
     text = log.read_text(encoding="utf-8")
     assert "d1aaaa" in text and "24:6F:28:AA:BB:CC" in text
@@ -101,8 +108,10 @@ def test_a_provisioned_board_is_refused_and_the_next_board_gets_the_next_row(
     _once(port, codes, log)
     with pytest.raises(ProvisionError, match="factory yes"):
         _once(port, codes, log)                  # the same board again
+    _unlock(board)
     board.run("factory yes")                     # "the next board" on the same port
     assert _once(port, codes, log).device_id == "d2bbbb"     # never the first row twice
+    _unlock(board)
     board.run("factory yes")
     with pytest.raises(ProvisionError, match="every row"):
         _once(port, codes, log)
@@ -125,6 +134,16 @@ def test_the_command_line(port: str, codes: Path, tmp_path: Path,
                  "--log", str(tmp_path / "done.csv")]) == 0
     assert "OK  CTRL-8R-0001" in caplog.text and "AAAA-BBBB-CCCC" in caplog.text
     assert SECRET_A not in caplog.text
+
+
+def test_a_public_cleartext_broker_is_refused_before_the_board_is_opened() -> None:
+    class Silent:
+        def ask(self, line: str) -> str:
+            raise AssertionError(line)
+
+    with pytest.raises(ProvisionError, match="clear text"):
+        provision_one(Silent(), [], Path("unused.csv"), "COM9",
+                      Target("1.2.3.4", 1883, False, "http://1.2.3.4", None, None, ""))
 
 
 def test_an_export_without_credentials_is_explained(tmp_path: Path) -> None:

@@ -217,10 +217,39 @@ class CommandDefinition(_Strict):
     params: list[CommandParam] = Field(min_length=1, max_length=20)
 
 
+class RelaySetup(_Strict):
+    """Coil timing and the state after power returns.
+
+    The maker sets this on the product. The module menu does not. ``power_on`` is 0 (last
+    state), 1 (off) or 2 (on). ``interlock`` is the partner channel (1..8) or 0, and a pair
+    must point at each other.
+    """
+
+    min_interval_ms: int = Field(default=100, ge=0, le=10_000)
+    stagger_ms: int = Field(default=30, ge=0, le=1_000)
+    power_on: list[int] = Field(default_factory=lambda: [0, 0, 0, 0, 0, 0, 0, 0],
+                                min_length=8, max_length=8)
+    interlock: list[int] = Field(default_factory=lambda: [0, 0, 0, 0, 0, 0, 0, 0],
+                                 min_length=8, max_length=8)
+
+    @model_validator(mode="after")
+    def _pairs(self) -> RelaySetup:
+        for i, mode in enumerate(self.power_on):
+            if mode not in (0, 1, 2):
+                raise ValueError(f"power_on[{i}] is {mode}, not 0 (last), 1 (off) or 2 (on)")
+        for i, partner in enumerate(self.interlock):
+            if not 0 <= partner <= 8 or partner == i + 1:
+                raise ValueError(f"interlock[{i}] cannot be {partner}")
+            if partner and self.interlock[partner - 1] != i + 1:
+                raise ValueError(f"interlock[{i}] and channel {partner} must point at each other")
+        return self
+
+
 class ProductTemplate(_Strict):
     tags: list[TagDefinition] = Field(min_length=1, max_length=MAX_TAGS)
     bindings: dict[str, ProtocolBinding] = Field(min_length=1)
     commands: list[CommandDefinition] = Field(default_factory=list, max_length=50)
+    relays: RelaySetup | None = None
 
     @model_validator(mode="after")
     def _check(self) -> ProductTemplate:
@@ -252,6 +281,9 @@ class ProductTemplate(_Strict):
         if len(set(ckeys)) != len(ckeys):
             raise ValueError("duplicate command keys")
         self._check_climate()
+        if self.relays is not None and not any(re.fullmatch(r"relay_[1-8]", t.key)
+                                                for t in self.tags):
+            raise ValueError("relays is set, but the product has no relay_1..relay_8 channel")
         return self
 
     def _check_climate(self) -> None:
@@ -379,6 +411,20 @@ def diff_templates(old: ProductTemplate, new: ProductTemplate,
         breaking_changes.append(f"the {protocol} binding was removed")
     return {"added": added, "removed": removed, "changed": changed,
             "breaking": bool(breaking_changes), "breaking_changes": breaking_changes}
+
+
+def relay_payload(template: ProductTemplate) -> dict[str, Any] | None:
+    """The coil settings a relay module stores, or None when the product has no relay channel.
+
+    A product that does not set ``relays`` still sends the firmware's own defaults, so the
+    module menu is not a second place those values can be changed.
+    """
+    if not any(re.fullmatch(r"relay_[1-8]", tag.key) for tag in template.tags):
+        return None
+    board = template.relays or RelaySetup()
+    return {"minIntervalMs": board.min_interval_ms, "staggerMs": board.stagger_ms,
+            "items": [{"i": i, "powerOn": board.power_on[i], "interlock": board.interlock[i]}
+                      for i in range(8)]}
 
 
 # Platform devices report on change (and a heartbeat at least hourly), so a reading holds
