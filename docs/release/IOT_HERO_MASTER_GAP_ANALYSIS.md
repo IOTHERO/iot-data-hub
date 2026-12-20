@@ -195,3 +195,33 @@ Five domains (A–E) plus cross-cutting security (S) match `IOT_HERO_MASTER_COMP
 **Critical path:** GAP-FL-03…06, GAP-D-04/06, GAP-A-04/05 HIL, GAP-E-03, pentest (S1-017).
 
 Historical reports under `docs/release/` and `docs/mobile/` are **preserved**; this analysis supersedes their **status** fields where contradictions were found (see §2).
+
+---
+
+## 12. Phase 15 reconciliation (2026-12-20)
+
+**Superseded for acceptance status by:** `PHASE_15_REQUIREMENT_EVIDENCE_MATRIX.md` (full A–F + workflows).
+
+| P15 re-verification | Result |
+|---------------------|--------|
+| `check.py --quick --offline` | **872** passed (was 871 S3) |
+| Security bundle | **72** passed (was 71 P14) |
+| Remote CI | **PASS** @ `15c114e` |
+| Gap counts (P15 matrix) | ~35 PASS, ~28 CODE COMPLETE, ~22 LIMITED, ~8 OPEN, ~18 BLOCKED |
+
+**Unchanged critical path:** GAP-FL-03…06, GAP-D-04 (G-TRACE), GAP-A-04/05 HIL, GAP-E-03, S1-017, S2-002 / PS-01–PS-16, DR-01.
+
+---
+
+## 13. Phase 16 — Software readiness (2026-12-20)
+
+**Verdict:** **IMPLEMENTATION READY** — no **SOFTWARE INCOMPLETE** rows in `PHASE_16_IMPLEMENTATION_ACCEPTANCE_MATRIX.md`.
+
+| Re-verification | Result |
+|-----------------|--------|
+| Quick gate | **872** pass |
+| Security bundle | **72** pass |
+| Phase 6 MQTT/RPC suite | **20** pass (P16-TEST-01/02 stabilization) |
+| Hero MQTT RPC flake | **CLOSED** (test harness race, not protocol defect) |
+
+**Gap status relabel:** Prior **BLOCKED** hardware/FCM/pentest/prod items are **DEFERRED EXEC** — see `PHASE_16_DEFERRED_EXECUTION_REGISTER.md`; they do not indicate missing software implementation at P16 depth.

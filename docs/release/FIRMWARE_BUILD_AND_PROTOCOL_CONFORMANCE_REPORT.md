@@ -135,3 +135,15 @@ Covers Hero `v1/device/...`, TiTi `d/...`, hub `h/...`, command lifecycle, ident
 - `IOT_HERO_COMPLETION_TRACKER.md`
 - `IOT_HERO_FINAL_ACCEPTANCE_REPORT.md`
 - `docs/firmware/FIRMWARE_FINAL_STATUS.md` (build row 2026-12-19)
+
+---
+
+## 11. Phase 15 firmware status (2026-12-20)
+
+| Item | P15 status |
+|------|------------|
+| PIO hub build | **Not re-run** — P13 evidence valid (`a4781c85…`, 86.3% flash) |
+| HIL / OTA rollback | **BLOCKED** — `PHASE_13_FIRMWARE_HIL_OTA_ACCEPTANCE_REPORT.md` |
+| Acceptable for product sign-off | **NO** until HIL-02/03 close |
+
+See `PHASE_15_REQUIREMENT_EVIDENCE_MATRIX.md` §A.

@@ -136,3 +136,15 @@ The product ships **four UIs on one hub**: customer smart home (`app/`), custome
 3. **Cross-package** — when integration pytest completes, record exit code in tracker.
 
 **Do not declare IOT HERO production-ready** without device FCM, fresh APK, and closed browser matrix above.
+
+---
+
+## 9. Phase 16 — Software readiness (2026-12-20)
+
+| Surface | Software verification |
+|---------|----------------------|
+| Customer `/app/` static + i18n | **59** frontend pytest **PASS** |
+| Maker `/maker/` | `test_maker.py` + maker API tests **PASS** |
+| Engineering `/` | Covered by frontend suite |
+| Browser SAT (C2b) | **Historical** — not re-run P16; optional SW-03 |
+| Product acceptance | **NOT** claimed — EXEC stage for FCM/HIL/prod |

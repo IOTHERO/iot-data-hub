@@ -1,6 +1,6 @@
 # IOT HERO — Final Acceptance Report
 
-**Report date:** 2026-12-19  
+**Report date:** 2026-12-20 (superseded in detail by Phase 15 master report)  
 **Product verdict:** **NOT ACCEPTED / NOT COMPLETE**  
 **Reason:** Required runtime acceptance for Android FCM push, fresh release APK, hub FCM configuration with live PushRouter, iOS, hardware firmware SAT, and authorized production deployment are incomplete or blocked on operator prerequisites.
 
@@ -120,6 +120,8 @@ Industrial IoT Data Hub with **IOT HERO** customer experience:
 - **Package S3:** Repository-wide gap reconciliation; consolidated roadmap **R1–R6**; claim validation (alarm ack, `getValues`, test counts); S3 re-verification — quick gate **871**, frontend **59**, flutter **49**, dirty-tree hub tests **17** (`IOT_HERO_MASTER_GAP_ANALYSIS.md`, `IOT_HERO_FINAL_REMAINING_WORK_PLAN.md`).
 - **Phase 11:** Release traceability audit — **158** working-tree changes vs `a4f3800`; gitignore fix for `docs/release/`; CI `platform` branch; RC manifest; stale APK **disallowed**; local gates PASS; **remote CI not run** (`PHASE_11_REPOSITORY_STABILIZATION_REPORT.md`).
 - **Phase 12:** Pushed `94ae943` + `22ca775` to `origin/platform`; **ci** ubuntu **1319** / windows **1322** pass; **mobile** CI pass; fresh APK SHA `ded9978f…` (debug-signed) (`PHASE_12_CI_VERIFICATION_REPORT.md`).
+- **Phase 13:** FCM/device **BLOCKED** (no JSON, no device, no G3); **G5 DONE**; hub firmware build **SUCCESS** SHA `a4781c85…`; HIL/OTA **BLOCKED** (`PHASE_13_ANDROID_FCM_ACCEPTANCE_REPORT.md`).
+- **Phase 14:** Security reassessment; **71** + **872** tests; S1-018 extended; pentest/prod checklists — **NOT SECURE** (`PHASE_14_COMPREHENSIVE_SECURITY_REPORT.md`).
 
 ---
 
@@ -143,3 +145,37 @@ Industrial IoT Data Hub with **IOT HERO** customer experience:
 | Product owner (Peyman) | — | — | Pending |
 
 **Automated agent status:** Documentation and dependency-safe code fix (AGP) only; **does not constitute product sign-off.**
+
+---
+
+## 8. Phase 15 reconciliation (2026-12-20)
+
+**Authoritative Phase 15 verdict:** **CONDITIONAL NOT ACCEPTED** — see `PHASE_15_MASTER_FINAL_ACCEPTANCE_REPORT.md`.
+
+| P15 evidence | Result |
+|--------------|--------|
+| `check.py --quick --offline` | **872** passed (local dirty tree @ `15c114e`) |
+| Security integration bundle | **72** passed |
+| Frontend pytest | **59** passed |
+| Flutter test | **49** passed |
+| Remote CI @ `15c114e` | **success** [50511073196](https://github.com/IOTHERO/iot-data-hub/actions/runs/50511073196) |
+| PS-01–PS-16 | **OPEN** (not executed on production) |
+| Gates G1–G4, HIL, S1-017, DR-01, DEPLOY-01 | **BLOCKED/OPEN** |
+
+Requirement matrix: `PHASE_15_REQUIREMENT_EVIDENCE_MATRIX.md`. Remaining gates: `PHASE_15_FINAL_REMAINING_GATES.md`.
+
+---
+
+## 9. Phase 16 — Software readiness (2026-12-20)
+
+**Policy:** Physical and operational acceptance **deferred** by product owner.
+
+| Item | Result |
+|------|--------|
+| Implementation verdict | **IMPLEMENTATION READY** — see `PHASE_16_FINAL_SOFTWARE_READINESS_REPORT.md` |
+| Product acceptance | **Still NOT ACCEPTED** (unchanged Phase 15 gates → `PHASE_16_DEFERRED_EXECUTION_REGISTER.md`) |
+| Software defects fixed | P16-TEST-01/02 (phase 6 integration races) |
+| `check.py --quick` | **872** passed |
+| Phase 6 integration suite | **20** passed (stabilized) |
+
+This section does **not** declare production-ready or physically verified.

@@ -1,7 +1,7 @@
 # IOT HERO — Completion Tracker
 
-**Last updated:** 2026-12-19 (Phase 12 git release preparation)  
-**Verifier:** agent baseline pass (git `a4f3800` + dirty tree inspection)
+**Last updated:** 2026-12-20 (Phase 16 software readiness)  
+**Verifier:** `platform` @ `15c114e`; P16 `check.py` **872** pass; security **72**; phase6 **20**×2 pass after P16-TEST fix
 
 **Legend (primary — aligns with gap analysis):**  
 - **DONE** — implementation and required evidence verified  
@@ -46,6 +46,9 @@
 | Multi-node rate limit scope test | **TESTED** | S1-018; `test_rate_limit_node_scope.py` |
 | Platform pentest integration (local) | **TESTED** | 6 passed — **not** CI substitute |
 | Linux CI `test` job log (ubuntu) | **DONE** | `94ae943` / `22ca775`; run 50506152788 |
+| Phase 14 security bundle | **DONE** | 71 integration pass; quick **872** |
+| External pentest (S1-017) | **OPEN** | scope ready `PHASE_14_PENTEST_READINESS_REPORT.md` |
+| Production security SAT (S2-002) | **BLOCKED** | `PHASE_14_PRODUCTION_SECURITY_ACCEPTANCE.md` |
 | External pentest | **OPEN** | operator |
 | Production security SAT | **BLOCKED** | S2-002; no prod deploy |
 | FCM live security SAT | **BLOCKED** | G1–G4 |
@@ -66,6 +69,8 @@
 | OTA HTTPS + hash | CODE | no OTA download run |
 | OTA boot confirm (60 s mark valid) | **CODE** | `hub.ino` / module sketches |
 | OTA rollback demo | **BLOCKED** | bad-image HIL required |
+| Phase 13 hub PIO build | **DONE** | 2026-12-20 flash 86.3%; bin SHA `a4781c85…` |
+| Phase 13 FCM/device SAT | **BLOCKED** | G1–G4 prerequisites |
 | Flash encryption | BLOCKED | no fused hardware |
 | GSM SIM800L | CODE | no module attached |
 | GSM MC60/EC200U | BLOCKED | hardware evidence |
@@ -190,7 +195,7 @@
 | Gate | Status | Operator action |
 |------|--------|-----------------|
 | G2 Firebase JSON | BLOCKED | Place `google-services.json`; enable Gradle plugin per `FIREBASE_STAGING.md` |
-| G-build | OPEN | AGP 9.1.1; `flutter build apk --release` |
+| G-build | **PARTIAL** | CI APK @ `22ca775` SHA `ded9978f…`; prod sign **BLOCKED** |
 | G1 device | BLOCKED | Connect phone; approve install |
 | G3 hub secrets | BLOCKED | Create `.phase85/staging-push.env`; backup DB; restart hub |
 | G4 one notification | BLOCKED | Trigger alarm; verify `sent` in delivery log |
@@ -263,10 +268,55 @@
 | Operator git approval | **DONE** | 2026-12-19 |
 | Final release SHA | **DONE** | tip `22ca775`, body `94ae943` |
 | Ubuntu CI on final SHA | **DONE** | **1319** pass @ `94ae943`; green @ `22ca775` |
-| Mobile CI (G5) | **PARTIAL** | PASS @ `22ca775`; APK SHA `ded9978f…` (debug sign) |
+| Mobile CI (G5) | **DONE** | PASS @ `22ca775`; APK SHA `ded9978f…` (debug sign) |
 
 ### Stale APK (do not accept)
 
 | Path | SHA-256 prefix | Valid? |
 |------|----------------|--------|
 | `.phase85/phase92-apk/app-release.apk` | `36aaa93a…` | **NO** |
+
+---
+
+## Phase 14 — Security hardening
+
+| Item | Status | Reference |
+|------|--------|-----------|
+| Comprehensive security report | **DONE** | `PHASE_14_COMPREHENSIVE_SECURITY_REPORT.md` |
+| Remediation register | **DONE** | `PHASE_14_SECURITY_REMEDIATION_REGISTER.md` |
+| PS-01–PS-16 checklist | **DONE** (procedure) | `PHASE_14_PRODUCTION_SECURITY_ACCEPTANCE.md` |
+| Pentest readiness | **DONE** | `PHASE_14_PENTEST_READINESS_REPORT.md` |
+| Security bundle | **DONE** | **72** integration pass P15 (was **71** P14) |
+| Quick gate | **DONE** | **872** passed P15 |
+| Git push of P14 docs | **OPEN** | Dirty tree — **G-TRACE** |
+
+---
+
+## Phase 15 — Final acceptance & production readiness
+
+| Deliverable | Status | Reference |
+|-------------|--------|-----------|
+| Master final acceptance report | **DONE** | `PHASE_15_MASTER_FINAL_ACCEPTANCE_REPORT.md` |
+| Requirement evidence matrix | **DONE** | `PHASE_15_REQUIREMENT_EVIDENCE_MATRIX.md` |
+| Production readiness report | **DONE** | `PHASE_15_PRODUCTION_READINESS_REPORT.md` |
+| Disaster recovery acceptance | **DONE** (procedure + code review) | `PHASE_15_DISASTER_RECOVERY_ACCEPTANCE_REPORT.md` |
+| Final remaining gates | **DONE** | `PHASE_15_FINAL_REMAINING_GATES.md` |
+| Product accepted | **NO** | **CONDITIONAL** — gates in remaining gates doc |
+| DR drill DR-01 | **BLOCKED** | No scratch DB session authorized |
+| PS-01–PS-16 executed | **OPEN** | All **OPEN** on live target |
+| Pentest S1-017 | **OPEN** | Vendor |
+| Git commit P13–FINAL | **IN PROGRESS** | Closure mission authorized 2026-12-20 |
+
+---
+
+## Phase 16 — Software implementation readiness
+
+| Deliverable | Status | Reference |
+|-------------|--------|-----------|
+| Final software readiness report | **DONE** | `PHASE_16_FINAL_SOFTWARE_READINESS_REPORT.md` |
+| Implementation acceptance matrix | **DONE** | `PHASE_16_IMPLEMENTATION_ACCEPTANCE_MATRIX.md` |
+| Deferred execution register | **DONE** | `PHASE_16_DEFERRED_EXECUTION_REGISTER.md` |
+| Remaining software work | **DONE** | `PHASE_16_REMAINING_SOFTWARE_WORK.md` |
+| Engineering implementation verdict | **READY** | Physical/ops **DEFERRED** by owner |
+| P16 test stabilization | **DONE** | P16-TEST-01/02 phase6 MQTT races |
+| Product final acceptance | **NO** | Use EXEC register for closure |

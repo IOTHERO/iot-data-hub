@@ -1,8 +1,9 @@
 # IOT HERO — Master Completion Plan
 
-**Baseline verified:** 2026-12-19  
-**Git:** branch `platform`, HEAD `a4f3800` (`docs(hero): Phase 8.13-9.2 acceptance reports…`)  
-**Working tree:** large dirty set (firmware, hub, mobile push 9.9–10.5, `backend/push_router.py`, etc.) — preserve unrelated changes; no commit unless operator requests.
+**Baseline verified:** 2026-12-20 (Phase 16)  
+**Git:** branch `platform`, HEAD `15c114e` (= `origin/platform`); release code `22ca775`  
+**Working tree:** Phase 13–16 docs + tests **uncommitted** — **SW-01** / **G-TRACE** needs authorization.  
+**Implementation verdict (P16):** **READY** — physical/ops **deferred** (`PHASE_16_DEFERRED_EXECUTION_REGISTER.md`).
 
 This plan orders work by **dependency**. Status labels: **DONE** (verified), **CODE** (implemented; runtime SAT pending), **BLOCKED** (external prerequisite), **OPEN** (safe to implement next).
 
@@ -187,6 +188,24 @@ This plan orders work by **dependency**. Status labels: **DONE** (verified), **C
 
 ---
 
+## Phase 13 — Android/FCM & firmware acceptance (2026-12-20)
+
+- [x] P13: Source audit; PIO hub build; regression tests; G5 confirmed; G1–G4 **BLOCKED**.
+- [ ] P13 (operator): G2→G3→G1→G4 live FCM; firmware HIL per OTA plan.
+
+**Verdict:** **BLOCKED** on external gates — see `PHASE_13_*_ACCEPTANCE_REPORT.md`.
+
+---
+
+## Phase 14 — Security hardening & pentest readiness (2026-12-20)
+
+- [x] P14: Threat model; remediation register; prod security checklist; pentest readiness; S1-018 test extension.
+- [ ] P14 (operator): Independent pentest; production PS-01–PS-16 SAT.
+
+**Verdict:** **NOT SECURE** — internal tests pass; external/prod evidence **OPEN**.
+
+---
+
 ## Package E — Production readiness
 
 **Sources:** `deploy/docker-compose.yml`, `deploy/setup.sh`, `docs/fa/install-docker-wsl.md`, `docs/backend.md`, `scripts/windows/install.ps1`.
@@ -243,4 +262,13 @@ This plan orders work by **dependency**. Status labels: **DONE** (verified), **C
 | `PHASE_11_CI_ACCEPTANCE_REPORT.md` | Local vs remote CI (OPEN) |
 | `PHASE_12_RELEASE_TRACEABILITY_REPORT.md` | P12 audit + local tests |
 | `PHASE_12_GIT_RELEASE_MANIFEST.md` | Authorized commit/push instructions |
-| `PHASE_12_CI_VERIFICATION_REPORT.md` | Remote CI evidence (OPEN) |
+| `PHASE_12_CI_VERIFICATION_REPORT.md` | Remote CI evidence @ `22ca775` |
+| `PHASE_13_*_REPORT.md` | FCM, firmware HIL, cross-domain (BLOCKED gates) |
+| `PHASE_14_*` | Security, PS checklist, pentest readiness |
+| `PHASE_15_MASTER_FINAL_ACCEPTANCE_REPORT.md` | **Final product acceptance verdict (CONDITIONAL)** |
+| `PHASE_15_REQUIREMENT_EVIDENCE_MATRIX.md` | Requirement → evidence (authoritative P15) |
+| `PHASE_15_FINAL_REMAINING_GATES.md` | Open gates G-TRACE, G1–G4, HIL, S1-017, DR-01, DEPLOY-01 |
+| `PHASE_16_FINAL_SOFTWARE_READINESS_REPORT.md` | **Implementation READY** (not final product acceptance) |
+| `PHASE_16_IMPLEMENTATION_ACCEPTANCE_MATRIX.md` | Software-level status per domain A–M |
+| `PHASE_16_DEFERRED_EXECUTION_REGISTER.md` | EXEC-* physical/ops stage |
+| `PHASE_16_REMAINING_SOFTWARE_WORK.md` | SW-01 traceability + optional hardening |

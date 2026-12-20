@@ -170,7 +170,10 @@ No production configuration changed.
 
 ## 11. Recommended next package
 
-**S2 / D1 (2026-12-19):** `IOT_HERO_PRODUCTION_SECURITY_READINESS_REPORT.md`, OTA plan, pentest scope delivered; local `test_platform_pentest` **6 passed**; Hero RPC + rate-limit tests added. **Still open:** ubuntu **ci** job log (authorized push); production checklist on target env; external pentest execution; FCM G2–G4; OTA negative HIL on bench.
+**S2 / D1 (2026-12-19):** Production readiness report; CI green @ `94ae943`/`22ca775` (Phase 12).  
+**Phase 14 (2026-12-20):** Threat model; security bundle **71** passed; quick gate **872**; prod checklist `PHASE_14_PRODUCTION_SECURITY_ACCEPTANCE.md`; pentest readiness package. **Still open:** S1-017 external pentest; S2-002 prod SAT; S1-008 staging discipline; FCM G1–G4; OTA HIL.
+
+**Phase 15 (2026-12-20):** Security bundle **72** passed; quick gate **872** re-run; PS-01–PS-16 all **OPEN** on live target (not executed). Pentest engagement package unchanged — **S1-017 OPEN**. See `PHASE_15_PRODUCTION_READINESS_REPORT.md` §3.
 
 ---
 

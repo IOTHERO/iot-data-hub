@@ -1,10 +1,10 @@
 # Firmware final status
 
-Date: 2026-12-15 (build rows); 2026-12-19 (Package A1 command recovery). Phase 5 was not started. No board was flashed.
+Date: 2026-12-15 (build rows); 2026-12-19 (Package A1 command recovery); 2026-12-20 (Phase 16 software readiness). No board was flashed.
 
 | Item | Class |
 |---|---|
-| Hub firmware clean build | BUILD VERIFIED (2026-12-19 PIO: 86.3% app flash, 17.6% RAM — see `FIRMWARE_BUILD_AND_PROTOCOL_CONFORMANCE_REPORT.md`) |
+| Hub firmware clean build | BUILD VERIFIED (2026-12-20 PIO rebuild SHA-256 `8e781ed2…`; 2026-12-19 86.3% flash — see `FIRMWARE_BUILD_AND_PROTOCOL_CONFORMANCE_REPORT.md`) |
 | Output firmware (`TiTiRelay8.ino.bin` 1,488,832 bytes; sketch 1,488,680 bytes, 75%; RAM 67,044 bytes, 20%) | BUILD VERIFIED |
 | Input firmware (`TiTiInput8.ino.bin` 1,479,072 bytes; sketch 1,478,920 bytes, 75%; RAM 66,252 bytes, 20%) | BUILD VERIFIED |
 | Offline journal, priority, checksum, torn slot | IMPLEMENTED AND TESTED on the host. BUILD VERIFIED in the hub image |

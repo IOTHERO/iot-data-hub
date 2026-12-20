@@ -1,13 +1,17 @@
 # IOT HERO — Production Deployment Runbook
 
-**Version:** 1.0 (2026-12-19)  
-**Status:** **Procedure only — not executed** in the completion mission.
+**Version:** 1.1 (2026-12-20, Phase 15)  
+**Status:** **Procedure only — not executed** in the completion mission.  
+**DR acceptance:** `docs/release/PHASE_15_DISASTER_RECOVERY_ACCEPTANCE_REPORT.md` (drill **DR-01** deferred — `PHASE_16_DEFERRED_EXECUTION_REGISTER.md` EXEC-14).  
+**Software readiness:** `PHASE_16_FINAL_SOFTWARE_READINESS_REPORT.md` (deploy **not** implied).
 
 Use this runbook for **Linux/WSL production** (`deploy/`) or **Windows bundle** (`scripts/windows/`). Pick **one** target per deployment; do not mix secrets across environments.
 
 ---
 
 ## 0. Authorization checklist (required before execution)
+
+**Production security SAT:** measurable checklist in `docs/release/PHASE_14_PRODUCTION_SECURITY_ACCEPTANCE.md` (PS-01–PS-16). Code CI pass does not substitute.
 
 - [ ] Named production host(s), DNS, and maintenance window approved  
 - [ ] `deploy/.env` or Windows service env created from **production** secrets (never from `.phase85/e2e.env`)  
@@ -140,8 +144,8 @@ For plants without Docker:
 2. Place production `google-services.json` in `mobile/android/app/`.  
 3. Enable Google Services plugin per `docs/mobile/FIREBASE_STAGING.md` (same steps for prod with prod JSON).  
 4. Configure release signing in `mobile/android/app/build.gradle.kts` (keystore via env或 local properties — **not** in git).  
-5. `flutter build apk --release` or `appbundle`.  
-6. Record **SHA-256** in tracker; distribute via store or MDM.
+5. `flutter build apk --release` or `appbundle` — if local CDN fails, use **`mobile` CI artifact** `titiswitch-flutter-apk` (debug-signed unless Actions keystore secrets set).  
+6. Record **SHA-256** in tracker; distribute via store or MDM. **Production:** require release keystore (not CI debug APK).
 
 **AGP:** Flutter 3.50+ requires Android Gradle Plugin **≥ 9.1.1** (`mobile/android/settings.gradle.kts`).
 

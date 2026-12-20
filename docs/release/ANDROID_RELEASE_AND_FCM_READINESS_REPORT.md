@@ -159,3 +159,16 @@ D:\Tools\flutter\bin\flutter.bat build apk --release
 After **G-build** via CI or VPN: execute **G2 → G1 → G3 → G4** as a single staging SAT window, then update `PHASE_9_STATUS.md` and acceptance report with device + `sent` evidence. Until then, continue **Package C** customer web/SSE gaps (alarm ack browser SAT) in parallel with operator-gated mobile work.
 
 **Do not declare IOT HERO complete.**
+
+---
+
+## 7. Phase 16 — Software implementation readiness (2026-12-20)
+
+**Policy:** Device install and live FCM **deferred** to execution stage.
+
+| Item | P16 status |
+|------|------------|
+| FCM client source | **IMPLEMENTED AND VERIFIED** (`flutter test` 49/49) |
+| PushRouter / API | **IMPLEMENTED AND VERIFIED** (pytest) |
+| G1–G4 / G-build | **DEFERRED** → `PHASE_16_DEFERRED_EXECUTION_REGISTER.md` EXEC-07–11 |
+| Implementation verdict | **READY** for later EXEC — not physical acceptance |

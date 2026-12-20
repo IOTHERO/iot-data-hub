@@ -26,9 +26,9 @@
 | S1-015 | Low | CI | `check.py --quick` excludes `@integration` (pentest, platform pentest, MC UDP) | **ACCEPTED** | Full CI |
 | S1-016 | Info | Windows CI | `test_mc.py` UDP `WinError 10013` on some hosts | **BLOCKED** (env) | Linux CI |
 | S1-017 | Info | Assessment | No independent third-party penetration test | **OPEN** | Operator |
-| S1-018 | Low | Rate limit | Per-IP login and device-auth throttles in-memory (per node) | **DOCUMENTED** | `test_rate_limit_node_scope.py` |
+| S1-018 | Low | Rate limit | Per-IP login and device-auth throttles in-memory (per node) | **DOCUMENTED** | `test_rate_limit_node_scope.py` (P14: login IP scope) |
 | S1-019 | Low | Push | Notification bodies may include alarm text — users see what server sends | **MITIGATED** | RBAC on source |
-| S2-001 | Info | CI | No recorded ubuntu `ci` job log for current tree — cannot sign off Linux integration | **OPEN** | Authorized push |
+| S2-001 | Info | CI | Ubuntu full pytest on release SHA | **DONE** | Phase 12 run 50506152788 (`1319` pass) |
 | S2-002 | Info | Production | `deploy/setup.sh` secrets checklist not executed against prod/staging | **BLOCKED** | Operator SAT |
 
 ---
@@ -110,3 +110,15 @@
 ## Entries mapped from `docs/security-assessment.md` (phase 6)
 
 Findings **S1-003** through **S1-007** remain valid; fixes are in tree and covered by `tests/api/test_pentest.py` and load tests.
+
+---
+
+## Phase 15 register reconciliation (2026-12-20)
+
+No new findings opened in Phase 15. **S1-017** remains **OPEN** (independent pentest not executed). **S2-002** / **PS-01–PS-16** remain **OPEN** on production (procedure only). Security regression: quick gate **872** + integration bundle **72** passed on local tree @ `15c114e` + dirty P14 test. Authoritative gate list: `PHASE_15_FINAL_REMAINING_GATES.md`.
+
+---
+
+## Phase 16 register note (2026-12-20)
+
+Internal security re-run: **72** integration + quick **872** pass. **S1-017** and **S2-002** reclassified as **deferred execution** (Phase 16 owner policy) — not software incomplete. Pentest scope unchanged. See `PHASE_16_DEFERRED_EXECUTION_REGISTER.md` EXEC-12/13.

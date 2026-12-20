@@ -92,3 +92,15 @@ Status: **IMPLEMENTED** | **TESTED** | **PARTIAL** | **OPEN** | **N/A**
 ## 7. Change policy
 
 No topic renames or silent payload changes in A2/B3. This matrix documents **actual** contracts only.
+
+---
+
+## 8. Phase 15 (2026-12-20)
+
+Matrix rows **unchanged** — P15 re-ran `test_hero_mqtt_acl.py`, `test_hero_rpc_scope.py`, and security bundle **72/72** with no contract drift. Hardware/conformance sign-off remains **BLOCKED** (HIL). Cross-reference: `PHASE_15_REQUIREMENT_EVIDENCE_MATRIX.md` §B.
+
+---
+
+## 9. Phase 16 (2026-12-20)
+
+**Software:** Phase 6 suite **20/20** (including Hero MQTT RPC e2e after P16-TEST-01). **Physical** conformance sign-off → `PHASE_16_DEFERRED_EXECUTION_REGISTER.md` EXEC-01+.

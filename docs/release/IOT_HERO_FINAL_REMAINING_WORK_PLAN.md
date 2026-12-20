@@ -20,7 +20,15 @@
 | **R6 — Production launch** | Deploy + DR | R5, operator | Health, backup/restore drill, monitor (GAP-E-03,04) |
 | **R7 — Optional iOS** | Mac + Apple Dev | Product decision | TestFlight smoke (GAP-FL-08) |
 
-**Recommended order:** **R1** → **R2** ∥ **R4** (parallel teams) → **R3** → **R5** → **R6**. **R7** only if product scope requires iOS at launch.
+**Recommended order:** **R1** ✅ → **R2** partial (CI APK) → **R3 operator session** (G2–G4) ∥ **R4** HIL when boards ready → **R5** → **R6**. **R7** only if iOS required.
+
+**Phase 13 note:** G5 complete @ `22ca775`; next blocking step is **operator G2 + G3 authorization**.
+
+**Phase 14 note:** Internal security bundle **71** + quick **872**; pentest scope + PS checklist ready — execute **R5** (vendor) and **R6** (PS-01–PS-16) on target.
+
+**Phase 15 note:** Final acceptance consolidated in `PHASE_15_MASTER_FINAL_ACCEPTANCE_REPORT.md`. **G-TRACE** (commit P13–P15) precedes claiming CI on latest docs. **DR-01** scratch restore is part of **R6**. Product remains **NOT ACCEPTED**.
+
+**Phase 16 note:** **Implementation READY** at software level (`PHASE_16_FINAL_SOFTWARE_READINESS_REPORT.md`). R1–R7 unchanged but **physical rows** moved to `PHASE_16_DEFERRED_EXECUTION_REGISTER.md` (**EXEC-***). Remaining **software-only** work: `PHASE_16_REMAINING_SOFTWARE_WORK.md` (**SW-01** commit priority).
 
 ---
 
