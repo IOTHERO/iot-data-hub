@@ -11,8 +11,9 @@
 | Branch | `platform` |
 | Remote | `origin` → `https://github.com/cmuiran/iot-data-hub.git` |
 | Pre-closure HEAD | `15c114ebeacdf3ddc6ce0ed838549e2f1b36feaa` |
-| Closure commits | `88f7f9d` (tests), `06c4eb6` (docs) — **tip** `06c4eb611fbfb774aed7d2813e4b1e1021b3404f` |
-| Push confirmed | **YES** `origin/platform` → `06c4eb6` (2026-12-20) |
+| Closure commits | `88f7f9d` (tests), `06c4eb6` (docs bundle), `36e7224` (CI evidence) |
+| **Tip SHA** | `36e722487afcb2121718b95c7dcc63f18839f595` |
+| Push confirmed | **YES** `origin/platform` (2026-12-20) |
 | Unrelated dirty files | **None** — `git status` clean after push |
 
 ### Commits in closure (intended)
@@ -35,12 +36,13 @@ Excluded: `.phase85/`, `.env`, credentials, `google-services.json`, `.pio/` buil
 | Workflow | Trigger | Run ID | SHA | Conclusion |
 |----------|---------|--------|-----|------------|
 | `ci` | push `platform` | [50594608631](https://github.com/IOTHERO/iot-data-hub/actions/runs/50594608631) | `06c4eb6` | **success** |
-| `mobile` | — | *(not triggered — docs-only push; paths filter)* | `22ca775` | last green @ P12 |
+| `ci` | push `platform` (tip docs) | [50596528211](https://github.com/IOTHERO/iot-data-hub/actions/runs/50596528211) | `36e7224` | **success** |
+| `mobile` | — | *(not triggered — no `mobile/**` changes)* | `22ca775` | last green @ Phase 12 |
 
-**CI jobs @ `06c4eb6`:** lint **pass**; test **ubuntu** **1320** passed, 5 skipped (~9m28s); test **windows** **1323** passed, 2 skipped (~19m50s); package/loadtest/docker skipped per workflow rules.
+**CI jobs (representative @ `06c4eb6`):** lint **pass**; ubuntu **1320** passed, 5 skipped; windows **1323** passed, 2 skipped.
 
 **Verdict B (Repository / Git):** **COMMITTED AND PUSHED**  
-**Verdict C (CI):** **PASS** on closure SHA for required `ci` workflow
+**Verdict C (CI):** **PASS** on tip `36e7224` and on software/docs bundle `06c4eb6`
 
 ---
 
