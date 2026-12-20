@@ -2,8 +2,8 @@
 
 **Baseline verified:** 2026-12-20 (Phase 16)  
 **Git:** branch `platform`, HEAD `15c114e` (= `origin/platform`); release code `22ca775`  
-**Working tree:** Phase 13–16 docs + tests **uncommitted** — **SW-01** / **G-TRACE** needs authorization.  
-**Implementation verdict (P16):** **READY** — physical/ops **deferred** (`PHASE_16_DEFERRED_EXECUTION_REGISTER.md`).
+**Closure tip:** `06c4eb6` on `origin/platform` — CI [50594608631](https://github.com/IOTHERO/iot-data-hub/actions/runs/50594608631).  
+**Software verdict:** **IMPLEMENTATION READY** — physical/ops **DEFERRED** (`FINAL_DEFERRED_EXECUTION_REGISTER.md`).
 
 This plan orders work by **dependency**. Status labels: **DONE** (verified), **CODE** (implemented; runtime SAT pending), **BLOCKED** (external prerequisite), **OPEN** (safe to implement next).
 

@@ -14,7 +14,7 @@
 | SW-04 | Flutter 3.50 Material deprecation cleanup | Low | OPEN |
 | SW-05 | Record fresh Arduino builds for 8DO/8DI | Low | OPEN |
 
-**SW-01 (commit/push P13–16 + tests):** **DONE** in closure mission — verify in `FINAL_REPOSITORY_AND_CI_CLOSURE_REPORT.md`.
+**SW-01 (commit/push P13–16 + tests):** **DONE** — tip `06c4eb6`; CI [50594608631](https://github.com/IOTHERO/iot-data-hub/actions/runs/50594608631).
 
 ---
 

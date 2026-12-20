@@ -305,7 +305,8 @@
 | DR drill DR-01 | **BLOCKED** | No scratch DB session authorized |
 | PS-01–PS-16 executed | **OPEN** | All **OPEN** on live target |
 | Pentest S1-017 | **OPEN** | Vendor |
-| Git commit P13–FINAL | **IN PROGRESS** | Closure mission authorized 2026-12-20 |
+| Git commit P13–FINAL | **DONE** | `88f7f9d` + `06c4eb6` pushed `origin/platform` |
+| CI @ closure tip | **DONE** | [50594608631](https://github.com/IOTHERO/iot-data-hub/actions/runs/50594608631) **success** @ `06c4eb6` |
 
 ---
 

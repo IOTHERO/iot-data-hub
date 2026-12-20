@@ -69,6 +69,7 @@ No additional reproducible software defects found in final audit.
 
 ## 6. Traceability
 
-**Authoritative commit SHA for software + docs baseline:** recorded in `FINAL_REPOSITORY_AND_CI_CLOSURE_REPORT.md` after push.
+**Authoritative closure tip:** `06c4eb611fbfb774aed7d2813e4b1e1021b3404f` (tests `88f7f9d`).  
+**CI:** [run 50594608631](https://github.com/IOTHERO/iot-data-hub/actions/runs/50594608631) **success** — ubuntu **1320** passed, 5 skipped; windows **pass** (full integration matrix).
 
 Historical CI at `15c114e` / `22ca775` does **not** supersede CI on the closure tip without a green run on that SHA.
