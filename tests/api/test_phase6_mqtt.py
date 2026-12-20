@@ -94,10 +94,14 @@ async def test_hero_rpc_mqtt_end_to_end(backend: Backend) -> None:
     assert r.status_code == 200, r.text
     tag = f"platform.devices.{device_id}.relay_1"
     sim = NativeDeviceSim(device_id, secret, {"relay_1": False})
+    ready = asyncio.Event()
     async with mqtt_stack(b) as (broker, _):
-        async with running(sim.run_mqtt(broker.host, broker.port, hero_rpc=True)):
-            await write(b, sara, tag, True)
-            await b.wait(lambda: sim.values.get("relay_1") is True)
+        async with running(sim.run_mqtt(broker.host, broker.port, hero_rpc=True, ready=ready)):
+            await ready.wait()
+            await b.wait(lambda: tag in b.services.hub.latest)
+            result = await write(b, sara, tag, True)
+            assert result["result"] == "applied", result
+            assert sim.values.get("relay_1") is True
             hist = await commands(b, sara, device_id)
             assert hist[0]["lifecycle"] in ("EXECUTING", "DONE", "SENT", "RECEIVED")
             assert hist[0]["status"] in ("executed", "confirmed", "delivered", "sent")

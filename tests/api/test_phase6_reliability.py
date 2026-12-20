@@ -165,8 +165,11 @@ async def test_late_rpc_ack_after_timeout_is_ignored(backend: Backend) -> None:
     sim = NativeDeviceSim(device_id, secret, {"relay_1": False})
     sim.silent = True
     tag = f"platform.devices.{device_id}.relay_1"
+    ready = asyncio.Event()
     async with mqtt_stack(b) as (broker, _):
-        async with running(sim.run_mqtt(broker.host, broker.port)):
+        async with running(sim.run_mqtt(broker.host, broker.port, ready=ready)):
+            await ready.wait()
+            await b.wait(lambda: tag in b.services.hub.latest)
             result = await write(b, sara, tag, True)
             cid = str(result["request_id"])
             assert result["result"] == "timeout"
