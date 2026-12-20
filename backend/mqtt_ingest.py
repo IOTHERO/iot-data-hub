@@ -12,6 +12,12 @@ One subscription for all devices (not a connection per device):
     <prefix>d/<id>/ota      hub -> device   a firmware offer
     <prefix>d/<id>/cmd      hub -> device   {"command_id": ..., "tag": ..., "value": ...}
 
+    IOT HERO (optional, same auth and ACL hooks)::
+
+    <prefix>v1/device/<id>/attributes       device -> hub   flat JSON (mapped to telemetry)
+    <prefix>v1/device/<id>/rpc/request/+    hub -> device   RPC offers (subscribe)
+    <prefix>v1/device/<id>/rpc/response/+   device -> hub   RPC results
+
 With HUB_PLATFORM_SHARED_GROUP the hub subscribes as ``$share/<group>/...`` so several hub
 nodes share the load. The device id in the topic is trusted because the broker only lets a
 device use its own topics: configure the broker's HTTP authentication and ACL hooks to
@@ -49,7 +55,7 @@ class MqttIngest:
         self.client: aiomqtt.Client | None = None
         self.connected = False
         self._task: asyncio.Task[None] | None = None
-        self.counters = {"messages": 0, "dropped": 0}
+        self.counters = {"messages": 0, "dropped": 0, "reconnects": 0}
 
     def _client(self) -> aiomqtt.Client:
         b = self.broker
@@ -79,6 +85,10 @@ class MqttIngest:
                     self.client = client
                     for kind in ("telemetry", "state", "ack", "ota/status", "pairing", "local_log"):
                         await client.subscribe(f"{self.shared}{self.prefix}d/+/{kind}", qos=1)
+                    await client.subscribe(f"{self.shared}{self.prefix}v1/device/+/attributes",
+                                           qos=1)
+                    await client.subscribe(f"{self.shared}{self.prefix}v1/device/+/rpc/response/+",
+                                           qos=1)
                     for kind in ("state", "up", "alarm", "scene_log", "ack"):    # central hubs
                         await client.subscribe(f"{self.shared}{self.prefix}h/+/{kind}", qos=1)
                     self.connected = True
@@ -91,6 +101,7 @@ class MqttIngest:
                 raise
             except Exception as exc:  # noqa: BLE001 - reconnect with backoff
                 log.warning("platform MQTT ingest: %s; retrying in %.0f s", exc, delay)
+                self.counters["reconnects"] += 1
             finally:
                 self.connected = False
                 self.client = None
@@ -112,6 +123,36 @@ class MqttIngest:
             except Exception:                    # one bad message must not stop the ingest
                 self.counters["dropped"] += 1
                 log.exception("platform MQTT: hub message from %s failed", parts[1])
+            return
+        hero = _hero_topic(self.prefix, topic)
+        if hero is not None:
+            device_id, kind = hero
+            driver = self.ingest.driver(device_id)
+            if driver is None or "mqtt" not in driver.device.connection.transports:
+                self.counters["dropped"] += 1
+                return
+            self.ingest.seen_via[device_id] = "mqtt"
+            try:
+                if not isinstance(payload, bytes | bytearray) or len(payload) > MAX_PAYLOAD:
+                    raise ValueError("payload too large")
+                data = json.loads(payload)
+                if kind == "attributes":
+                    from hub.hero_params import map_attribute_keys
+                    values = data if isinstance(data, dict) else data.get("values", data)
+                    if not isinstance(values, dict):
+                        raise ValueError("attributes must be a JSON object")
+                    await self.ingest.telemetry(driver, {
+                        "values": map_attribute_keys(device_id, values), **{
+                            k: data[k] for k in ("ts", "msg_id") if isinstance(data, dict)
+                            and k in data}})
+                elif kind == "rpc_response":
+                    await self.ingest.hero_rpc_ack(driver, data, "mqtt")
+            except (ValueError, TypeError) as exc:
+                self.counters["dropped"] += 1
+                log.info("platform MQTT: hero message from %s refused: %s", device_id, exc)
+            except Exception:
+                self.counters["dropped"] += 1
+                log.exception("platform MQTT: hero message from %s failed", device_id)
             return
         if len(parts) not in (3, 4) or parts[0] != "d":
             return
@@ -144,7 +185,18 @@ class MqttIngest:
             self.counters["dropped"] += 1
             log.info("platform MQTT: message from %s refused: %s", device_id, exc)
 
-    async def publish_command(self, device_id: str, message: dict[str, Any]) -> None:
+    async def publish_command(self, device_id: str, message: dict[str, Any], *,
+                              hero_rpc: bool = False) -> None:
+        if hero_rpc:
+            tag = str(message.get("tag") or "")
+            cid = str(message.get("command_id") or "")
+            if not tag or not cid:
+                raise ValueError("hero RPC command needs tag and command_id")
+            key = tag.rsplit(".", 1)[-1]
+            body = {"method": "setValues", "params": {key: message.get("value")},
+                    "command_id": cid, "expires_at": message.get("expires_at")}
+            await self.publish(f"v1/device/{device_id}/rpc/request/{cid}", body)
+            return
         await self.publish(f"d/{device_id}/cmd", message)
 
     async def publish(self, topic: str, message: dict[str, Any]) -> None:
@@ -156,8 +208,13 @@ class MqttIngest:
 
 def acl_allows(device_id: str, topic: str, action: str, prefix: str = "") -> bool:
     """A device may publish its telemetry / state / ack / pairing and subscribe to its commands,
-    firmware offers, local rules and settings only; a central hub also its own h/<id>/ topics."""
+    firmware offers, local rules and settings only; a central hub also its own h/<id>/ topics.
+
+    The optional ``v1/device/<id>/…`` namespace mirrors ThingsBoard-style attributes and RPC;
+    it is translated into the native contract in :func:`_hero_topic`.
+    """
     own = f"{prefix}d/{device_id}/"
+    hero = f"{prefix}v1/device/{device_id}/"
     hub = f"{prefix}h/{device_id}/"                 # the same device as a central hub
     if action == "publish" and topic in (hub + "state", hub + "up", hub + "alarm",
                                          hub + "scene_log", hub + "ack"):
@@ -165,8 +222,29 @@ def acl_allows(device_id: str, topic: str, action: str, prefix: str = "") -> boo
     if action == "subscribe" and topic == hub + "down":
         return True
     if action == "publish":
-        return topic in (own + "telemetry", own + "state", own + "ack", own + "ota/status",
-                         own + "pairing", own + "local_log")
+        if topic in (own + "telemetry", own + "state", own + "ack", own + "ota/status",
+                     own + "pairing", own + "local_log"):
+            return True
+        if topic == hero + "attributes":
+            return True
+        return topic.startswith(hero + "rpc/response/")
     if action == "subscribe":
-        return topic in (own + "cmd", own + "ota", own + "rules", own + "config")
+        if topic in (own + "cmd", own + "ota", own + "rules", own + "config"):
+            return True
+        return topic.startswith(hero + "rpc/request/")
     return False
+
+
+def _hero_topic(prefix: str, topic: str) -> tuple[str, str] | None:
+    """If ``topic`` is ``v1/device/<id>/attributes`` or rpc response, return device id and kind."""
+    rest = topic.removeprefix(prefix)
+    parts = rest.split("/")
+    if len(parts) < 3 or parts[0] != "v1" or parts[1] != "device":
+        return None
+    device_id = parts[2]
+    kind = "/".join(parts[3:])
+    if kind == "attributes":
+        return device_id, "attributes"
+    if kind.startswith("rpc/response/"):
+        return device_id, "rpc_response"
+    return None

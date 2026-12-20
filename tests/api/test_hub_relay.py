@@ -109,6 +109,11 @@ async def test_module_behind_the_hub_then_standalone(backend: Backend) -> None:
                 behind = (await b.client.get(f"/api/platform/my/devices/{module_id}/hub",
                                              headers=sara)).json()
                 assert behind["behind_hub"] == hub_id
+                # readiness: a module behind an online hub needs no address of its own
+                ready = (await b.client.get("/api/platform/my/local-readiness",
+                                            headers=sara)).json()
+                mod = next(d for d in ready["devices"] if d["device_id"] == module_id)
+                assert mod["via_hub"] == hub_id and mod["ready"] is True
                 # the hub reports an alarm and what its scenes did while it was cut off
                 await hub.publish("alarm", {"code": "gsm_power", "text": "low", "active": True})
                 await hub.publish("scene_log", {"entries": [{"at": "2026-11-12T10:00:00Z",

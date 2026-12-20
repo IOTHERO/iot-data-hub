@@ -4,6 +4,8 @@
 !.env.example
 *.pem
 *.key
+*.jks
+*.keystore
 secrets/
 
 # Local config overrides (commit *.example.yaml only)
@@ -59,13 +61,15 @@ desktop.ini
 # Local simulation / development databases
 .sim/
 .dev/
+.phase85/
+.phase811/
 .preview/
 .preview*/
 .loadtest/
 .load/
 
-# Release bundles (scripts/windows/build-bundle.ps1)
-release/
+# Release bundles (scripts/windows/build-bundle.ps1) — root only; do not match docs/release/
+/release/
 
 # Runtime data that must never be committed
 pki/

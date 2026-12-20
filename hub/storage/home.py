@@ -357,6 +357,27 @@ class HomeStore:
                 (device_id, key))).fetchone()
         return dict(row)
 
+    async def options_of(self, device_id: str) -> dict[str, Any]:
+        async with self._conn() as conn:
+            row = await (await conn.execute(
+                "SELECT options FROM platform_devices WHERE device_id=%s",
+                (device_id,))).fetchone()
+        if row is None:
+            return {}
+        options = row["options"]
+        return dict(options) if isinstance(options, dict) else {}
+
+    async def merge_options(self, device_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+        """Replace the named keys of a device's options (service role; the caller already
+        checked that this person owns the device)."""
+        options = await self.options_of(device_id)
+        options.update(patch)
+        async with self._conn() as conn:
+            await conn.execute(
+                "UPDATE platform_devices SET options=%s, updated_at=now() WHERE device_id=%s",
+                (Jsonb(options), device_id))
+        return options
+
     async def set_local_addr(self, device_id: str, addr: str) -> None:
         async with self._conn() as conn:
             await conn.execute("UPDATE device_local_keys SET local_addr=%s WHERE device_id=%s "

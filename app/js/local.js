@@ -69,30 +69,166 @@ export async function refreshKeys(api) {
 
 const keyOf = (deviceId) => load("local.keys", []).find((k) => k.device_id === deviceId) || null;
 
-let found = null;            // device_id -> "host:port" from mDNS, this visit
-async function addressOf(entry) {
-  if (!found) {
-    found = {};
-    const r = await bridge("discover", [], 2500);
-    try { for (const d of JSON.parse(r.text || "[]")) found[d.device_id] = `${d.host}:${d.port}`; } catch { /* none */ }
+let found = null;            // device_id -> "host:port" from mDNS or a /24 scan, this visit
+let searchedAt = 0;
+let scannedAt = 0;
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+function privateHost(host) {
+  const h = String(host || "").toLowerCase().replaceAll("[", "").replaceAll("]", "");
+  if (h.endsWith(".local")) return true;
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  if (!v4) return false;
+  const b = v4.slice(1).map(Number);
+  if (b.some((x) => x > 255)) return false;
+  return b[0] === 10 || (b[0] === 172 && b[1] >= 16 && b[1] <= 31) || (b[0] === 192 && b[1] === 168)
+    || (b[0] === 169 && b[1] === 254);
+}
+
+function rememberAddr(id, addr) {
+  const map = load("local.addrs", {});
+  map[id] = addr;
+  saved.set("local.addrs", JSON.stringify(map));
+  const at = load("local.seen", {});
+  at[id] = Date.now();
+  saved.set("local.seen", JSON.stringify(at));
+}
+
+function forgetAddr(id) {
+  const map = load("local.addrs", {});
+  if (map[id]) { delete map[id]; saved.set("local.addrs", JSON.stringify(map)); }
+  if (found) delete found[id];
+}
+
+async function discover(force = false) {
+  if (!force && found && Date.now() - searchedAt < 60000) return;
+  searchedAt = Date.now();
+  found = found || {};
+  const r = await bridge("discover", [], 2500);
+  try {
+    for (const d of JSON.parse(r.text || "[]")) {
+      if (d.device_id && privateHost(String(d.host || "").split(":")[0])) found[d.device_id] = `${d.host}:${d.port}`;
+    }
+  } catch { /* none */ }
+}
+
+async function verify(addr, id) {
+  const host = String(addr).split(":")[0];
+  if (!privateHost(host)) return false;
+  const scheme = "http:";
+  const r = await lan("GET", `${scheme}//${addr}/local/v1/info`, undefined, 1500);
+  const who = r.data.device_id || r.data.hub_id;
+  return r.status === 200 && who === id;
+}
+
+async function scan(wanted) {
+  if (!wanted.length || Date.now() - scannedAt < 120000) return;
+  scannedAt = Date.now();
+  const r = await bridge("scan", [JSON.stringify(wanted)], 8000);
+  try {
+    for (const d of JSON.parse(r.text || "[]")) {
+      if (d.device_id && wanted.includes(d.device_id)) found[d.device_id] = `${d.host}:${d.port}`;
+    }
+  } catch { /* none */ }
+}
+
+/** mDNS, then the address that answered last (checked), then the one the server reported
+ * (checked), then a scan of the phone's own /24. */
+async function addressOf(entry, deep = false) {
+  await discover();
+  const hit = found && found[entry.device_id];
+  if (hit) { rememberAddr(entry.device_id, hit); return hit; }
+  const last = load("local.addrs", {})[entry.device_id];
+  const reported = entry.local_addr && privateHost(entry.local_addr)
+    ? `${entry.local_addr}:${entry.port || 8080}` : null;
+  for (const a of [last, reported]) {
+    if (!a) continue;
+    if (await verify(a, entry.device_id)) { rememberAddr(entry.device_id, a); return a; }
   }
-  return found[entry.device_id] || (entry.local_addr ? `${entry.local_addr}:${entry.port || 8080}` : null);
+  if (deep) {
+    await scan([entry.device_id]);
+    const s = found && found[entry.device_id];
+    if (s) { rememberAddr(entry.device_id, s); return s; }
+  }
+  return null;
+}
+
+const timeSent = {};
+
+/** While the server is reachable: learn every address, then give each device the phone's
+ * clock (at most every six hours). A guest network that hides the devices is noted. */
+export async function prepare() {
+  if (!hasBridge()) return;
+  const all = load("local.keys", []);
+  await discover();
+  const lost = [];
+  let reached = 0;
+  for (const entry of all) {
+    const addr = await addressOf(entry, false);
+    if (addr) reached += 1;
+    else lost.push(entry.device_id);
+  }
+  if (lost.length) await scan(lost);
+  for (const id of lost) {
+    const a = found && found[id];
+    if (a) { rememberAddr(id, a); reached += 1; }
+  }
+  const notes = load("local.notes", {});
+  notes.guest = all.length > 0 && reached === 0;
+  const seen = load("local.seen", {});
+  notes.stale = all.some((e) => !e.key) || Object.values(seen).some((t0) => Date.now() - t0 > WEEK);
+  saved.set("local.notes", JSON.stringify(notes));
+  for (const entry of all) {
+    const at = timeSent[entry.device_id] || 0;
+    if (Date.now() - at < 6 * 60 * 60 * 1000) continue;
+    timeSent[entry.device_id] = Date.now();
+    const iso = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+    await signed(entry, "/local/v1/time", { time: iso }, "time", iso);
+  }
+}
+
+export function localNotes() {
+  return load("local.notes", { guest: false, stale: false });
+}
+
+/** The phone is already on the module's setup network. No portal page: just the home Wi-Fi. */
+export async function provisionWifi(ssid, pass) {
+  if (!hasBridge()) return { status: 0, data: {} };
+  const scheme = "http:";
+  const host = "192.168.1.100";
+  return lan("POST", `${scheme}//${host}/api/provision`, { ssid, pass }, 4000);
 }
 
 // --- signed requests to a device ----------------------------------------------------------------
 
 async function signed(entry, path, fields, kind, tag, valueJson) {
-  const addr = await addressOf(entry);
-  if (!addr) return { status: 0, data: { error: "not_found" } };
-  // the device on the home network (plain HTTP inside the house, reached through the native
-  // bridge only; the page itself loads nothing from outside)
-  const scheme = "http:";
-  const base = `${scheme}//${addr}`;
-  const n = await lan("GET", `${base}/local/v1/nonce`);
-  if (n.status !== 200 || !n.data.nonce) return n;
-  const parts = [entry.device_id, n.data.nonce, kind, ...(kind === "command" ? [tag, valueJson] : [])];
-  const sig = native().hmac(entry.key, parts.join("\n"));
-  return lan("POST", `${base}${path}`, { nonce: n.data.nonce, sig, ...fields });
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const addr = await addressOf(entry, attempt > 0);
+    if (!addr) {
+      if (attempt === 0) { await discover(true); continue; }
+      return { status: 0, data: { error: "not_found" } };
+    }
+    // the device on the home network (plain HTTP inside the house, reached through the native
+    // bridge only; the page itself loads nothing from outside)
+    const scheme = "http:";
+    const base = `${scheme}//${addr}`;
+    const n = await lan("GET", `${base}/local/v1/nonce`);
+    if (n.status !== 200 || !n.data.nonce) {
+      forgetAddr(entry.device_id);
+      if (attempt === 0) { await discover(true); continue; }
+      return n;
+    }
+    const extra = kind === "command" ? [tag, valueJson] : kind === "time" ? [tag] : [];
+    const parts = [entry.device_id, n.data.nonce, kind, ...extra];
+    const sig = native().hmac(entry.key, parts.join("\n"));
+    const r = await lan("POST", `${base}${path}`, { nonce: n.data.nonce, sig, ...fields });
+    if (r.status === 0) {
+      forgetAddr(entry.device_id);
+      if (attempt === 0) { await discover(true); continue; }
+    }
+    return r;
+  }
+  return { status: 0, data: { error: "not_found" } };
 }
 
 /** A write while offline: straight to the device over the Wi-Fi. */
@@ -125,7 +261,18 @@ export async function localRefresh() {
     const r = await signed(entry, "/local/v1/state", {}, "state");
     if (r.status === 200 && r.data.values) patchCache(entry.device_id, r.data.values);
     if (r.status === 200 && Array.isArray(r.data.modules)) {    // a central hub: its modules
-      for (const mod of r.data.modules) if (mod && mod.id && mod.values) patchCache(mod.id, mod.values);
+      for (const mod of r.data.modules) {
+        if (!mod || !mod.id) continue;
+        if (mod.values) patchCache(mod.id, mod.values);
+        // the hub is the address book: where each module is, as the hub sees it
+        const host = String(mod.addr || "").split(":")[0];
+        if (host && privateHost(host)) {
+          const port = (keyOf(mod.id) || {}).port || 8080;
+          const addr = String(mod.addr).includes(":") ? mod.addr : `${host}:${port}`;
+          found = found || {};
+          if (!found[mod.id]) { found[mod.id] = addr; rememberAddr(mod.id, addr); }
+        }
+      }
     }
   }
 }

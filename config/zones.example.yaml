@@ -1,0 +1,12 @@
+zones:
+  - zone_id: field
+    security_level: 1
+    external: false
+  - zone_id: edge
+    security_level: 2
+    external: true
+    encrypted: true
+  - zone_id: platform
+    security_level: 2
+    external: true
+    encrypted: true

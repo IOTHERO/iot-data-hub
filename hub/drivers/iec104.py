@@ -80,8 +80,13 @@ class Iec104Driver(Driver[Iec104Device]):
     async def _connect(self) -> None:
         c = self.device.connection
         try:
-            reader, writer = await asyncio.wait_for(asyncio.open_connection(c.host, c.port),
-                                                    c.t0_s)
+            ssl_ctx = None
+            if c.tls:
+                from hub.net_tls import client_context
+
+                ssl_ctx = client_context(c.ca_file_env)
+            reader, writer = await asyncio.wait_for(
+                asyncio.open_connection(c.host, c.port, ssl=ssl_ctx), c.t0_s)
         except (OSError, TimeoutError) as exc:
             raise DriverError(f"cannot connect to {c.host}:{c.port}: {exc}") from exc
         self._endpoint = Endpoint(reader, writer, k=c.k, w=c.w, t1=c.t1_s, t2=c.t2_s,

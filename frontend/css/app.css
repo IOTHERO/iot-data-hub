@@ -5,11 +5,13 @@
  * abnormal state is visible from across the control room. Logical properties throughout, so the
  * same rules serve Persian (RTL) and English (LTR).
  */
+/* Latin and digits stay on Arial. Persian is B Yekan, and only for Arabic code points,
+   so Windows does not draw those letters from Arial's own fallback. */
 @font-face {
-  /* Vazirmatn (variable, 100-900), SIL Open Font License 1.1: fonts/OFL.txt. Served by the hub
-     itself, so it works offline and within the CSP (font-src 'self'). */
-  font-family: "Vazirmatn"; src: url("../fonts/Vazirmatn.woff2") format("woff2");
+  font-family: "Persian UI";
+  src: local("B Yekan"), url("../fonts/Vazirmatn-Regular.woff2") format("woff2");
   font-weight: 100 900; font-style: normal; font-display: swap;
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFC;
 }
 
 
@@ -55,7 +57,7 @@
   --radius: 8px;
   --radius-sm: 5px;
 
-  --font-ui: Arial, "Vazirmatn", "Segoe UI", Tahoma, "Noto Sans Arabic", system-ui, sans-serif;
+  --font-ui: "Persian UI", Arial, sans-serif;
   --font-data: "Cascadia Mono", Consolas, "DejaVu Sans Mono", "Courier New", monospace;
   --nav-w: 232px;
   --top-h: 56px;

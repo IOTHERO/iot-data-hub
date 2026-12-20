@@ -5,7 +5,7 @@ name: ci
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, platform]
     tags: ["v*"]
   pull_request:
   schedule:
@@ -88,8 +88,22 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.lock
           pip install -e ".[dev]"
+      # pgserver initdb fails on the hosted Windows runner (see the test job above).
+      - name: PostgreSQL for load test (Windows runner)
+        shell: pwsh
+        run: |
+          $svc = Get-Service -Name "postgresql*" | Select-Object -First 1
+          Set-Service -Name $svc.Name -StartupType Manual
+          Start-Service -Name $svc.Name
+          python -c "import psycopg; c=psycopg.connect('postgresql://postgres:root@localhost:5432/postgres', autocommit=True); c.execute('DROP DATABASE IF EXISTS hub_loadtest WITH (FORCE)'); c.execute('CREATE DATABASE hub_loadtest')"
+          "HUB_LOADTEST_DATABASE_URL=postgresql://postgres:root@localhost:5432/hub_loadtest" >> $env:GITHUB_ENV
       - name: 200 devices x 20 tags for 2 minutes
         run: python -m simulators.loadtest --devices 200 --tags 20 --seconds 120 --warmup 30 --json loadtest.json
+      - name: Drop load-test database
+        if: always()
+        shell: pwsh
+        run: |
+          python -c "import psycopg; c=psycopg.connect('postgresql://postgres:root@localhost:5432/postgres', autocommit=True); c.execute('DROP DATABASE IF EXISTS hub_loadtest WITH (FORCE)')"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

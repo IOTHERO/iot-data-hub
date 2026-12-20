@@ -67,6 +67,11 @@ String settingsJson(bool withSecrets) {
   net["hostname"] = S.hostname;
   net["ntp"] = S.ntp;
   net["utcOffsetMin"] = S.utcOffsetMin;
+  JsonObject bus = d["bus"].to<JsonObject>();
+  bus["baud"] = S.rtuBaud;
+  bus["parity"] = S.rtuParity == 1 ? "E" : S.rtuParity == 2 ? "O" : "N";
+  bus["stop"] = S.rtuStop;
+  bus["base"] = S.rtuBase;
   JsonObject cl = d["cloud"].to<JsonObject>();
   cl["enabled"] = S.cloudEnabled;
   cl["host"] = S.cloudHost;
@@ -83,6 +88,9 @@ String settingsJson(bool withSecrets) {
   lo["port"] = S.localPort;
   JsonObject gs = d["gsm"].to<JsonObject>();
   gs["enabled"] = S.gsmEnabled;
+  gs["data"] = S.gsmData;
+  gs["modem"] = S.gsmModem == 1 ? "mc60" : S.gsmModem == 2 ? "ec200u" : "sim800l";
+  if (S.gsmModemFault.length()) gs["fault"] = S.gsmModemFault;
   gs["apn"] = S.apn;
   gs["smsEnabled"] = S.smsEnabled;
   gs["smsLang"] = S.smsLang;
@@ -109,6 +117,7 @@ String settingsJson(bool withSecrets) {
   } else {
     sys["adminPassSet"] = S.adminPass.length() > 0;
     sys["adminPassDefault"] = S.adminPass == ADMIN_PASS_DEFAULT;
+    sys["apPassDefault"] = S.apPass == AP_PASS_DEFAULT;
     sys["apPassSet"] = S.apPass.length() > 0;
     id["hubSecretSet"] = S.hubSecret.length() > 0;
     cl["caSet"] = S.cloudCa.length() > 0;
@@ -118,12 +127,38 @@ String settingsJson(bool withSecrets) {
     gs["simPinSet"] = S.simPin.length() > 0;
     gs["smsKeySet"] = S.smsKey.length() > 0;
   }
+  d["fwPub"] = S.fwPub;
   String out;
   serializeJson(d, out);
   return out;
 }
 
 // Reads a string field only when present; returns false when absent.
+static bool hexChars(const String &s, size_t n) {
+  if (s.length() != n) return false;
+  for (size_t i = 0; i < n; i++) {
+    char c = s[i];
+    if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) return false;
+  }
+  return true;
+}
+
+// Clear text is only for a literal private address. A public name would carry the hub secret.
+static bool privateHost(const char *host) {
+  if (!host || !host[0] || strchr(host, '@')) return false;
+  if (!strcmp(host, "localhost")) return true;
+  IPAddress ip;
+  if (!ip.fromString(host)) return false;
+  uint8_t a = ip[0], b = ip[1];
+  if (a == 10 || a == 127) return true;
+  if (a == 192 && b == 168) return true;
+  if (a == 172 && b >= 16 && b <= 31) return true;
+  if (a == 169 && b == 254) return true;
+  return false;
+}
+
+bool hostIsPrivate(const char *host) { return privateHost(host); }
+
 static bool takeStr(JsonObjectConst o, const char *k, String &dst) {
   if (!o[k].is<const char *>()) return false;
   dst = o[k].as<String>();
@@ -187,6 +222,34 @@ String settingsApply(const String &json) {
     if (n.ntp.length() > 39) return "net.ntp";
     if (net["utcOffsetMin"].is<int>()) n.utcOffsetMin = constrain(net["utcOffsetMin"].as<int>(), -720, 840);
   }
+  JsonObjectConst bus = r["bus"];
+  if (!bus.isNull()) {
+    if (bus["baud"].is<int>()) {
+      int b = bus["baud"].as<int>();
+      const int okb[] = {1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200};
+      bool ok = false;
+      for (int v : okb) if (v == b) ok = true;
+      if (!ok) return "bus.baud";
+      n.rtuBaud = (uint32_t)b;
+    }
+    if (bus["parity"].is<const char *>()) {
+      String p = bus["parity"].as<String>();
+      if (p == "N") n.rtuParity = 0;
+      else if (p == "E") n.rtuParity = 1;
+      else if (p == "O") n.rtuParity = 2;
+      else return "bus.parity";
+    }
+    if (bus["stop"].is<int>()) {
+      int s = bus["stop"].as<int>();
+      if (s != 1 && s != 2) return "bus.stop";
+      n.rtuStop = (uint8_t)s;
+    }
+    if (bus["base"].is<int>()) {
+      int b = bus["base"].as<int>();
+      if (b < 0 || b > 65535) return "bus.base";
+      n.rtuBase = (uint16_t)b;
+    }
+  }
   JsonObjectConst cl = r["cloud"];
   if (!cl.isNull()) {
     if (cl["enabled"].is<bool>()) n.cloudEnabled = cl["enabled"].as<bool>();
@@ -206,6 +269,7 @@ String settingsApply(const String &json) {
     if (n.cloudPrefix.length() > 15) return "cloud.prefix";
     if (n.cloudEnabled && !n.cloudHost.length()) return "cloud.host";
     if (n.cloudEnabled && !n.hubId.length()) return "id.hubId";
+    if (n.cloudEnabled && !n.cloudTls && !privateHost(n.cloudHost.c_str())) return "cloud.tls";
   }
   JsonObjectConst mo = r["modules"];
   if (!mo.isNull()) {
@@ -229,6 +293,19 @@ String settingsApply(const String &json) {
   JsonObjectConst gs = r["gsm"];
   if (!gs.isNull()) {
     if (gs["enabled"].is<bool>()) n.gsmEnabled = gs["enabled"].as<bool>();
+    if (gs["data"].is<bool>()) n.gsmData = gs["data"].as<bool>();
+    if (gs["modem"].is<const char *>()) {
+      String m = gs["modem"].as<String>();
+      m.toLowerCase();
+      n.gsmModemFault = "";
+      if (m == "sim800" || m == "sim800l" || m.length() == 0) n.gsmModem = 0;
+      else if (m == "mc60") n.gsmModem = 1;
+      else if (m == "ec200u") n.gsmModem = 2;
+      else {
+        n.gsmModem = 0;
+        n.gsmModemFault = "invalid modem, using sim800l";
+      }
+    }
     if (gs["smsEnabled"].is<bool>()) n.smsEnabled = gs["smsEnabled"].as<bool>();
     String lang;
     if (takeStr(gs, "smsLang", lang)) {
@@ -238,6 +315,7 @@ String settingsApply(const String &json) {
     takeStr(gs, "apn", n.apn);
     takeSecret(gs, "simPin", "clearSimPin", n.simPin);
     if (n.apn.length() > 31) return "gsm.apn";
+    if (n.gsmData && n.gsmEnabled && !n.apn.length()) return "gsm.apn";
     if (n.simPin.length() && (n.simPin.length() < 4 || n.simPin.length() > 8)) return "gsm.simPin";
     String k;
     if (takeStr(gs, "smsKey", k) && k.length()) {
@@ -273,6 +351,12 @@ String settingsApply(const String &json) {
       n.holidays.push_back(h);
     }
   }
+  String pub;
+  if (takeStr(r, "fwPub", pub)) {
+    pub.trim();
+    if (pub.length() && !hexChars(pub, 64)) return "fwPub";
+    n.fwPub = pub;
+  }
   S = n;
   return "";
 }
@@ -292,7 +376,14 @@ bool settingsLoad() {
   return bad.isEmpty();
 }
 
-bool settingsSave() { return nvsWriteBlob("cfg", settingsJson(true)); }
+bool settingsSave() {
+  // The live key "cfg" is replaced only after the new text is read back from a staging key.
+  // A failed write leaves the previous configuration in place.
+  String j = settingsJson(true);
+  if (!nvsWriteBlob("cfg.staging", j)) return false;
+  if (nvsReadBlob("cfg.staging") != j) return false;
+  return nvsWriteBlob("cfg", j);
+}
 
 void settingsFactory() {
   prefs.begin(NS, false);
@@ -310,6 +401,7 @@ String registryJson(bool withSecrets) {
     o["name"] = m.name;
     o["alias"] = m.alias;
     if (m.rtu) o["rtu"] = m.rtu;
+    if (m.input) o["kind"] = "input";
     if (withSecrets) {
       if (m.secret.length()) o["secret"] = m.secret;
       if (m.secretHash.length()) o["secret_sha256"] = m.secretHash;
@@ -335,6 +427,9 @@ String registryApply(const String &json, bool keepLocalRtu) {
     int rtu = o["rtu"] | 0;
     if (rtu < 0 || rtu > 247) return "rtu";
     m.rtu = (uint8_t)rtu;
+    String kind = o["kind"] | "";
+    if (kind.length() && kind != "relay" && kind != "input") return "kind";
+    m.input = kind == "input";
     String secret = o["secret"] | "";
     String hash = o["secret_sha256"] | "";
     hash.toLowerCase();
@@ -350,6 +445,7 @@ String registryApply(const String &json, bool keepLocalRtu) {
       keep.name = m.name;
       keep.alias = m.alias;
       if (o["rtu"].is<int>() || !keepLocalRtu) keep.rtu = m.rtu;     // the server does not know rtu
+      if (o["kind"].is<const char*>() || !keepLocalRtu) keep.input = m.input;
       if (secret.length()) { keep.secret = secret; keep.secretHash = ""; }
       else if (hash.length()) { keep.secretHash = hash; keep.secret = ""; }
       m = keep;

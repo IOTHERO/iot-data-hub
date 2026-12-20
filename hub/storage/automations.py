@@ -242,7 +242,9 @@ class AutomationStore:
             raise PlatformError("organization not found", "not_found") from None
         return HolidayRecord.model_validate(row)
 
-    async def delete_holiday(self, orgs: set[str] | None, holiday_id: int) -> bool:
+    async def delete_holiday(self, orgs: set[str] | None, org_id: str, holiday_id: int) -> bool:
+        """Remove one holiday this organization added. A fixed or platform day is not touched."""
         async with self._tx(orgs) as conn:
-            cur = await conn.execute("DELETE FROM holidays WHERE holiday_id=%s", (holiday_id,))
+            cur = await conn.execute(
+                "DELETE FROM holidays WHERE holiday_id=%s AND org_id=%s", (holiday_id, org_id))
             return cur.rowcount == 1

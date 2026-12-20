@@ -173,7 +173,7 @@ class ClaimStore:
         gets the secret itself) and their identifier."""
         async with self._conn() as conn:
             rows = await (await conn.execute(
-                "SELECT pd.device_id, pd.identifier, c.secret_hash "
+                "SELECT pd.device_id, pd.identifier, c.secret_hash, pd.options "
                 "FROM device_access a JOIN platform_devices pd USING (device_id) "
                 "JOIN device_credentials c ON c.device_id = pd.device_id AND c.revoked_at IS NULL "
                 "WHERE a.org_id=%s AND a.level='owner' AND a.revoked_at IS NULL "

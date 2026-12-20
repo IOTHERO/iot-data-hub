@@ -1,7 +1,7 @@
 // One manufactured device: identity, stage, connection health, firmware, warranty, and the
-// maker's actions (stage, enable, warranty, factory reset). Never the buyer or its data.
+// maker's actions. Channel names the buyer set are shown; the buyer's identity is not.
 
-import { api, busy, confirmAction, date, dialog, errorText, h, icon, t, toast } from "../core.js";
+import { api, busy, confirmAction, date, dialog, errorText, h, icon, name, t, toast } from "../core.js";
 import { can, connection, crumbs, field, input, lifecycleChip, ownership, products, select,
   warrantyText } from "../ui.js";
 
@@ -11,7 +11,10 @@ export default async function devicePage(args) {
   const register = can("device.register");
 
   async function draw() {
-    const d = await api("GET", `/api/platform/devices/${id}`);
+    const [d, channels] = await Promise.all([
+      api("GET", `/api/platform/devices/${id}`),
+      api("GET", `/api/platform/devices/${id}/channels`),
+    ]);
     const product = (await products()).find((p) => p.product_id === d.product_id);
     const [conn, cls] = connection(d);
     const stage = select(["registered", "ready", "sold", "disabled"].map((s) => [s, t(`lifecycle.${s}`)]),
@@ -81,6 +84,17 @@ export default async function devicePage(args) {
             kv(t("device.activated_at"), date(d.activated_at, true)),
             kv(t("production.col_owner"), ownership(d)),
             d.parent_device_id ? kv(t("device.behind_hub"), d.parent_device_id, "ltr mono small") : null),
+          h("section", { class: "card pad" }, h("span", { class: "h3" }, t("device.channels")),
+            channels.length ? h("div", { class: "scroll" }, h("table", { class: "grid mid" },
+              h("thead", {}, h("tr", {},
+                h("th", {}, t("device.channel")),
+                h("th", {}, t("device.maker_name")),
+                h("th", {}, t("device.customer_name")))),
+              h("tbody", {}, channels.map((c) => h("tr", {},
+                h("td", { class: "ltr mono" }, c.key),
+                h("td", {}, name(c.maker) || "—"),
+                h("td", {}, c.customer || "—"))))))
+              : h("p", { class: "small muted" }, t("device.no_channels"))),
           h("section", { class: "card pad" }, h("span", { class: "h3" }, t("device.health")),
             kv(t("production.col_conn"), conn, cls),
             kv(t("device.last_seen"), d.last_seen ? date(d.last_seen, true) : "—"),

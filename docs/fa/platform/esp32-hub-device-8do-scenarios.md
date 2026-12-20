@@ -1,7 +1,7 @@
 # هاب مرکزی با DEVICE 8DO (Relay-8): فهرست سناریو و کارهای لازم
 
 > برای دادن به سامانهٔ DEVICE 8DO: «هاب این‌ها را از ماژول می‌خواهد؛ در Firmware ماژول لحاظ کن».
-> هاب: `firmware/esp32-hub`. ماژول: پروژهٔ `TiTiRelay8`. تگ‌های ماژول همان `relay_1`..`relay_8` و `uptime_s` است.
+> هاب: `firmware/esp32-hub`. ماژول: `firmware/TiTiRelay8` (مرجع: `docs/hardware/relay8.md`). تگ‌های ماژول همان `relay_1`..`relay_8` و `uptime_s` است.
 
 ## ۱. اتصال ماژول به هاب (تنظیم ماژول)
 

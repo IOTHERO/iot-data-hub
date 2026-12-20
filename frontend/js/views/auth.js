@@ -4,6 +4,14 @@ import { api, login, verifyMfa, logout } from '../api.js';
 import { t, tMaybe, getLanguage, LANGUAGES } from '../i18n.js';
 import { h, mount, field, input, button, errorText, copyText, notice } from '../ui.js';
 
+function hubVersion() {
+  const el = h('span', { class: 'tiny' });
+  api('api/versions', { auth: false }).then((v) => {
+    if (v?.hub) el.textContent = `${t('app.version')} ${v.hub}`;
+  }).catch(() => {});
+  return el;
+}
+
 function frame(app, ...content) {
   const langSwitch = h('div', { class: 'row' }, LANGUAGES.map((l) => button(t(`language.${l}`), async () => {
     const { changeLanguage } = await import('../main.js');
@@ -15,7 +23,7 @@ function frame(app, ...content) {
     h('div', { class: 'brand' }, h('img', { src: 'img/icon.svg', alt: '' }),
       h('div', null, t('app.name'), h('small', null, t('app.tagline')))),
     h('div', { class: 'auth-card' }, ...content),
-    h('div', { class: 'auth-foot' }, h('span', null, t('auth.footer')), langSwitch))));
+    h('div', { class: 'auth-foot' }, h('span', null, t('auth.footer')), hubVersion(), langSwitch))));
 }
 
 function formOf(onSubmit, ...children) {
