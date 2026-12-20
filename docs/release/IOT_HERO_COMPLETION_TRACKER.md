@@ -321,3 +321,13 @@
 | Engineering implementation verdict | **READY** | Physical/ops **DEFERRED** by owner |
 | P16 test stabilization | **DONE** | P16-TEST-01/02 phase6 MQTT races |
 | Product final acceptance | **NO** | Use EXEC register for closure |
+
+---
+
+## Help and test center (Persian HANDOVER)
+
+| Item | Status | Reference |
+|------|--------|-----------|
+| Directory `help and test/` | **DONE** (local) | 149× `.md` Persian center |
+| Completion report | **DONE** | `help and test/HELP_CENTER_COMPLETION_REPORT_FA.md` |
+| Git commit | **OPEN** | Operator authorization (untracked tree) |

@@ -272,3 +272,4 @@ This plan orders work by **dependency**. Status labels: **DONE** (verified), **C
 | `PHASE_16_IMPLEMENTATION_ACCEPTANCE_MATRIX.md` | Software-level status per domain A–M |
 | `PHASE_16_DEFERRED_EXECUTION_REGISTER.md` | EXEC-* physical/ops stage |
 | `PHASE_16_REMAINING_SOFTWARE_WORK.md` | SW-01 traceability + optional hardening |
+| `help and test/` | مرکز راهنما و آزمون فارسی (HANDOVER) — `HELP_CENTER_COMPLETION_REPORT_FA.md` |
