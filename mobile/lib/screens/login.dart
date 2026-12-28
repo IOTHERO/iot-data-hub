@@ -7,6 +7,8 @@ import '../core/api.dart';
 import '../core/app_state.dart';
 import '../ui/kit.dart';
 import '../ui/logo.dart';
+import '../ui/motion.dart';
+import '../ui/otp_input.dart';
 import 'account.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -23,7 +25,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _user = TextEditingController();
   final _password = TextEditingController();
-  final _code = TextEditingController();
+  String _mfaCode = '';
   String? _mfaToken;                 // set: the second step is asked
   bool _busy = false;
   bool _hide = true;                 // the password is shown as dots until the eye is touched
@@ -42,7 +44,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() { _busy = true; _error = null; });
     try {
       if (_mfaToken != null) {
-        await s.api.verifyMfa(_mfaToken!, _code.text.trim());
+        await s.api.verifyMfa(_mfaToken!, _mfaCode.trim());
       } else {
         _mfaToken = await s.api.login(_user.text.trim(), _password.text);
         if (_mfaToken != null) {
@@ -122,6 +124,8 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final s = widget.state;
     final tk = Tk.of(context);
+    final loginStep = _mfaToken == null ? 0 : 1;
+    final stepLabel = s.t(loginStep == 0 ? 'auth.login_step_password' : 'auth.login_step_code');
     return Scaffold(
       body: GlowPage(child: SafeArea(
         child: ListView(padding: const EdgeInsets.fromLTRB(24, 48, 24, 24), children: [
@@ -147,40 +151,58 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 8),
           Text(s.t('auth.lead'), style: TextStyle(color: tk.muted)),
           const SizedBox(height: 28),
-          WebField(label: s.t('auth.email'), child: TextField(controller: _user, keyboardType: TextInputType.emailAddress, textDirection: TextDirection.ltr, autocorrect: false,
-              textCapitalization: TextCapitalization.none,
-              autofillHints: const [AutofillHints.username], enabled: _mfaToken == null,
-              )),
-          const SizedBox(height: 14),
-          WebField(label: s.t('auth.password'), child: TextField(controller: _password, obscureText: _hide, autofocus: s.rememberedUser != null, autofillHints: const [AutofillHints.password],
-              enabled: _mfaToken == null, onSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                suffixIcon: IconButton(
-                  tooltip: s.t(_hide ? 'auth.show_password' : 'auth.hide_password'),
-                  icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                  onPressed: () => setState(() => _hide = !_hide),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: tk.surface,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: tk.line2),
+              boxShadow: AppElev.level2(tk.dark),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                LoginStepDots(step: loginStep),
+                const SizedBox(height: 8),
+                Text(stepLabel, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: tk.muted)),
+                const SizedBox(height: 16),
+                if (_mfaToken == null) ...[
+                  WebField(label: s.t('auth.email'), child: TextField(controller: _user, keyboardType: TextInputType.emailAddress, textDirection: TextDirection.ltr, autocorrect: false,
+                      textCapitalization: TextCapitalization.none,
+                      autofillHints: const [AutofillHints.username],
+                      )),
+                  const SizedBox(height: 14),
+                  WebField(label: s.t('auth.password'), child: TextField(controller: _password, obscureText: _hide, autofocus: s.rememberedUser != null, autofillHints: const [AutofillHints.password],
+                      onSubmitted: (_) => _submit(),
+                      decoration: InputDecoration(
+                        suffixIcon: IconButton(
+                          tooltip: s.t(_hide ? 'auth.show_password' : 'auth.hide_password'),
+                          icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                          onPressed: () => setState(() => _hide = !_hide),
+                        ),
+                      ))),
+                ] else
+                  OtpInput(
+                    label: s.t('auth.mfa_code'),
+                    autofocus: true,
+                    onChanged: (v) => _mfaCode = v,
+                  ),
+                CheckboxListTile(
+                  value: _remember,
+                  onChanged: _mfaToken == null ? (v) => setState(() => _remember = v ?? true) : null,
+                  title: Text(s.t('auth.remember')),
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
                 ),
-              ))),
-          if (_mfaToken != null) ...[
-            const SizedBox(height: 14),
-            WebField(label: s.t('auth.mfa_code'), child: TextField(controller: _code, keyboardType: TextInputType.number, textDirection: TextDirection.ltr,
-                autofocus: true, autofillHints: const [AutofillHints.oneTimeCode], onSubmitted: (_) => _submit(),
-                )),
-          ],
-          CheckboxListTile(
-            value: _remember,
-            onChanged: (v) => setState(() => _remember = v ?? true),
-            title: Text(s.t('auth.remember')),
-            controlAffinity: ListTileControlAffinity.leading,
-            contentPadding: EdgeInsets.zero,
-            dense: true,
+                if (_error != null)
+                  Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: tk.warn))),
+                const SizedBox(height: 12),
+                FilledButton(onPressed: _busy ? null : _submit,
+                    child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
+                        : Text(s.t('auth.sign_in'))),
+              ]),
+            ),
           ),
-          if (_error != null)
-            Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: tk.warn))),
-          const SizedBox(height: 20),
-          FilledButton(onPressed: _busy ? null : _submit,
-              child: _busy ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))
-                  : Text(s.t('auth.sign_in'))),
           const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Flexible(child: TextButton(onPressed: () => _open(SignupScreen(state: s)),
@@ -216,7 +238,7 @@ class PhoneLoginScreen extends StatefulWidget {
 
 class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
   final _phone = TextEditingController();
-  final _code = TextEditingController();
+  String _smsCode = '';
   bool _sent = false;
   bool _busy = false;
   String? _error;
@@ -229,7 +251,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
         await s.api.public('POST', '/api/account/phone/code', {'phone': _phone.text.trim()});
         _sent = true;
       } else {
-        await s.api.verifyPhone(_phone.text.trim(), _code.text.trim());
+        await s.api.verifyPhone(_phone.text.trim(), _smsCode.trim());
         if (await s.load()) {
           if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
           widget.done();
@@ -252,15 +274,31 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
         child: ListView(padding: const EdgeInsets.all(24), children: [
           Text(s.t('auth.phone_lead'), style: TextStyle(color: tk.muted, height: 1.7)),
           const SizedBox(height: 20),
-          WebField(label: s.t('auth.phone'), child: TextField(controller: _phone, enabled: !_sent,
-              keyboardType: TextInputType.phone, textDirection: TextDirection.ltr,
-              autofillHints: const [AutofillHints.telephoneNumber])),
-          if (_sent) ...[
-            const SizedBox(height: 14),
-            WebField(label: s.t('auth.phone_code'), child: TextField(controller: _code, autofocus: true,
-                keyboardType: TextInputType.number, textDirection: TextDirection.ltr,
-                autofillHints: const [AutofillHints.oneTimeCode], onSubmitted: (_) => _go())),
-          ],
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: tk.surface,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: tk.line2),
+              boxShadow: AppElev.level2(tk.dark),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                WebField(label: s.t('auth.phone'), child: TextField(controller: _phone, enabled: !_sent,
+                    keyboardType: TextInputType.phone, textDirection: TextDirection.ltr,
+                    autofillHints: const [AutofillHints.telephoneNumber])),
+                if (_sent) ...[
+                  const SizedBox(height: 14),
+                  OtpInput(
+                    label: s.t('auth.phone_code'),
+                    autofocus: true,
+                    onChanged: (v) => _smsCode = v,
+                  ),
+                ],
+              ]),
+            ),
+          ),
+          const SizedBox(height: 16),
           if (_error != null)
             Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: tk.warn))),
           const SizedBox(height: 20),

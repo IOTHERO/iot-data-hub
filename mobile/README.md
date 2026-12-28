@@ -32,7 +32,13 @@ only when Firebase initializes successfully.
 
 ## Build
 
-Flutter 3.47 (stable). On GitHub: **Actions → mobile** builds the APK (artifact
+Flutter 3.47 (stable). On Windows without Flutter in PATH, run once from the repo root:
+
+```
+powershell -ExecutionPolicy Bypass -File scripts/windows/install-flutter.ps1
+```
+
+(On GitHub: **Actions → mobile** builds the APK (artifact
 `titiswitch-flutter-apk`). Locally:
 
 ```

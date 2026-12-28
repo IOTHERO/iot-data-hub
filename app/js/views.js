@@ -11,6 +11,7 @@ import { logo as brandLogo } from "./logo.js";
 import { localNotes, provisionWifi } from "./local.js";
 import { api, changed, loading, section, viewsOf, dialog, errorText, h, home, icon, imageUrl, lang, loadLanguage, logout, name, num,
   saved, SCENE_TONE, scroller, session, setAccent, t, toast, when, homeLayout, setHomeLayout } from "./core.js";
+import { otpField } from "./otp.js";
 
 export const go = (route) => { location.hash = route; };
 
@@ -61,7 +62,7 @@ export function nav(active) {
       h("span", { class: "dock-add-glow", "aria-hidden": "true" }), icon("plus", "i lg"))
     : h("a", { href: `#/${d[0]}`, class: `dock-item ${d[3] === active ? "on" : ""}`,
       "aria-current": d[3] === active ? "page" : null }, icon(d[2]), h("span", { class: "dock-label" }, t(d[1])))));
-  const dock = h("nav", { class: "dock", "aria-label": t("nav.label") }, pill, ...items);
+  const dock = h("nav", { class: "dock motion-surface", "aria-label": t("nav.label") }, pill, ...items);
   if (at !== dockWas) {
     requestAnimationFrame(() => requestAnimationFrame(() => {   // after the first paint: slide
       pill.classList.replace(`at-${dockWas}`, `at-${at}`);
@@ -164,22 +165,48 @@ function forceNewPassword(form, username, current) {
   form.replaceWith(fresh);
 }
 
+function loginStepUi() {
+  const dots = [h("span", { class: "login-step-dot on" }), h("span", { class: "login-step-dot" })];
+  const label = h("p", { class: "small muted center login-step-label" }, t("auth.login_step_password"));
+  const bar = h("div", { class: "login-steps", role: "status" }, ...dots);
+  const goMfa = () => {
+    dots[0].classList.add("done");
+    dots[0].classList.remove("on");
+    dots[1].classList.add("on");
+    label.textContent = t("auth.login_step_code");
+  };
+  return { bar, label, goMfa };
+}
+
 export function login(brand = null) {
   // text, not email: the first administrator signs in with a user name (admin) in every panel
   const email = field(t("auth.email"), { type: "text", inputmode: "email", autocomplete: "username",
     autocapitalize: "none", dir: "ltr" });
   const password = field(t("auth.password"), { type: "password", autocomplete: "current-password" });
-  const code = field(t("auth.mfa_code"), { inputmode: "numeric", autocomplete: "one-time-code" });
-  code.el.classList.add("hidden");
+  const code = otpField(t("auth.mfa_code"), { hidden: true });
   let mfaToken = null;
   const submit = h("button", { class: "btn primary block", type: "submit" }, t("auth.sign_in"));
+  const steps = loginStepUi();
   // remember me: the e-mail stays on this phone (the browser's own manager may keep the password)
   const kept = saved.get("app.remember");
   if (kept) email.input.value = kept;
   const remember = h("input", { type: "checkbox", checked: kept !== null || saved.get("app.remember_off") === null });
   const rememberRow = h("label", { class: "check-row" }, remember, h("span", { class: "small" }, t("auth.remember")));
-  const form = h("form", { class: "stack" }, email.el, password.el, code.el, rememberRow, submit);
+  const credStep = h("div", { class: "stack login-step-panel" }, email.el, password.el);
+  const mfaStep = h("div", { class: "stack login-step-panel hidden" }, code.el);
+  const form = h("form", { class: "stack login-form" }, steps.bar, steps.label, credStep, mfaStep,
+    rememberRow, submit);
   if (kept) requestAnimationFrame(() => password.input.focus());
+  const showMfaStep = () => {
+    credStep.classList.add("hidden");
+    mfaStep.classList.remove("hidden");
+    code.el.classList.remove("hidden");
+    email.input.disabled = true;
+    password.input.disabled = true;
+    remember.disabled = true;
+    steps.goMfa();
+    code.focus();
+  };
   form.addEventListener("submit", busy(submit, async () => {
     let tokens;
     if (mfaToken) {
@@ -191,8 +218,7 @@ export function login(brand = null) {
           remember: remember.checked }, { auth: false });
       if (tokens.mfa_required) {
         mfaToken = tokens.mfa_token;
-        code.el.classList.remove("hidden");
-        code.input.focus();
+        showMfaStep();
         return;
       }
     }
@@ -213,7 +239,7 @@ export function login(brand = null) {
     h("div", { class: "hero" }, logo,
       h("h1", { class: "h1" }, brand ? brand.display_name : t("auth.welcome")),
       h("p", { class: "muted" }, t("auth.lead"))),
-    form,
+    h("div", { class: "card elev-2 login-panel motion-surface" }, form),
     h("div", { class: "row between" },
       h("a", { href: "#/signup", class: "link" }, t("auth.create")),
       h("a", { href: "#/forgot", class: "link" }, t("auth.forgot"))),
@@ -225,17 +251,17 @@ export function login(brand = null) {
 export function phoneLogin() {
   const phone = field(t("auth.phone"), { type: "tel", inputmode: "numeric", autocomplete: "tel",
     dir: "ltr", placeholder: "09123456789" });
-  const code = field(t("auth.phone_code"), { inputmode: "numeric", autocomplete: "one-time-code", dir: "ltr" });
-  code.el.classList.add("hidden");
+  const code = otpField(t("auth.phone_code"), { hidden: true });
   const submit = h("button", { class: "btn primary block", type: "submit" }, t("auth.phone_send"));
-  const form = h("form", { class: "stack" }, phone.el, code.el, submit);
+  const form = h("form", { class: "stack login-form" }, phone.el, code.el, submit);
   let sent = false;
   form.addEventListener("submit", busy(submit, async () => {
     if (!sent) {
       await api("POST", "/api/account/phone/code", { phone: phone.input.value.trim() }, { auth: false });
       sent = true;
       code.el.classList.remove("hidden");
-      code.input.focus();
+      phone.input.disabled = true;
+      code.focus();
       submit.textContent = t("auth.sign_in");
       toast(t("auth.phone_sent"), "ok");
       return;
@@ -249,7 +275,7 @@ export function phoneLogin() {
     h("div", { class: "hero" }, h("div", { class: "hero-logo" }, brandLogo()),
       h("h1", { class: "h1" }, t("auth.phone_login")),
       h("p", { class: "muted" }, t("auth.phone_lead"))),
-    form,
+    h("div", { class: "card elev-2 login-panel motion-surface" }, form),
     h("a", { href: "#/login", class: "link" }, t("auth.back_to_login")));
 }
 
@@ -463,7 +489,7 @@ function greeting() {
 }
 
 function stat(label, value, kind = "", unit = "") {
-  return h("div", { class: `stat ${kind}` }, h("span", { class: "tiny label" }, label),
+  return h("div", { class: `stat motion-surface elev-1 ${kind}` }, h("span", { class: "tiny label" }, label),
     changed(h("b", {}, value, unit ? h("span", { class: "unit" }, ` ${unit}`) : null), `stat:${label}`, value));
 }
 
@@ -485,7 +511,7 @@ function card(dev, view, redraw) {
     if (isOn && reading) state += ` · ${num(reading.value)}${reading.unit === "°C" ? "°" : ` ${reading.unit || ""}`}`;
   } else if (reading) state = `${num(reading.value)} ${reading.unit || ""}`;
   else state = t("device.online");
-  const body = h("button", { class: `dev ${isOn && online(dev) ? "on" : ""} ${online(dev) ? "" : "off-line"}`,
+  const body = h("button", { class: `dev motion-surface ${isOn && online(dev) ? "on" : ""} ${online(dev) ? "" : "off-line"}`,
     onclick: () => go(`#/device/${dev.device_id}`) },
   h("div", { class: "row between top" }, h("span", { class: "ico" }, icon(deviceIcon(dev, view), "i lg"))),
   h("div", { class: "stack tight" }, h("span", { class: "name" }, dev.name),

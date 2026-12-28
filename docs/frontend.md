@@ -6,6 +6,11 @@ default language; English is one click away on the sign-in page and under *My ac
 
 ## 1. Design decisions
 
+Customer **app/** UI **ver2** (mid-2026 refresh) adds shared tokens in `app/css/app.css`:
+`--motion-*`, `--elev-*`, classes `.elev-1`…`.elev-3`, `.motion-surface`, and `prefers-reduced-motion`.
+The frozen **ver1** skin is under `help and test/UX/ver1/`; ver2 status is in `help and test/UX/ver2/README.md`.
+Flutter parity: `mobile/lib/ui/motion.dart` and login OTP in `mobile/lib/ui/otp_input.dart`.
+
 | Decision | Why |
 |---|---|
 | Plain JavaScript modules, no build step, no npm packages | runs on an isolated plant network; nothing to download, nothing to rebuild; Node is not needed on any PC |

@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import '../core/app_state.dart';
 import '../core/notify.dart';
 import '../ui/kit.dart';
+import '../ui/motion.dart';
 import 'add_device.dart';
 import 'alerts.dart';
 import 'automations.dart';
@@ -168,13 +169,14 @@ class _Dock extends StatelessWidget {
                 color: tk.bg2.withValues(alpha: 0.62),
                 borderRadius: BorderRadius.circular(33),
                 border: Border.all(color: Colors.white.withValues(alpha: tk.dark ? 0.12 : 0.6)),
+                boxShadow: AppElev.level2(tk.dark),
               ),
               child: LayoutBuilder(builder: (context, box) {
                 final w = box.maxWidth / 5;
                 return Stack(children: [
                   AnimatedPositionedDirectional(                       // the lit pill slides
-                    duration: const Duration(milliseconds: 550),
-                    curve: Curves.easeOutCubic,       // no overshoot: the pill never leaves the glass
+                    duration: AppMotion.dur(context, const Duration(milliseconds: 550)),
+                    curve: AppMotion.curve,       // no overshoot: the pill never leaves the glass
                     start: w * slot, top: 0, bottom: 0, width: w,
                     child: Container(
                       decoration: BoxDecoration(
@@ -230,7 +232,7 @@ class _DockItem extends StatelessWidget {
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         AnimatedScale(
           scale: on ? 1.12 : 1,
-          duration: const Duration(milliseconds: 450),
+          duration: AppMotion.dur(context, AppMotion.normal),
           curve: Curves.easeOutBack,
           child: Icon(icon, size: 22, color: color,
               shadows: on ? [Shadow(color: tk.accentGlow, blurRadius: 8)] : null),
