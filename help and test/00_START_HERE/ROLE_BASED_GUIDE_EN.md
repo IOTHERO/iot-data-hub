@@ -4,7 +4,7 @@
 |------|-------|
 | Document version | 1.0.0 |
 | Software baseline | `efa88731331f60bf62ca605afbbe80c4acb7b641` (branch `platform`) |
-| Audience | Project managers and operational roles |
+| Audience | مدیران پروژه و نقش‌های عملیاتی |
 | Access label | ADMIN / INSTALLER / CUSTOMER |
 | Evidence status | PROCEDURE DOCUMENTED |
 | Revision date | 1404/09/29 |
@@ -13,23 +13,23 @@
 
 ## Server administrator (ADMIN)
 
-نصب OS و DB → MQTT → `hub-api` → TLS و فایروال → پشتیبان. مراجع: بخش 02 و 10.
+installation OS و DB → MQTT → `hub-api` → TLS و فایروال → پشتیبان. مراجع: بخش 02 و 10.
 
 ## Installer (INSTALLER)
 
-بازدید سایت → کابل‌کشی RS‑485 → هاب و ماژول → provision → ثبت claim → SAT نرم‌افزاری. آزمون فیزیکی EXEC-01–06.
+بازدید سایت → کابل‌کشی RS‑485 → هاب و ماژول → provision → ثبت claim → SAT softwareی. test physical EXEC-01–06.
 
 ## Operations engineer (ENGINEERING)
 
-فرانت `frontend/`، آلارم کارخانه، YAML دستگاه، RBAC. بخش 06 و 07.
+فرانت `frontend/`، آلارم factory، YAML دستگاه، RBAC. بخش 06 و 07.
 
 ## Customer (CUSTOMER)
 
-وب `/app/` یا Flutter؛ داشبورد، آلارم تله‌متری، فرمان مجاز. بخش 06 و 13.
+وب `/app/` یا Flutter؛ داشبورد، آلارم تله‌متری، formان مجاز. بخش 06 و 13.
 
 ## Maker
 
-پنل ساخت، batch، `hub-provision`. راهنمای `MAKER_MANUFACTURER_PRODUCT_GUIDE_EN.md`.
+پنل ساخت، batch، `hub-provision`. guideی `MAKER_MANUFACTURER_PRODUCT_GUIDE_EN.md`.
 
 ### Alignment with repository baseline
 

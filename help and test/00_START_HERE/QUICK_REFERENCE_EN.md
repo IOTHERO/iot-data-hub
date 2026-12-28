@@ -4,24 +4,24 @@
 |------|-------|
 | Document version | 1.0.0 |
 | Software baseline | `efa88731331f60bf62ca605afbbe80c4acb7b641` (branch `platform`) |
-| Audience | Field technician |
+| Audience | Field Technician |
 | Access label | INSTALLER |
 | Evidence status | PROCEDURE DOCUMENTED |
 | Revision date | 1404/09/29 |
 
 ## Contents
 
-| کار | دستور/مسیر |
+| Task | Instruction/Direction |
 
 |-----|------------|
 
-| اعتبارسنجی پیکربندی | `.venv\Scripts\python.exe -m hub.validate_config` |
+| Configuration validation | `.venv\Scripts\python.exe -m hub.validate_config` |
 
 | شبیه‌ساز محلی | `.venv\Scripts\hub-sim.exe --config-dir config --out .sim` |
 
 | API توسعه | `.venv\Scripts\hub-api.exe --config-dir .sim/config --env-file .sim/sim.env --dev` |
 
-| آزمون سریع CI محلی | `.venv\Scripts\python.exe scripts\check.py --quick --offline` |
+| test سریع CI محلی | `.venv\Scripts\python.exe scripts\check.py --quick --offline` |
 
 | پیش‌فرض Modbus هاب | 9600 8N1، آدرس پایه 0 |
 

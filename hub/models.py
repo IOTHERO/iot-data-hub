@@ -1431,6 +1431,11 @@ class NativeConnection(_Strict):
         description="when true, MQTT commands use v1/device/<id>/rpc/request (Hero); "
         "otherwise d/<id>/cmd (TiTi native)",
     )
+    mqtt_v1_device_rpc: bool = Field(
+        default=False,
+        description="when true, MQTT commands use the TiTi firmware contract "
+        "v1/device/<id>/rpc and attributes ACK; exclusive with hero_mqtt_rpc",
+    )
 
 
 class NativeDevice(DeviceBase):

@@ -385,10 +385,14 @@ class Ingest:
                 elif path == "mqtt":
                     if command is not None:
                         hero = False
+                        v1_device = False
                         driver = self.driver(device_id)
                         if driver is not None:
                             hero = bool(getattr(driver.device.connection, "hero_mqtt_rpc", False))
-                        await self.mqtt.publish_command(device_id, command, hero_rpc=hero)
+                            v1_device = bool(getattr(driver.device.connection,
+                                                     "mqtt_v1_device_rpc", False))
+                        await self.mqtt.publish_command(
+                            device_id, command, hero_rpc=hero, v1_device_rpc=v1_device)
                     elif ota:
                         await self.mqtt.publish(f"d/{device_id}/ota", message)
                     else:

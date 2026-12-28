@@ -1,4 +1,4 @@
-# Start here — IOT HERO
+# Start Here — IOT HERO
 
 | Field | Value |
 |------|-------|
@@ -11,24 +11,31 @@
 
 ## Contents
 
-This English help center is the single entry point for server installation, field work, testing, and customer handover.
+این مرکز مستندات فارسی، نقطهٔ ورود یکپارچه برای installation سرور، فیلد، test و handover customer است.
 
-**Software baseline:** commit `efa8873…` on branch `platform`. The software is ready to run and for simulator testing; **physical and operational acceptance** is scheduled separately per the deferred register (section 16).
+**Software baseline:** commit `efa8873…` روی branch `platform`. software برای اجرا و test شبیه‌ساز آماده است؛ **acceptance physical و عملیاتی** طبق ثبت deferred (بخش 16) جداگانه برنامه‌ریزی می‌شود.
 
 ## Quick path by role
 
-| Role | First document |
+| نقش | اولین فایل |
+
 |-----|------------|
-| Server administrator | `02_SERVER_INSTALLATION/SERVER_REQUIREMENTS_EN.md` |
-| Installer | `03_HARDWARE_PRODUCTS/HARDWARE_PRODUCT_INDEX_EN.md` |
-| Firmware | `04_FIRMWARE_PROGRAMMING/BUILD_GUIDE_EN.md` |
-| Networking | `05_NETWORK_AND_PROTOCOLS/NETWORK_ARCHITECTURE_EN.md` |
-| Customer | `06_APPLICATIONS/CUSTOMER_WEB_USER_GUIDE_EN.md` |
-| Testing | `08_TESTING_AND_RESULTS/TESTING_MASTER_INDEX_EN.md` |
+
+| server administrator | `02_SERVER_INSTALLATION/SERVER_REQUIREMENTS_EN.md` |
+
+| installer | `03_HARDWARE_PRODUCTS/HARDWARE_PRODUCT_INDEX_EN.md` |
+
+| firmware | `04_FIRMWARE_PROGRAMMING/BUILD_GUIDE_EN.md` |
+
+| network | `05_NETWORK_AND_PROTOCOLS/NETWORK_ARCHITECTURE_EN.md` |
+
+| customer | `06_APPLICATIONS/CUSTOMER_WEB_USER_GUIDE_EN.md` |
+
+| test | `08_TESTING_AND_RESULTS/TESTING_MASTER_INDEX_EN.md` |
 
 ## Principles
 
-1. Without evidence, do not claim device capacity or “production ready”. 2. Passwords are not in public documentation. 3. TiTi: `d/<id>/…`; Hero: `v1/device/{id}/attributes` and HTTP RPC.
+1. بدون evidence، ظرفیت دستگاه یا «آماده تولید» ادعا نمی‌شود. 2. رمزها در مستندات عمومی نیست. 3. TiTi: `d/<id>/…`؛ Hero: `v1/device/{id}/attributes` و RPC HTTP.
 
 ### Alignment with repository baseline
 
@@ -47,8 +54,6 @@ Before applying a command to a real load, confirm tag min/max ranges and interlo
 Load-test and CI claims in `09_LOAD_AND_PERFORMANCE/` and `08_TESTING_AND_RESULTS/` are recorded with run IDs. Open physical work is in `16_GAPS_AND_DEFERRED/DEFERRED_PHYSICAL_TESTS_EN.md`.
 
 ### Support and logging
-
-For server troubleshooting use 30-second health checks, the `hub.audit` audit log, and section 11 of this help center. Do not attach passwords or `google-services.json` to tickets.
 
 ## References
 

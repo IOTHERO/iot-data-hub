@@ -17,6 +17,7 @@ One subscription for all devices (not a connection per device):
     <prefix>v1/device/<id>/attributes       device -> hub   flat JSON (mapped to telemetry)
     <prefix>v1/device/<id>/rpc/request/+    hub -> device   RPC offers (subscribe)
     <prefix>v1/device/<id>/rpc/response/+   device -> hub   RPC results
+    <prefix>v1/device/<id>/rpc              hub -> device   TiTi firmware V1 RPC (optional)
 
 With HUB_PLATFORM_SHARED_GROUP the hub subscribes as ``$share/<group>/...`` so several hub
 nodes share the load. The device id in the topic is trusted because the broker only lets a
@@ -56,6 +57,7 @@ class MqttIngest:
         self.connected = False
         self._task: asyncio.Task[None] | None = None
         self.counters = {"messages": 0, "dropped": 0, "reconnects": 0}
+        self.v1_pending: dict[str, dict[str, Any]] = {}
 
     def _client(self) -> aiomqtt.Client:
         b = self.broker
@@ -145,6 +147,19 @@ class MqttIngest:
                         "values": map_attribute_keys(device_id, values), **{
                             k: data[k] for k in ("ts", "msg_id") if isinstance(data, dict)
                             and k in data}})
+                    pending = self.v1_pending.get(device_id)
+                    if pending and getattr(driver.device.connection, "mqtt_v1_device_rpc", False):
+                        from hub.v1_device_contract import correlate_attributes_ack
+                        result = correlate_attributes_ack(
+                            device_id, values, pending["keys"])
+                        if result is not None:
+                            self.v1_pending.pop(device_id, None)
+                            await self.ingest.ack(driver, {
+                                "command_id": pending["command_id"],
+                                "status": result["status"],
+                                "error": result.get("error"),
+                                "value": result.get("value"),
+                            }, "mqtt")
                 elif kind == "rpc_response":
                     await self.ingest.hero_rpc_ack(driver, data, "mqtt")
             except (ValueError, TypeError) as exc:
@@ -186,7 +201,30 @@ class MqttIngest:
             log.info("platform MQTT: message from %s refused: %s", device_id, exc)
 
     async def publish_command(self, device_id: str, message: dict[str, Any], *,
-                              hero_rpc: bool = False) -> None:
+                              hero_rpc: bool = False, v1_device_rpc: bool = False) -> None:
+        if hero_rpc and v1_device_rpc:
+            raise ValueError("hero_mqtt_rpc and mqtt_v1_device_rpc cannot both be enabled")
+        if v1_device_rpc:
+            from hub.v1_device_contract import encode_set_values, rpc_topic
+            tag = str(message.get("tag") or "")
+            cid = str(message.get("command_id") or "")
+            if not tag or not cid:
+                raise ValueError("v1 device RPC command needs tag and command_id")
+            if device_id in self.v1_pending:
+                raise ValueError("v1 device RPC already has an in-flight command")
+            body = encode_set_values(device_id, tag, message.get("value"), cid,
+                                     message.get("expires_at"))
+            from hub.v1_device_contract import firmware_key_for_tag
+            self.v1_pending[device_id] = {
+                "command_id": cid,
+                "keys": [firmware_key_for_tag(device_id, tag)],
+            }
+            try:
+                await self.publish(rpc_topic(device_id), body)
+            except Exception:
+                self.v1_pending.pop(device_id, None)
+                raise
+            return
         if hero_rpc:
             tag = str(message.get("tag") or "")
             cid = str(message.get("command_id") or "")
@@ -230,6 +268,8 @@ def acl_allows(device_id: str, topic: str, action: str, prefix: str = "") -> boo
         return topic.startswith(hero + "rpc/response/")
     if action == "subscribe":
         if topic in (own + "cmd", own + "ota", own + "rules", own + "config"):
+            return True
+        if topic == hero + "rpc":
             return True
         return topic.startswith(hero + "rpc/request/")
     return False
