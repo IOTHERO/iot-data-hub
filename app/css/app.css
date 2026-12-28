@@ -153,9 +153,11 @@ svg.i.lg { width: 26px; height: 26px; }
 .out { aspect-ratio: 1; min-height: 64px; border-radius: 22px; cursor: pointer;
        border: 1px solid var(--line-2); background: var(--surface); display: flex;
        flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-       font-size: 11px; color: var(--muted); transition: all .2s; }
+       font-size: 11px; color: var(--muted); transition: background var(--motion-fast) var(--motion-ease),
+       border-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease),
+       box-shadow var(--motion-normal) var(--motion-ease), transform var(--motion-fast) var(--motion-ease); }
 .out.on { background: var(--accent); color: var(--accent-ink); border-color: transparent;
-          box-shadow: 0 8px 22px var(--accent-soft); font-weight: 700; }
+          box-shadow: var(--elev-2), 0 8px 22px var(--accent-soft); font-weight: 700; }
 .out.busy { opacity: 0.6; }
 .reading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
            padding: 12px 14px; border-radius: 16px; background: var(--surface); }
@@ -385,6 +387,14 @@ dialog.sheet::backdrop { background: rgba(0,0,0,0.55); }
 .login-step-dot.on { background: var(--accent); transform: scale(1.15); }
 .login-step-dot.done { background: var(--ok); }
 .login-step-label { margin: 0; }
+.login-step-stage { position: relative; min-height: 120px; }
+.login-step-panel { transition: opacity var(--motion-normal) var(--motion-ease),
+                           transform var(--motion-normal) var(--motion-ease); }
+.login-step-panel.is-active { opacity: 1; transform: none; position: relative; visibility: visible; }
+.login-step-panel.is-hidden { opacity: 0; transform: translateY(10px); pointer-events: none;
+  position: absolute; inset-inline: 0; top: 0; visibility: hidden; }
+.login-form--mfa .login-step-label { animation: login-step-label var(--motion-normal) var(--motion-ease); }
+@keyframes login-step-label { from { opacity: 0.5; } to { opacity: 1; } }
 .otp-field { position: relative; }
 .otp-field .otp-row { display: flex; gap: 8px; justify-content: center; direction: ltr; }
 .otp-field .otp-cell { width: 44px; height: 50px; padding: 0; text-align: center; font-size: 20px;
@@ -860,6 +870,7 @@ label:has(.ck-input:not(:checked)) .tiny.muted { opacity: .7; }
 .alarm-page { padding-bottom: 150px; }
 .alarm-list { gap: 10px; }
 .alarm-item { display: flex; align-items: center; gap: 12px; cursor: pointer; touch-action: pan-y;
+  border-color: var(--line-2);
   transition: transform .25s var(--ease), opacity .25s var(--ease), border-color .3s; user-select: none; }
 .alarm-item.dragging { transition: none; }
 .alarm-item.live { border-color: var(--alarm-glow); background: var(--alarm-soft); }

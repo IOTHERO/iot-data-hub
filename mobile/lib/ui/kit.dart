@@ -455,6 +455,7 @@ class WebCard extends StatelessWidget {
         borderRadius: radius,
         border: Border.all(color: alarm ? const Color(0xFFFF4D5E).withValues(alpha: 0.45)
             : warn ? tk.warn.withValues(alpha: 0.35) : tk.line),
+        boxShadow: alarm || warn ? null : AppElev.level1(tk.dark),
       ),
       child: child,
     );

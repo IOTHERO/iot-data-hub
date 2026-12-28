@@ -94,7 +94,7 @@ export function outButton(deviceId, x, redraw, { sub = null, disabled = false, e
   const on = x.value === true;
   if (!editing && x.mode === "dual") return dualButton(deviceId, x, redraw, { sub, disabled, offline });
   if (!editing && x.mode === "momentary") return pushButton(deviceId, x, redraw, { sub, disabled });
-  const btn = h("button", { class: `out ${on ? "on" : ""} ${editing ? "editing" : ""}`, disabled,
+  const btn = h("button", { class: `out motion-surface elev-1 ${on ? "on" : ""} ${editing ? "editing" : ""}`, disabled,
     "aria-pressed": on,
     "aria-label": editing ? `${t("out.rename")}: ${name(x.display_name)}`
       : `${on ? t("device.turn_off") : t("device.turn_on")} ${name(x.display_name)}`,
@@ -127,7 +127,7 @@ function dualButton(deviceId, x, redraw, { sub, disabled, offline }) {
     buzz();
     if (await sendVia(deviceId, x, value, offline, box)) redraw();
   };
-  const box = h("div", { class: `out dual ${on ? "on" : ""}`, role: "group", "aria-label": name(x.display_name) },
+  const box = h("div", { class: `out dual motion-surface elev-1 ${on ? "on" : ""}`, role: "group", "aria-label": name(x.display_name) },
     ...marks(x), h("span", { class: "dual-head" }, icon(outIcon(x)), h("span", { class: "out-name" }, name(x.display_name))),
     sub ? h("span", { class: "tiny dev-label" }, sub) : null,
     h("span", { class: "dual-keys" },
@@ -139,7 +139,7 @@ function dualButton(deviceId, x, redraw, { sub, disabled, offline }) {
 /** A momentary key (door opener, bell, gate): on for a moment, the hub turns it off. */
 function pushButton(deviceId, x, redraw, { sub, disabled }) {
   const seconds = x.pulse_s || 1;
-  const btn = h("button", { class: `out momentary ${x.value === true ? "on" : ""}`, disabled,
+  const btn = h("button", { class: `out momentary motion-surface elev-1 ${x.value === true ? "on" : ""}`, disabled,
     "aria-label": `${t("out.push")}: ${name(x.display_name)}`, onclick: async () => {
       buzz();
       btn.classList.add("pushing", "on");

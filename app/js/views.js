@@ -192,20 +192,25 @@ export function login(brand = null) {
   if (kept) email.input.value = kept;
   const remember = h("input", { type: "checkbox", checked: kept !== null || saved.get("app.remember_off") === null });
   const rememberRow = h("label", { class: "check-row" }, remember, h("span", { class: "small" }, t("auth.remember")));
-  const credStep = h("div", { class: "stack login-step-panel" }, email.el, password.el);
-  const mfaStep = h("div", { class: "stack login-step-panel hidden" }, code.el);
-  const form = h("form", { class: "stack login-form" }, steps.bar, steps.label, credStep, mfaStep,
+  const credStep = h("div", { class: "stack login-step-panel is-active", id: "login-cred" }, email.el, password.el);
+  const mfaStep = h("div", { class: "stack login-step-panel is-hidden", id: "login-mfa" }, code.el);
+  const stage = h("div", { class: "login-step-stage" }, credStep, mfaStep);
+  const form = h("form", { class: "stack login-form" }, steps.bar, steps.label, stage,
     rememberRow, submit);
   if (kept) requestAnimationFrame(() => password.input.focus());
   const showMfaStep = () => {
-    credStep.classList.add("hidden");
-    mfaStep.classList.remove("hidden");
+    form.classList.add("login-form--mfa");
+    credStep.classList.remove("is-active");
+    credStep.classList.add("is-hidden");
+    mfaStep.classList.remove("is-hidden");
+    mfaStep.classList.add("is-active");
     code.el.classList.remove("hidden");
     email.input.disabled = true;
     password.input.disabled = true;
     remember.disabled = true;
     steps.goMfa();
     code.focus();
+    try { navigator.vibrate?.(12); } catch { /* optional */ }
   };
   form.addEventListener("submit", busy(submit, async () => {
     let tokens;
@@ -300,7 +305,8 @@ export function signup(invitation = null) {
       h("a", { href: "#/login", class: "btn primary block" }, t("auth.sign_in")));
   }));
   return h("div", { class: "page" }, header(t("auth.create"), "#/login"),
-    invitation ? h("p", { class: "chip accent" }, t("auth.invited")) : null, form, done);
+    invitation ? h("p", { class: "chip accent" }, t("auth.invited")) : null,
+    h("div", { class: "card elev-2 login-panel motion-surface" }, form), done);
 }
 
 export function forgot() {
@@ -312,7 +318,8 @@ export function forgot() {
       { auth: false });
     form.replaceChildren(h("p", { class: "card" }, t("auth.check_email")));
   }));
-  return h("div", { class: "page" }, header(t("auth.forgot"), "#/login"), form);
+  return h("div", { class: "page" }, header(t("auth.forgot"), "#/login"),
+    h("div", { class: "card elev-2 login-panel motion-surface" }, form));
 }
 
 export function reset(token) {

@@ -15,7 +15,9 @@ Phased dark/glass refresh and login OTP UX. **Active code** is the live tree:
 |-------|--------|--------|
 | 0 | Motion + elevation tokens, reduced-motion | Done |
 | 1 | Login L0 panel + L1 segmented OTP (web + Flutter, phone login) | Done |
-| 2 | Splash gradient/fade, home stat/device elevation, dock shadows + motion | Done (initial) |
-| 3+ | Outputs, alarms, … | Planned |
+| 2 | Splash gradient/fade, home stat/device elevation, dock shadows + motion | Done |
+| 3 | Output tiles + alarm list elevation/motion (level-B icon pulse unchanged) | Done |
+| 4 | Login L2 step transition, signup/forgot panels, Flutter haptics on auth/write | Done |
+| 5 | Parity QA | Planned |
 
 Design token names (web CSS variables): `--motion-*`, `--elev-*`, classes `.elev-1` … `.elev-3`, `.motion-surface`.

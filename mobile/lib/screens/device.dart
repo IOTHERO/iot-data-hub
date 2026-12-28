@@ -12,6 +12,7 @@ import '../ui/chart.dart';
 import '../ui/climate.dart';
 import '../ui/hub_card.dart';
 import '../ui/kit.dart';
+import '../ui/motion.dart';
 import '../ui/outputs.dart';
 import '../ui/remotes.dart';
 import '../ui/widgets.dart';
@@ -456,12 +457,13 @@ class OutputTile extends StatelessWidget {
       child: Opacity(
         opacity: write == null ? 0.45 : (busy && mode != 'momentary' ? 0.6 : 1),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: AppMotion.dur(context, AppMotion.fast),
+          curve: AppMotion.curve,
           decoration: BoxDecoration(
             color: on ? tk.accent : tk.surface,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(color: on ? Colors.transparent : (mode == 'momentary' || editing ? tk.accentLine : tk.line2)),
-            boxShadow: on ? [BoxShadow(color: tk.accentSoft, blurRadius: 22, offset: const Offset(0, 8))] : null,
+            boxShadow: on ? AppElev.level2(tk.dark) : AppElev.level1(tk.dark),
           ),
           child: Material(
             type: MaterialType.transparency,

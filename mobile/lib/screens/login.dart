@@ -2,6 +2,7 @@
 // account, to a forgotten password and to the links the hub e-mails (account.dart).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/api.dart';
 import '../core/app_state.dart';
@@ -48,6 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
       } else {
         _mfaToken = await s.api.login(_user.text.trim(), _password.text);
         if (_mfaToken != null) {
+          HapticFeedback.lightImpact();
           if (mounted) setState(() => _busy = false);
           return;                                       // the code field appears
         }
@@ -63,10 +65,12 @@ class _LoginScreenState extends State<LoginScreen> {
       if (await s.load()) {
         await s.remember(_remember ? _user.text.trim() : null);
         await s.store.set('remember_off', _remember ? null : '1');
+        HapticFeedback.mediumImpact();
         widget.done();
         return;
       }
     } on ApiError catch (e) {
+      HapticFeedback.heavyImpact();
       _error = s.i18n.has('errors.${e.code}') ? s.t('errors.${e.code}') : e.message;
     }
     if (mounted) setState(() => _busy = false);
@@ -165,27 +169,48 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 8),
                 Text(stepLabel, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: tk.muted)),
                 const SizedBox(height: 16),
-                if (_mfaToken == null) ...[
-                  WebField(label: s.t('auth.email'), child: TextField(controller: _user, keyboardType: TextInputType.emailAddress, textDirection: TextDirection.ltr, autocorrect: false,
-                      textCapitalization: TextCapitalization.none,
-                      autofillHints: const [AutofillHints.username],
-                      )),
-                  const SizedBox(height: 14),
-                  WebField(label: s.t('auth.password'), child: TextField(controller: _password, obscureText: _hide, autofocus: s.rememberedUser != null, autofillHints: const [AutofillHints.password],
-                      onSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        suffixIcon: IconButton(
-                          tooltip: s.t(_hide ? 'auth.show_password' : 'auth.hide_password'),
-                          icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                          onPressed: () => setState(() => _hide = !_hide),
-                        ),
-                      ))),
-                ] else
-                  OtpInput(
-                    label: s.t('auth.mfa_code'),
-                    autofocus: true,
-                    onChanged: (v) => _mfaCode = v,
+                AnimatedSwitcher(
+                  duration: AppMotion.dur(context, AppMotion.normal),
+                  switchInCurve: AppMotion.curve,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(animation),
+                      child: child,
+                    ),
                   ),
+                  child: loginStep == 0
+                      ? Column(
+                          key: const ValueKey('login-cred'),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            WebField(label: s.t('auth.email'), child: TextField(controller: _user, keyboardType: TextInputType.emailAddress, textDirection: TextDirection.ltr, autocorrect: false,
+                                textCapitalization: TextCapitalization.none,
+                                autofillHints: const [AutofillHints.username],
+                                )),
+                            const SizedBox(height: 14),
+                            WebField(label: s.t('auth.password'), child: TextField(controller: _password, obscureText: _hide, autofocus: s.rememberedUser != null, autofillHints: const [AutofillHints.password],
+                                onSubmitted: (_) => _submit(),
+                                decoration: InputDecoration(
+                                  suffixIcon: IconButton(
+                                    tooltip: s.t(_hide ? 'auth.show_password' : 'auth.hide_password'),
+                                    icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                                    onPressed: () => setState(() => _hide = !_hide),
+                                  ),
+                                ))),
+                          ],
+                        )
+                      : OtpInput(
+                          key: const ValueKey('login-mfa'),
+                          label: s.t('auth.mfa_code'),
+                          autofocus: true,
+                          onChanged: (v) {
+                            _mfaCode = v;
+                            if (v.length == 6) HapticFeedback.selectionClick();
+                          },
+                        ),
+                ),
                 CheckboxListTile(
                   value: _remember,
                   onChanged: _mfaToken == null ? (v) => setState(() => _remember = v ?? true) : null,
@@ -250,15 +275,18 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
       if (!_sent) {
         await s.api.public('POST', '/api/account/phone/code', {'phone': _phone.text.trim()});
         _sent = true;
+        HapticFeedback.lightImpact();
       } else {
         await s.api.verifyPhone(_phone.text.trim(), _smsCode.trim());
         if (await s.load()) {
+          HapticFeedback.mediumImpact();
           if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
           widget.done();
           return;
         }
       }
     } on ApiError catch (e) {
+      HapticFeedback.heavyImpact();
       _error = s.i18n.has('errors.${e.code}') ? s.t('errors.${e.code}') : e.message;
     }
     if (mounted) setState(() => _busy = false);
