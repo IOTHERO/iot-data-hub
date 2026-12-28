@@ -1,6 +1,6 @@
 # UI/UX execution phases (customer web + Flutter)
 
-**ver1** frozen snapshot: `help and test/UX/ver1/`. **ver2** live code: `app/`, `mobile/` (status: `help and test/UX/ver2/README.md`). Phases 0–1 implemented in ver2.
+**ver1** frozen snapshot: `help and test/UX/ver1/`. **ver2** live code: `app/`, `mobile/` (status: `help and test/UX/ver2/README.md`). Phases 0–2 (initial) implemented in ver2.
 
 Planning artifact from the design discussion: dark/glass layer, elevation tokens, micro-motion, priority screens, and login “dots → MFA code” flow.  
 **Rule:** each phase closes on **web** (`app/`) and **Flutter** (`mobile/`) with matched feel and `fa`/`en` i18n unless noted.
