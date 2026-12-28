@@ -388,6 +388,7 @@ dialog.sheet::backdrop { background: rgba(0,0,0,0.55); }
 .login-step-dot.done { background: var(--ok); }
 .login-step-label { margin: 0; }
 .login-step-stage { position: relative; min-height: 120px; }
+.login-step-stage--compact { min-height: 88px; }
 .login-step-panel { transition: opacity var(--motion-normal) var(--motion-ease),
                            transform var(--motion-normal) var(--motion-ease); }
 .login-step-panel.is-active { opacity: 1; transform: none; position: relative; visibility: visible; }
@@ -571,10 +572,6 @@ dialog.sheet::backdrop { animation: fade .3s ease; }
   background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%);
   background-size: 400% 100%; animation: shimmer 1.6s linear infinite; }
 .flash { animation: changed 1.2s var(--ease); }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; }
-}
 
 /* --- the app's own dropdown sheet (picker.js): dark whatever the browser does with <select> --- */
 select.pick-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

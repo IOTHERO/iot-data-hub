@@ -16,7 +16,6 @@ from hub.v1_device_contract import (
     rpc_topic,
 )
 
-
 DEVICE = "d_dev_aaaaaaaaaaaaaaaa"
 
 

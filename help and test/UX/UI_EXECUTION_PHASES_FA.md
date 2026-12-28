@@ -10,7 +10,7 @@
 این سند خروجی جلسهٔ طراحی است: لایهٔ تیره/شیشه‌ای، عمق (elevation)، میکروانیمیشن، صفحات اولویت‌دار، و ورود با گذار «نقطه‌ها → کد MFA».  
 **قرارداد:** هر فاز باید در **وب** (`app/`) و **Flutter** (`mobile/`) با همان حس بصری و i18n دو زبانه (`fa`/`en`) بسته شود، مگر خلافش صریح نوشته شود.
 
-**انجام‌شده (ver2):** فاز ۰ تا ۴ (فاز ۵ QA بعداً).
+**انجام‌شده (ver2):** فاز ۰ تا ۵ — بسته‌شدن در `help and test/UX/ver2/PHASE5_CLOSURE.md`.
 
 ## نقشهٔ فایل‌ها
 
@@ -86,14 +86,15 @@
 
 ## فاز ۵ — هم‌پارگی و QA (۱–۲ روز)
 
-چک‌لیست اجرایی:
+چک‌لیست اجرایی (`PHASE5_CLOSURE.md`):
 
-- [ ] هر کلید جدید در `app/i18n/fa.json` و `en.json`
-- [ ] `mobile` همان کلیدها
-- [ ] `tests/frontend` (i18n parity، CSP، `h()`)
-- [ ] `flutter analyze` / workflow موبایل
-- [ ] `prefers-reduced-motion` / کاهش انیمیشن در تنظیمات سیستم
-- [ ] اسکرین‌شات قبل/بعد برای Home، Login، Outputs (اختیاری در PR)
+- [x] هر کلید جدید در `app/i18n/fa.json` و `en.json`
+- [x] `mobile` همان کلیدها (`test_mobile.py`)
+- [x] `tests/frontend` (i18n parity، CSP، `h()`)
+- [x] `prefers-reduced-motion` / `AppMotion.reduce` در Flutter
+- [x] `scripts/check.py` + `pytest tests/frontend` در بستن ver2
+- [ ] `flutter analyze` محلی اگر شبکه اجازه دهد؛ معیار نهایی: CI `mobile`
+- [ ] اسکرین‌شات قبل/بعد (اختیاری)
 
 ---
 

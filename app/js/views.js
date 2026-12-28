@@ -257,16 +257,25 @@ export function phoneLogin() {
   const phone = field(t("auth.phone"), { type: "tel", inputmode: "numeric", autocomplete: "tel",
     dir: "ltr", placeholder: "09123456789" });
   const code = otpField(t("auth.phone_code"), { hidden: true });
+  const phoneStep = h("div", { class: "stack login-step-panel is-active" }, phone.el);
+  const codeStep = h("div", { class: "stack login-step-panel is-hidden" }, code.el);
+  const stage = h("div", { class: "login-step-stage login-step-stage--compact" }, phoneStep, codeStep);
   const submit = h("button", { class: "btn primary block", type: "submit" }, t("auth.phone_send"));
-  const form = h("form", { class: "stack login-form" }, phone.el, code.el, submit);
+  const form = h("form", { class: "stack login-form" }, stage, submit);
   let sent = false;
   form.addEventListener("submit", busy(submit, async () => {
     if (!sent) {
       await api("POST", "/api/account/phone/code", { phone: phone.input.value.trim() }, { auth: false });
       sent = true;
+      form.classList.add("login-form--mfa");
+      phoneStep.classList.remove("is-active");
+      phoneStep.classList.add("is-hidden");
+      codeStep.classList.remove("is-hidden");
+      codeStep.classList.add("is-active");
       code.el.classList.remove("hidden");
       phone.input.disabled = true;
       code.focus();
+      try { navigator.vibrate?.(12); } catch { /* optional */ }
       submit.textContent = t("auth.sign_in");
       toast(t("auth.phone_sent"), "ok");
       return;
@@ -334,7 +343,8 @@ export function reset(token) {
     toast(t("auth.password_changed"), "ok");
     go("#/login");
   }));
-  return h("div", { class: "page" }, header(t("auth.reset"), "#/login"), form);
+  return h("div", { class: "page" }, header(t("auth.reset"), "#/login"),
+    h("div", { class: "card elev-2 login-panel motion-surface" }, form));
 }
 
 export function verify(token) {

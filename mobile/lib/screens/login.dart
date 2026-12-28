@@ -311,19 +311,37 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
             ),
             child: Padding(
               padding: const EdgeInsets.all(18),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                WebField(label: s.t('auth.phone'), child: TextField(controller: _phone, enabled: !_sent,
-                    keyboardType: TextInputType.phone, textDirection: TextDirection.ltr,
-                    autofillHints: const [AutofillHints.telephoneNumber])),
-                if (_sent) ...[
-                  const SizedBox(height: 14),
-                  OtpInput(
-                    label: s.t('auth.phone_code'),
-                    autofocus: true,
-                    onChanged: (v) => _smsCode = v,
+              child: AnimatedSwitcher(
+                duration: AppMotion.dur(context, AppMotion.normal),
+                switchInCurve: AppMotion.curve,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(animation),
+                    child: child,
                   ),
-                ],
-              ]),
+                ),
+                child: !_sent
+                    ? WebField(
+                        key: const ValueKey('phone-login'),
+                        label: s.t('auth.phone'),
+                        child: TextField(
+                          controller: _phone,
+                          keyboardType: TextInputType.phone,
+                          textDirection: TextDirection.ltr,
+                          autofillHints: const [AutofillHints.telephoneNumber],
+                        ),
+                      )
+                    : OtpInput(
+                        key: const ValueKey('phone-otp'),
+                        label: s.t('auth.phone_code'),
+                        autofocus: true,
+                        onChanged: (v) {
+                          _smsCode = v;
+                          if (v.length == 6) HapticFeedback.selectionClick();
+                        },
+                      ),
+              ),
             ),
           ),
           const SizedBox(height: 16),
