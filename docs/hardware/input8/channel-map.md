@@ -14,7 +14,7 @@ One row per channel, from the screw terminal to the hub tag. PCB data from revis
 | 5 | IN5 (wet / sig) | dry contact / voltage | U2 | R4 | MCU_DI5 | 22 | | 4 | `input_5` | 4 | 18–19 | `….input_5` |
 | 6 | IN6 (wet / sig) | dry contact / voltage | U3 | R9 | MCU_DI6 | 23 | | 5 | `input_6` | 5 | 20–21 | `….input_6` |
 | 7 | IN7 (wet / sig) | dry contact / voltage | U4 | R14 | MCU_DI7 | 13 | | 6 | `input_7` | 6 | 22–23 | `….input_7` |
-| 8 | IN8 (wet / sig) | dry contact / voltage | U5 | R19, moved with the net | MCU_DI8 | 36 | input-only, no internal pull | 7 | `input_8` | 7 | 24–25 | `….input_8` |
+| 8 | IN8 (wet / sig) | dry contact / voltage | U5 | R19, moved with the net | MCU_DI8 | 26 | same as Relay-8 K8 | 7 | `input_8` | 7 | 24–25 | `….input_8` |
 
 Common to all channels: electrical level at the MCU = LOW when the field contact is closed or the
 sensor is on → firmware `diActiveHigh = 0` (default) → tag value `true`. Debounce 20 ms default.
@@ -24,7 +24,7 @@ Other signals:
 
 | Signal | GPIO | Native tag | Modbus |
 |---|---|---|---|
-| Config switch (DIP 8) | 26 | — | IR 1 (bit 7) |
+| Config switch | 39 | — | IR 1 (bit 7) |
 | Uptime | — | `uptime_s` | IR 4–5 |
 | Firmware version | — | `state.firmware` | IR 3 |
 | Good frames / CRC errors | — | — | IR 6 / 7 |

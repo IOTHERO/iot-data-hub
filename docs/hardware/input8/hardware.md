@@ -166,25 +166,24 @@ From the schematic symbol's pin table, checked against the IPC-356 netlist.
 | 14 | 22 | MCU_DI5 | input 5 | i5 = 22 ✓ |
 | 15 | 23 | MCU_DI6 | input 6 | i6 = 23 ✓ |
 | 16 | EN | — | | |
-| 17 | 36 | MCU_AD1 | DIP AD1 | LAN rev: input 8 (`DI_PINS[7]`) |
+| 17 | 36 | MCU_AD1 | DIP AD1 | LAN rev: free (input-only) |
 | 18 | 39 | MCU_AD2 | DIP AD2 | LAN rev: config switch (`PIN_CONFIG 39`) |
 | 19 | 34 | MCU_AD3 | DIP AD3 | LAN rev: W5500 INT |
 | 20 | 35 | MCU_AD4 | DIP AD4 | LAN rev: W5500 MISO |
 | 21 | 32 | MCU_AD5 | DIP AD5 | LAN rev: W5500 CS |
 | 22 | 33 | MCU_AD6 | DIP AD6 | LAN rev: W5500 MOSI |
 | 23 | 25 | MCU_AD7 | DIP AD7 | LAN rev: W5500 SCK |
-| 24 | 26 | MCU_AD8 | DIP AD8 = config switch on 14021011 | LAN rev: W5500 RST (`PIN_ETH_RST 26`) |
+| 24 | 26 | MCU_AD8 | DIP AD8 = config switch on 14021011 | LAN rev: **input 8** (`DI_PINS[7]`, same as Relay K8) |
 | 25 | 27 | via R55 | RUN LED | `PIN_LED_RUN 27` ✓ |
-| 26 | 14 | via R54 | DATA LED | `PIN_LED_DATA 14` ✓ |
-| 27 | **12** | MCU_DI8 | input 8 on 14021011 (**MTDI strapping pin**) | firmware i8 is GPIO36; GPIO12 must stay LOW at boot |
+| 26 | 14 | via R54 | DATA LED on 14021011 | LAN rev: W5500 RST (`PIN_ETH_RST 14`) |
+| 27 | **12** | MCU_DI8 | input 8 on 14021011 (**MTDI strapping pin**) | **not used** (leave unconnected) |
 | 28 | 13 | MCU_DI7 | input 7 | i7 = 13 ✓ |
 | 30 | VIN | VCC/VDD | DevKit supply input | |
 
-This table is the 14021011 netlist. The firmware is written for the LAN revision: W5500 on the
-former address pins, config switch on GPIO39, W5500 reset on GPIO26, input 8 on GPIO36. That
-revision is the change sheet `firmware/TiTiInput8/docs/hardware-lan-rev-fa.md` and has no layout
-yet. The confirmed wiring is the config switch on GPIO39 and W5500 reset on GPIO26.
-`HAS_LAN 0` skips the reset pulse and still reads the switch on GPIO39.
+This table is the 14021011 netlist. Current firmware (`config.h`, LAN revision change sheet
+`firmware/TiTiInput8/docs/hardware-lan-rev-fa.md`): W5500 on the former address pins, config
+switch GPIO39, W5500 reset GPIO14, RUN LED GPIO27 only, input 8 GPIO26 (shared with Relay-8 K8).
+GPIO12 is unused. `HAS_LAN 0` skips the reset pulse and still reads GPIO39.
 
 ## 5. RS-485
 
@@ -227,7 +226,7 @@ Measure DevKit 3V3 and board `+3.3V` while the board publishes over Wi-Fi.
 
 | # | Severity | Finding | Action |
 |---|---|---|---|
-| H1 | **Critical** | GPIO12 (input 8, MTDI) is pulled **HIGH** by R19 4.7 kΩ whenever IN8 is open. At reset this selects 1.8 V flash and the WROOM-32 (3.3 V flash) **does not boot** unless IN8 is closed. | Production: burn the eFuse once per board, `espefuse.py --port COMx set_flash_voltage 3.3V` (permanent, ignores the strap). Next PCB: move input 8 to GPIO 36 or 39 (input-only, free after the LAN change, external pull-up already present). |
+| H1 | **Closed in firmware** | On 14021011, GPIO12 (input 8) could block boot (MTDI strap). | **LAN / unified map:** wire IN8 to GPIO26; do not use GPIO12. Rework legacy boards before flash. |
 | H2 | **Critical (verify)** | LM2596S-3.3 → DevKit VIN and AMS1117-3.3 leaves about 2.2 V on both logic rails (§6). | LM2596S-5.0, or power the DevKit 3V3 directly. |
 | H3 | High | 17 resistors have no value; the DIP pull-downs are unreadable. | Complete the BOM before ordering (see §2). |
 | H4 | High | Diodes across the opto LEDs carry the value TP6KE30CA (30 V bidirectional TVS) on a 1N4007 symbol. A bidirectional 30 V TVS does **not** protect the LEDs against reverse polarity (LED reverse rating ≈5–6 V). | Fit 1N4007 / 1N4148 anti-parallel as the symbol shows, or add one in parallel. |

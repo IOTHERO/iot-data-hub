@@ -134,7 +134,8 @@ save
 restart
 ```
 
-4. The RUN LED blinks slowly; once the module is connected the DATA LED stays on. The customer
+4. The RUN LED blinks slowly when there is no link; once connected it stays on (with brief off
+   pulses on traffic). The customer
    adds the device in the app by scanning the label QR.
 
 TLS needs a correct clock: the module waits up to 20 s for NTP before it connects. If NTP is not
@@ -178,16 +179,16 @@ To change a pin, a timing or a default, edit `config.h` only. (The files were me
 
 | Function | GPIO |
 |---|---|
-| Relays K1..K8 (ULN2803, HIGH = ON) | 5, 18, 19, 21, 22, 23, 13, 12 |
-| Relay K8 (GPIO12) | MTDI strapping pin, must be LOW at boot: the 10k pull-down on the ULN2803 input holds it, and the firmware drives it LOW first. `ENABLE_RELAY8_GPIO12 0` in `config.h` leaves it unused |
-| LED DATA / RUN | 14 / 27 |
+| Relays K1..K8 (ULN2803, HIGH = ON) | 5, 18, 19, 21, 22, 23, 13, 26 |
+| Channel 8 | GPIO26 (same as Input-8 i8). GPIO12 unused (boot strap) |
+| LED RUN | 27 (health, link, traffic — no separate DATA LED) |
 | RS-485 DE+RE (SE) | 4 |
 | RS-485 RX ← RO (U2RXD) / TX → DI (U2TXD) | 16 / 17; "Swap RX/TX" in the portal if a board is wired the other way |
 | Config switch | 39 (input only, no internal pull; external 4.7 kΩ pulldown, ON = HIGH) |
 | LAN W5500 (SPI): SCK / MOSI / CS | 25 / 33 / 32 |
 | LAN W5500: MISO / INT | 35 / 34 (input-only pins) |
-| LAN W5500: RST | 26 (output, active LOW, external 10 kΩ pull-up; not a strap pin) |
-| Free (input only) | 36 |
+| LAN W5500: RST | 14 (output, active LOW, external 10 kΩ pull-up; freed GPIO26 for channel 8) |
+| Unused | 12 (strap), 36 (input only) |
 
 The address DIP switch (AD1..AD7) is gone: the Modbus address is set in the portal, and its pins
 drive the W5500 LAN module. Only the config switch stays. A board without a W5500 is built with

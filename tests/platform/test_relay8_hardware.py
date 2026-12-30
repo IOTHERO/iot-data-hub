@@ -56,8 +56,7 @@ def test_relay_pins_are_documented_in_order(doc: str) -> None:
     text = CONFIG_H.read_text(encoding="utf-8")
     body = re.search(r"RELAY_PINS\[RELAY_COUNT\] = \{(.*?)\};", text, re.DOTALL)
     assert body is not None
-    gpios = [int(x) for x in re.findall(r"\b(\d+)\b", body[1].replace("? 12 : -1", ""))]
-    gpios.append(12)                                   # ENABLE_RELAY8_GPIO12 ? 12 : -1
+    gpios = [int(x) for x in re.findall(r"-?\d+", body[1])]
     documented = [int(v) for _, v in sorted(
         re.findall(r"`RELAY_PINS\[(\d)\]`\s*\|\s*(\d+)\s*\|", doc))]
     assert documented == gpios[:8]

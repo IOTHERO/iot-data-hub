@@ -5,7 +5,7 @@ I = integration. Ordered by severity.
 
 | # | Severity | Area | Finding | Recommended fix | Status |
 |---|---|---|---|---|---|
-| H1 | Critical | hardware | GPIO12 (input 8, MTDI strap) is pulled HIGH by R19 when IN8 is open: 1.8 V flash is selected and the board does not boot. | Production: `espefuse.py --port COMx set_flash_voltage 3.3V` once per board. Next PCB: input 8 on GPIO 36 or 39. | open |
+| H1 | Critical (legacy PCB) | hardware | 14021011 routed IN8 to GPIO12 (MTDI strap). | Unified firmware: IN8 = GPIO26 (same as K8); leave GPIO12 unconnected. Rework before flash. | **closed** (firmware) |
 | H2 | Critical (verify) | hardware | LM2596S-3.3 feeds the DevKit VIN and the AMS1117-3.3: both logic rails ≈2.2 V. | LM2596S-5.0, or the DevKit 3V3 pin from `+3.3V`. Measure first. | open |
 | S1 | High | source | `3. TiTiInput8` is a TiTiRelay8 clone with the conversion uncommitted; a push there overwrites the relay repository. | Use `firmware/TiTiInput8/`; detach or delete the clone's `origin`. | open |
 | H3 | High | hardware | 17 resistors have no value; DIP pull-downs unreadable. | Complete the BOM. | open |

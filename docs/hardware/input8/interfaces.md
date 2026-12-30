@@ -107,12 +107,12 @@ Same protocol as the hub's `hub-provision` (`hub/provision.py`). Secrets are nev
 
 ## 8. LEDs
 
-| LED | Pattern | Meaning |
-|---|---|---|
-| PWR | on | `+INPUT` present |
-| RUN | double blink every 2 s | config mode |
-| | 1 Hz | healthy |
-| | 5 Hz | fault: safe mode, low heap, Modbus address 0, no server |
-| DATA | on / off | server connected (network) or a frame within 5 s (RS-485) |
-| | short flicker | each message or frame |
-| RUN + DATA | alternate fast | identify (10 s) |
+| LED / pattern | Meaning |
+|---|---|
+| PWR (hardware) | `+INPUT` present |
+| RUN double blink / ~2 s | Config portal |
+| RUN ~1 Hz | Healthy, no link |
+| RUN steady ON | Healthy and linked |
+| RUN brief OFF on solid | Traffic |
+| RUN ~5 Hz | Board fault |
+| RUN ~80 ms fast blink | Identify, pairing, console `led` |

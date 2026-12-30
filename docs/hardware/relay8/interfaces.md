@@ -15,7 +15,7 @@ Each interface below is described from the firmware sources. "→" means module 
 | Wi-Fi | ESP32 PCB antenna (DevKit) | 2.4 GHz b/g/n, station + soft-AP in portal mode | keep the antenna out of a metal enclosure, or use a plastic window |
 | USB | the DevKit's micro-USB | serial console 115200 8N1, flashing | |
 | Config switch | DIP position 8 (rev 14021011) / a single switch | ON = HIGH | |
-| LEDs | PWR, RUN, DATA, 8 channel LEDs | | §8 |
+| LEDs | PWR, RUN, 8 channel LEDs | | §8 |
 
 ## 2. Platform contract over MQTT (`proto` = platform)
 
@@ -133,7 +133,7 @@ Bodies are limited to 1 KB. Discovery: mDNS `_titiswitch._tcp`, TXT `id=<device_
 | `qr <https link>`, `serial <sn>` | the product label (stored at once, kept by customer resets) |
 | `show` | model, firmware, mode, `device id "…"`, api, Wi-Fi (password set/empty), servers (secret set/empty), label |
 | `save` | validate and store the draft (`saved; restart to use` or `refused: <field>`) |
-| `restart`, `led` | restart; alternate RUN/DATA for 6 s (LED wiring test) |
+| `restart`, `led` | restart; RUN fast blink for 6 s (GPIO27 wiring test) |
 | `factory yes`, `wipe yes` | erase everything including the identity, then restart |
 
 Answers start with `> `. `hub-provision` (hub repository) refuses a board whose `show` already
@@ -141,16 +141,16 @@ has a device id.
 
 ## 8. LEDs and the config switch
 
-| LED | Pattern | Meaning |
-|---|---|---|
-| RUN | double blink every 2 s | config portal |
-| | 1 Hz | healthy |
-| | 5 Hz | fault: safe mode, low memory, Modbus address 0, no server configured |
-| | steady | only the first moments of start-up (steady for longer = wiring fault, or the program does not run) |
-| DATA | steady | MQTT session up / a Modbus master heard in the last 5 s |
-| | off | no link |
-| | short flicker | a message or frame |
-| RUN + DATA | alternate, fast | identify (10 s), pairing (3 s), console `led` (6 s) |
+Single **RUN** LED (GPIO27); there is no DATA LED in firmware or on new PCBs.
+
+| Pattern | Meaning |
+|---|---|
+| Double blink every ~2 s | Config portal |
+| ~1 Hz | Healthy, no link (no MQTT / no Modbus master in 5 s) |
+| Steady ON | Healthy and linked |
+| Brief OFF while solid | Traffic (~60 ms per MQTT msg or Modbus frame) |
+| ~5 Hz | Fault: safe mode, low memory, Modbus address 0, no server configured |
+| ~80 ms fast blink | Identify (10 s), pairing (3 s), console `led` (6 s) |
 
 | Switch action | Effect |
 |---|---|

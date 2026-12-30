@@ -21,7 +21,7 @@
 
 ## ۳. نقشه ورودی (SOURCE VERIFIED)
 
-i1..i8: GPIO 5, 18, 19, 21, 22, 23, 13, **36** (نه GPIO12 — H1: برد PCB قدیمی نیاز به سیم‌کشی مجدد).
+i1..i8: GPIO 5, 18, 19, 21, 22, 23, 13, **26** (مثل K8؛ PCB قدیمی GPIO12/36 را بازکاری کنید).
 
 ## ۴. سخت‌افزار بحرانی
 
@@ -42,7 +42,7 @@ cd firmware\TiTiInput8
 powershell -ExecutionPolicy Bypass -File tools\build_release.ps1 -Ca ..\..\deploy\ca\ca.crt
 ```
 
-فقط پس از انتقال ورودی ۸ به GPIO36 فلش کنید.
+فقط پس از سیم‌کشی ورودی ۸ روی GPIO26 و RST روی GPIO14 (فقط LED RUN روی GPIO27) فلش کنید.
 
 ## ۸. کنترل
 

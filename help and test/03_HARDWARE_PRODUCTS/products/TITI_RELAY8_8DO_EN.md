@@ -24,9 +24,9 @@ Lighting, pumps, solenoid valves, door pulse, motor with interlocked pair. Paths
 | Channel | GPIO |
 |--------|------|
 | K1–K7 | 5, 18, 19, 21, 22, 23, 13 |
-| K8 | 12 (MTDI — disabled with `ENABLE_RELAY8_GPIO12 0`) |
+| K8 | **26** (same GPIO as Input-8 channel 8; GPIO12 unused) |
 
-RS‑485: SE=4, RX=16, TX=17. LED DATA=14, RUN=27. Config button GPIO39.
+RS‑485: SE=4, RX=16, TX=17. RUN LED=27 (health/link/traffic). W5500 RST=14. Config GPIO39.
 
 ## 4. Power
 

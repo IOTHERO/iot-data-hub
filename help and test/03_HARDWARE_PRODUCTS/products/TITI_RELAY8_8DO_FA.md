@@ -27,9 +27,9 @@
 
 | K1–K7 | 5, 18, 19, 21, 22, 23, 13 |
 
-| K8 | 12 (MTDI — با `ENABLE_RELAY8_GPIO12 0` غیرفعال) |
+| K8 | **26** (همان GPIO ورودی ۸؛ GPIO12 استفاده نشود) |
 
-RS‑485: SE=4, RX=16, TX=17. LED DATA=14, RUN=27. کلید config GPIO39.
+RS‑485: SE=4, RX=16, TX=17. LED RUN=27. ریست W5500=14. کلید config GPIO39.
 
 ## ۴. تغذیه
 

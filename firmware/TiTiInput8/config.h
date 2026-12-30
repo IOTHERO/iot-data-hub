@@ -37,16 +37,12 @@
 // --- ورودی‌های دیجیتال ۱ تا ۸ ------------------------------------------------------------
 // شمارهٔ GPIO هر ورودی از i1 تا i8. سطح ورودی (فعال با HIGH یا LOW، و پول‌آپ یا پول‌دان)
 // در منو تنظیم می‌شود (Settings::diActiveHigh و diPull).
-//   i8 روی GPIO36 است (فقط ورودی). GPIO12 پایهٔ Strapping (MTDI) است و اگر هنگام روشن شدن
-//   HIGH باشد ESP32 بالا نمی‌آید، برای همین ورودی ۸ از آن برداشته شد. GPIO36 پول‌آپ داخلی
-//   ندارد؛ مقاومت بالاکش مدار باید روی همین پایه باشد. GPIO5 (i1) هم Strapping است و در
-//   مدار ورودی معمولی مشکلی نیست. GPIO39 کلید کانفیگ است (بخش پایین).
+//   i8 روی GPIO26 (همان کانال ۸ Relay-8). GPIO12 از مدار حذف شده (MTDI strap). pull-up/opt در PCB.
 static constexpr uint8_t DI_COUNT = 8;
-static constexpr int8_t DI_PINS[DI_COUNT] = {5, 18, 19, 21, 22, 23, 13, 36};
+static constexpr int8_t DI_PINS[DI_COUNT] = {5, 18, 19, 21, 22, 23, 13, 26};
 
-// --- چراغ‌ها (فعال با HIGH؛ مقاومت 2.2k سری) -------------------------------------------
-static constexpr uint8_t PIN_LED_DATA = 14;                  // اتصال: ثابت روشن = به سرور وصل است
-static constexpr uint8_t PIN_LED_RUN  = 27;                  // سلامت: چشمک آرام = سالم، تند = خطا، ثابت = حالت تنظیمات
+// --- LED RUN (فعال با HIGH؛ مقاومت 2.2k سری) -------------------------------------------
+static constexpr uint8_t PIN_LED_RUN  = 27;
 
 // --- RS-485 ----------------------------------------------------------------------------
 // پایه‌های DE و /RE ترانسیور به هم وصل‌اند (نت ADM_SE): HIGH = ارسال، LOW = دریافت.
@@ -58,26 +54,23 @@ static constexpr uint8_t PIN_RS485_RX = 16;
 static constexpr uint8_t PIN_RS485_TX = 17;
 
 // --- کلید کانفیگ ------------------------------------------------------------------------
-// GPIO39 فقط ورودی است و پول داخلی ندارد: COMMON به +3.3V، مقاومت 4.7k پایین‌کش بیرونی،
-// روشن = HIGH. برنامه INPUT می‌گذارد. کلید کانفیگ GPIO39 است و ریست W5500 روی GPIO26.
+// GPIO39 کلید کانفیگ است. ریست W5500 روی GPIO14.
 static constexpr uint8_t PIN_CONFIG = 39;
 
 // --- LAN: ماژول W5500 روی SPI ----------------------------------------------------------
-// SCK، MOSI و CS خروجی‌اند؛ MISO و INT ورودی (GPIO34 و GPIO35 فقط ورودی‌اند).
-// RST روی GPIO26 است (خروجی، و پایهٔ استرپ نیست): مقاومت 10k بالاکش بیرونی به 3.3V، فعال با LOW.
+// RST روی GPIO14 (کانال ۸ / W5500 شماره‌ها مثل Relay-8).
 // پالس را خود برنامه می‌زند و ETH.begin با rst=-1 تا درایور دوباره پالس نزند.
 // HAS_LAN 0 پالس ریست را حذف می‌کند؛ کلید کانفیگ همچنان GPIO39 خوانده می‌شود.
-// برد بدون W5500: HAS_LAN را 0 کنید. GPIO36 ورودی ۸ است، نه پایهٔ آزاد.
-// PCB 14021011 has no W5500. Driving the SPI pins is for the LAN revision only (-DHAS_LAN=1).
+// GPIO2، GPIO12 و GPIO36 آزاد. برد بدون W5500: HAS_LAN=0.
 #ifndef HAS_LAN
-#define HAS_LAN 0
+#define HAS_LAN 1
 #endif
 static constexpr int8_t PIN_ETH_SCK  = 25;
 static constexpr int8_t PIN_ETH_MOSI = 33;
 static constexpr int8_t PIN_ETH_CS   = 32;
 static constexpr int8_t PIN_ETH_MISO = 35;
 static constexpr int8_t PIN_ETH_INT  = 34;
-static constexpr int8_t PIN_ETH_RST  = 26;
+static constexpr int8_t PIN_ETH_RST  = 14;
 static constexpr uint32_t LAN_LINK_WAIT_MS = 8000;           // حالت خودکار: این‌قدر منتظر کابل، بعد وای‌فای
 
 // -------------------------------------------------------------------------------------
@@ -114,7 +107,7 @@ static constexpr uint32_t HEALTH_HEAP_REPORT_MS = 10UL * 60 * 1000;  // هر چ�
 static constexpr uint8_t  FACTORY_GESTURE_TOGGLES = 5;       // در حالت منو: این‌قدر خاموش/روشن = ریست کارخانه (فراموشی رمز مدیر)
 static constexpr uint32_t FACTORY_GESTURE_WINDOW_MS = 15000; // ... در این مدت
 static constexpr uint32_t PAIRING_HOLD_MS = 3000;            // در حالت Wi-Fi: کلید کانفیگ این‌قدر روشن = درخواست جفت‌سازی با اپ
-static constexpr uint32_t MODBUS_LINK_FRESH_MS = 5000;       // اگر در این مدت فریمی از Master آمده باشد، چراغ DATA روشن است
+static constexpr uint32_t MODBUS_LINK_FRESH_MS = 5000;       // Master frame در این بازه = «link» برای LED RUN
 
 // -------------------------------------------------------------------------------------
 //  ۵) ورودی‌های دیجیتال (منطق خواندن در digital_inputs.cpp)

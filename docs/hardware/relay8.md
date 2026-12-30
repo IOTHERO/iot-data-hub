@@ -54,9 +54,10 @@ repository), 152 × 87 mm, 2 layers. Full analysis: [relay8/hardware.md](relay8/
   DevKit's micro-USB. LAN revision: RJ45 on a W5500 module.
 - **Revisions:** 14021011 has an 8-way DIP switch (AD1..AD7 on GPIO 36, 39, 34, 35, 32, 33, 25;
   AD8 on 26). The LAN revision (change sheet `firmware/TiTiRelay8/docs/hardware-lan-rev-fa.md`)
-  replaces AD1..AD7 with a W5500. The config switch is GPIO39 and W5500 reset is GPIO26.
-  Relay 8 stays on GPIO12 until that pin is reworked. `HAS_LAN 0` skips the reset pulse;
-  the config switch is still read on GPIO39.
+  replaces AD1..AD7 with a W5500. Config switch GPIO39; W5500 reset GPIO14; RUN LED GPIO27 only
+  (no separate DATA LED; GPIO2 free). Channel 8 GPIO26 on both modules. GPIO12 unused.
+  `HAS_LAN 0`
+  skips the W5500 reset pulse; config on GPIO39.
 
 ### Pins
 
@@ -69,9 +70,8 @@ repository), 152 × 87 mm, 2 layers. Full analysis: [relay8/hardware.md](relay8/
 | Relay 5 | `RELAY_PINS[4]` | 22 | |
 | Relay 6 | `RELAY_PINS[5]` | 23 | |
 | Relay 7 | `RELAY_PINS[6]` | 13 | |
-| Relay 8 | `RELAY_PINS[7]` | 12 | MTDI strapping pin, must be LOW at boot; `ENABLE_RELAY8_GPIO12 0` leaves it unused |
-| DATA LED | `PIN_LED_DATA` | 14 | active HIGH, 2.2 k |
-| RUN LED | `PIN_LED_RUN` | 27 | active HIGH, 2.2 k |
+| Relay 8 | `RELAY_PINS[7]` | 26 | same GPIO as Input-8 channel 8; GPIO12 unused (boot strap) |
+| RUN LED | `PIN_LED_RUN` | 27 | active HIGH, 2.2 k; health, link and traffic patterns |
 | RS-485 DE + /RE | `PIN_RS485_SE` | 4 | 10 k pull-down: receive during boot |
 | RS-485 RX (from RO) | `PIN_RS485_RX` | 16 | UART2; swapped with TX by `mbSwapRxTx` |
 | RS-485 TX (to DI) | `PIN_RS485_TX` | 17 | |
@@ -81,18 +81,21 @@ repository), 152 × 87 mm, 2 layers. Full analysis: [relay8/hardware.md](relay8/
 | W5500 CS | `PIN_ETH_CS` | 32 | 10 k pull-up; LAN revision only (DIP AD5) |
 | W5500 MISO | `PIN_ETH_MISO` | 35 | input-only pin |
 | W5500 INT | `PIN_ETH_INT` | 34 | input-only pin, 10 k pull-up required |
-| W5500 reset | `PIN_ETH_RST` | 26 | external 10 k pull-up, active LOW; firmware pulses it, then `ETH.begin` with rst = -1 |
+| W5500 reset | `PIN_ETH_RST` | 14 | external 10 k pull-up, active LOW; firmware pulses it, then `ETH.begin` with rst = -1 |
 
-Free: GPIO36 (input only). GPIO39 is the config switch.
+Unused: GPIO2, GPIO12 (boot strap), GPIO36 (input only). GPIO39 is the config switch.
 
 ### LEDs and config switch
 
-| LED | Meaning |
+| Pattern on RUN (GPIO27) | Meaning |
 |---|---|
-| RUN | double blink every 2 s = config portal; 1 Hz = healthy; 5 Hz = fault (safe mode, low memory, Modbus address 0, no server) |
-| DATA | steady = MQTT connected, or a Modbus master heard in the last 5 s; off = no link; flicker = traffic |
-| RUN + DATA alternating | identify (10 s), pairing (3 s), console `led` (6 s) |
-| PWR, 8 channel LEDs | hardware: supply present / coil driven |
+| Double blink every ~2 s | Config portal open |
+| ~1 Hz slow blink | Healthy, no MQTT / no Modbus master in the last 5 s |
+| Steady ON | Healthy and linked (MQTT up or recent Modbus master) |
+| Brief OFF while solid | Traffic (MQTT message or Modbus frame, ~60 ms) |
+| ~5 Hz fast blink | Board fault: safe mode, low memory, Modbus address 0, or no server configured |
+| ~80 ms fast blink | Identify (10 s), pairing (3 s), console `led` (6 s) |
+| PWR, 8 channel LEDs | Hardware only: supply present / coil driven |
 
 Config switch: ON at power-up → portal (Wi-Fi `TiTi-R8-XXXX`, `titi1234`, `http://192.168.1.100/`,
 admin `admin`). ON for 3 s while running → pairing request. Toggled 5× within 15 s in the portal →
@@ -227,7 +230,7 @@ tested against the model, Persian installation guide.
 | Item | Where |
 |---|---|
 | SAT on a real board against this hub, including TLS to the production EMQX | outside the code |
-| H1: a `HAS_LAN 1` image drives SPI on DIP pins of PCB 14021011. The default image is `HAS_LAN 0`; the LAN board is a separate build | firmware |
+| H1: `HAS_LAN 1` drives SPI on GPIO25/33/32/35/34/26. **Default in `config.h` is `HAS_LAN 1`** for W5500 builds; set `HAS_LAN 0` before flashing PCB **14021011** that still has DIP switches on those pins and no W5500 | firmware |
 | H2: source is 1.1.0. A board still running the old 1.0.0 image reports that version until it is flashed | firmware release |
 | H3: the LM2596 value in the schematic (3.3 V) is wrong for the DevKit's 5 V input | hardware |
 | M1: RS-485 termination / bias on every board, the MAX485 variant unreferenced and off-spec at 3.3 V | hardware |

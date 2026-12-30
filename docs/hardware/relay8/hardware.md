@@ -122,28 +122,27 @@ ESP32 comes from the DevKit's own LDO.
 | 21 | D32 | 32 | MCU_AD5 | DIP AD5 | W5500 CS (10 k pull-up) |
 | 22 | D33 | 33 | MCU_AD6 | DIP AD6 | W5500 MOSI |
 | 23 | D25 | 25 | MCU_AD7 | DIP AD7 | W5500 SCK |
-| 24 | D26 | 26 | MCU_AD8 | DIP AD8 = config switch on 14021011 | W5500 RST (`PIN_ETH_RST`) |
+| 24 | D26 | 26 | MCU_AD8 | DIP AD8 = config switch on 14021011 | **relay 8 / IN8** (`RELAY_PINS[7]`, `DI_PINS[7]`) |
 | 25 | D27 | 27 | R55 → RUN LED | `PIN_LED_RUN` | same |
-| 26 | D14 | 14 | R54 → DATA LED | `PIN_LED_DATA` | same |
-| 27 | D12 | 12 | MCU_DI8 | relay 8 (MTDI strapping pin) | same |
+| 26 | D14 | 14 | R54 → DATA LED on 14021011 | W5500 RST (`PIN_ETH_RST`) |
+| 27 | D12 | 12 | MCU_DI8 | relay 8 on 14021011 (MTDI strap) | **not used** (leave unconnected) |
 | 28 | D13 | 13 | MCU_DI7 | relay 7 | same |
 | 29 | GND | – | GND | – | – |
 | 30 | VIN | – | VCC/VDD (buck output) | – | – |
 
-A `HAS_LAN 1` build reads the config switch on GPIO39 and drives W5500 reset on
-GPIO26. Relay 8 stays on GPIO12 until that pin is reworked. `HAS_LAN 0` skips the reset pulse
-and still reads GPIO39.
+A `HAS_LAN 1` build reads the config switch on GPIO39 and drives W5500 reset on GPIO14.
+Channel 8 is GPIO26 on both Relay-8 and Input-8. `HAS_LAN 0` skips the reset pulse and still
+reads GPIO39.
 
 **Strapping and boot pins.**
 
-- GPIO12 (relay 8) sets the flash voltage and must be LOW at reset. It has an external pull-down
-  on the ULN2803 input (R41, 10 k), and `relays::begin()` drives it LOW first.
-  `ENABLE_RELAY8_GPIO12 0` drops relay 8 entirely (the output then shows as "not fitted").
+- GPIO12 is **not used** in current firmware (leave the net open on new PCBs; it sets flash
+  voltage when pulled HIGH).
 - GPIO5 (relay 1) is a strapping pin with an internal pull-up at reset. The 10 k pull-down (R13)
   wins against it (≈ 0.6 V at the ULN input, below its turn-on), so relay 1 does not chatter at
   boot.
-- GPIO14 (DATA LED) can toggle during boot: a brief LED flicker only.
-- GPIO0, 2 and 15 are unused (n.c.), so boot and flashing are not disturbed.
+- GPIO2 is unused on the LAN revision (no DATA LED).
+- GPIO0 and 15 are unused (n.c.), so boot and flashing are not disturbed.
 
 ## 5. Relay outputs
 
@@ -168,7 +167,7 @@ closed.**
 | 5 | `relay_5` | 22 | 5 → 14 | R6 | Omron G6D-1A-ASI | SPST-NO | J5 | D11 / R5 | D10 | C20 / R32 |
 | 6 | `relay_6` | 23 | 6 → 13 | R8 | Omron G6D-1A-ASI | SPST-NO | J6 | D14 / R7 | D13 | C21 / R33 |
 | 7 | `relay_7` | 13 | 7 → 12 | R10 | Omron G6D-1A-ASI | SPST-NO | J7 | D16 / R9 | D15 | C22 / R34 |
-| 8 | `relay_8` | 12 | 8 → 11 | R12 | Omron G6D-1A-ASI | SPST-NO | J8 (pins in reverse order) | D18 / R11 | D17 | C23 / R35 |
+| 8 | `relay_8` | **26** (was 12 on 14021011) | 8 → 11 | R12 | Omron G6D-1A-ASI | SPST-NO | J8 (pins in reverse order) | D18 / R11 | D17 | C23 / R35 |
 
 **Channels are not equal.** Channels 1–2 are changeover relays with the larger G2R contact
 (G2R-1 family: 10 A at 250 VAC / 30 VDC resistive). Channels 3–8 are slim G6D relays, normally
@@ -227,7 +226,7 @@ the TVS then have no reference (issue M1). The MAX485 is also a 5 V part (4.75�
 | Config switch (LAN revision) | a single switch on GPIO39, common +3.3V, external 4.7 k pull-down, ON = HIGH | `pinMode(INPUT)`; GPIO39 has no internal pull |
 | PWR LED | from +VREL via R53 | – (hardware) |
 | RUN LED | GPIO27 via R55 (2.2 k per `config.h`) | health: double blink = portal, 1 Hz = healthy, 5 Hz = fault |
-| DATA LED | GPIO14 via R54 | link: steady = connected / Modbus master heard in the last 5 s, flicker = traffic |
+| RUN LED | GPIO27 via R55 | health, link and traffic patterns (see `relay8.md` § LEDs); DATA LED omitted on LAN rev |
 | 8 channel LEDs | across each coil (§5) | – (hardware) |
 
 ## 8. LAN revision (W5500)
@@ -241,7 +240,7 @@ From `firmware/TiTiRelay8/docs/hardware-lan-rev-fa.md` and `config.h`:
 | SCSn | 32 | 10 k pull-up to 3.3 V (chip deselected during reset) |
 | MISO | 35 | input-only pin, fine for MISO |
 | INTn | 34 | **10 k pull-up required** (GPIO34 has no internal pull) |
-| RSTn | GPIO26, external 10 k pull-up, active LOW (`PIN_ETH_RST 26`) | firmware drives HIGH before `pinMode`, pulses 10 ms, then calls `ETH.begin` with rst = -1 |
+| RSTn | GPIO**14**, external 10 k pull-up, active LOW (`PIN_ETH_RST 14`) | firmware drives HIGH before `pinMode`, pulses 10 ms, then calls `ETH.begin` with rst = -1 |
 | 3V3 | ≈ 150 mA | the 3.3 V supply must have headroom (ESP32 + W5500 ≈ 500 mA peak); 10 µF + 100 nF at the module |
 
 Layout notes from the sheet: keep SPI traces under 5 cm and away from the coil and ULN2803 traces.

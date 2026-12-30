@@ -21,12 +21,11 @@ contract), or sits on an **RS-485** bus as a **Modbus RTU slave** behind a centr
 | i5 | 22 | |
 | i6 | 23 | |
 | i7 | 13 | |
-| i8 | 36 | input only. PCB 14021011 still wires this channel to GPIO12; move that wire and its pull-up before flashing this firmware |
+| i8 | 26 | same GPIO as Relay-8 K8 (input or output capable). GPIO12 unused (boot strap) |
 
-Other pins: LED DATA 14, LED RUN 27, RS-485 SE 4 / RX 16 / TX 17, config switch GPIO39
-(input only, external 4.7 kΩ pulldown, ON = HIGH), W5500 reset GPIO26 (active LOW, external
-10 kΩ pull-up). LAN SPI is SCK 25, MOSI 33, CS 32, MISO 35, INT 34. GPIO12 is unused and must
-stay LOW at boot (it is a flash-voltage strap).
+Other pins: LED RUN 27, RS-485 SE 4 / RX 16 / TX 17, config switch GPIO39
+(input only, external 4.7 kΩ pulldown, ON = HIGH), W5500 reset GPIO14 (active LOW, external
+10 kΩ pull-up). LAN SPI is SCK 25, MOSI 33, CS 32, MISO 35, INT 34. Default `HAS_LAN 1`.
 
 The input circuit (opto-isolator or divider, pull-up or pull-down, 24 V or dry contact) is hardware
 that is not in this repository. The firmware reads a logic level; the **active level** (HIGH or LOW)
@@ -96,5 +95,5 @@ The release folder (`release/TiTiInput8-<version>/`, made by `tools/build_releas
 
 ## Open items
 
-1. Hardware check of the input circuit on a real board (level, and that input 8 is on GPIO36).
+1. Hardware check of the input circuit on a real board (level, and that input 8 is on GPIO26).
 2. Link-loss actions are not used: there is no output to act on.

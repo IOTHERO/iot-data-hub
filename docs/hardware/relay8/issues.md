@@ -172,9 +172,8 @@ automation builder.
   by design for discovery. Document it in the security assessment.
 - **L10.** The sketch in this repository is a copy (README, "Upstream"). A change made only here
   or only upstream makes them drift. Compare the commit in `README.md` when touching either.
-- **L11.** Closed. The flashing guide names the config switch as GPIO39 and the W5500 reset as
-  GPIO26. Relay 8 stays on GPIO12. On rev 14021011 the same switch was DIP position 8 (GPIO26);
-  that board is built with `HAS_LAN 0`.
+- **L11.** Closed. Unified pin map: config GPIO39, W5500 RST GPIO14, RUN LED GPIO27 only,
+  channel 8 GPIO26, GPIO2/12 unused. Default `HAS_LAN 1` in `config.h` for new LAN PCBs.
 
 ## Verified to be fine
 

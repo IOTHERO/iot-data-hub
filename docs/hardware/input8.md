@@ -32,8 +32,7 @@ this revision; DIP 8 = config switch).
 
 | Function | config.h | GPIO | Notes |
 |---|---|---|---|
-| LED DATA | `PIN_LED_DATA` | 14 | active HIGH through 2.2 k |
-| LED RUN | `PIN_LED_RUN` | 27 | active HIGH through 2.2 k |
+| RUN LED | `PIN_LED_RUN` | 27 | active HIGH through 2.2 k; same patterns as Relay-8 (`relay8.md` § LEDs) |
 | RS-485 DE+/RE | `PIN_RS485_SE` | 4 | HIGH = send; 10 k pull-down |
 | RS-485 RX | `PIN_RS485_RX` | 16 | UART2; swap with TX in the portal if needed |
 | RS-485 TX | `PIN_RS485_TX` | 17 | UART2 |
@@ -43,17 +42,13 @@ this revision; DIP 8 = config switch).
 | W5500 CS | `PIN_ETH_CS` | 32 | LAN revision only |
 | W5500 MISO | `PIN_ETH_MISO` | 35 | LAN revision only |
 | W5500 INT | `PIN_ETH_INT` | 34 | LAN revision only, needs a 10 k pull-up |
-| W5500 RST | `PIN_ETH_RST` | 26 | external 10 k pull-up, active LOW; firmware pulses it, then `ETH.begin` with rst = -1 |
+| W5500 RST | `PIN_ETH_RST` | 14 | external 10 k pull-up, active LOW; firmware pulses it, then `ETH.begin` with rst = -1 |
 
-Inputs (`DI_PINS`): i1 GPIO5, i2 18, i3 19, i4 21, i5 22, i6 23, i7 13, i8 GPIO36 —
-full map in [`input8/channel-map.md`](input8/channel-map.md). Input 8 left GPIO12 (a boot strap
-that sits HIGH when the contact is open). GPIO36 is input-only, so the channel's pull-up has to
-move with the wire; the firmware does not enable an internal pull on it. PCB 14021011 still shows
-MCU_DI8 on GPIO12 and must be reworked before this firmware is flashed on it. W5500 uses the
-former address-switch pins (SCK 25, MOSI 33, CS 32, MISO 35, INT 34). The config switch is
-GPIO39 and W5500 reset is GPIO26. `HAS_LAN 0` skips the reset pulse and still reads the
-switch on GPIO39. Flash: Minimal SPIFFS (2 × 1.9 MB app, 128 KB LittleFS
-at 0x3D0000).
+Inputs (`DI_PINS`): i1 GPIO5, i2 18, i3 19, i4 21, i5 22, i6 23, i7 13, **i8 GPIO26** — same
+channel-8 GPIO as Relay-8 (`RELAY_PINS[7]`). GPIO12 is not used (boot strap). Full map:
+[`input8/channel-map.md`](input8/channel-map.md). W5500 SPI: 25 / 33 / 32 / 35 / 34; config
+switch GPIO39. Default `HAS_LAN 1` (set `HAS_LAN 0` if no W5500). Flash: Minimal SPIFFS
+(2 × 1.9 MB app, 128 KB LittleFS at 0x3D0000).
 
 ## 3. Interfaces and ports
 
@@ -144,8 +139,8 @@ RS-485; YAML examples validated; detailed analysis and findings
 ([`input8/issues.md`](input8/issues.md)).
 
 Open, blocking production:
-- **H1** Closed in firmware: input 8 is GPIO36, not the GPIO12 strap. A 14021011 board still has
-  the net on GPIO12; move that wire and its pull-up before flashing this firmware.
+- **H1** Closed in firmware: input 8 is **GPIO26** (same as relay channel 8). GPIO12 is unused.
+  Rework legacy PCBs that still route IN8 to GPIO12.
 - **H2** LM2596S-3.3 feeding two AMS1117-3.3 → logic rails ≈2.2 V. This is the power supply, not a
   GPIO. The fix is to fit LM2596S-5.0 (or feed the AMS1117 from a real 5 V rail). Firmware cannot
   change that voltage.
@@ -163,7 +158,7 @@ not edge capture. Hardware test: **not done**.
 .venv\Scripts\python.exe -m pytest -q tests/platform/test_input8_hardware.py tests/platform/test_titi_input8_template.py
 # firmware release (PowerShell, in firmware/TiTiInput8; Arduino IDE 2 with esp32 core 3.x)
 powershell -ExecutionPolicy Bypass -File tools\build_release.ps1 -Ca ..\..\deploy\ca\ca.crt
-# flash only after input 8 and its pull-up are on GPIO36, not GPIO12
+# flash only after input 8 is on GPIO26 (same net as relay K8), not GPIO12
 release\TiTiInput8-1.1.0\flash.bat COM5
 # portal UI without a board
 python tools\mock_portal.py

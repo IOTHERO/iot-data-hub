@@ -34,22 +34,13 @@
 
 // --- رله‌ها (از طریق ULN2803) ---------------------------------------------------------
 // ULN2803 معکوس‌کننده است ولی ورودی آن مستقیم از GPIO می‌آید: HIGH = کویل وصل = رله روشن.
-// رله ۸ روی GPIO12 است. این پایه هنگام بوت باید LOW باشد (Strapping pin با نام MTDI؛
-// اگر HIGH باشد ESP32 بالا نمی‌آید). مقاومت 10k پایین‌کش روی ورودی ULN آن را LOW نگه
-// می‌دارد و برنامه هم پیش از هر کار دیگر آن را LOW می‌کند.
-// برای کنار گذاشتن رله ۸ مقدار زیر را 0 کنید (در منو «رزرو» نمایش داده می‌شود).
-#ifndef ENABLE_RELAY8_GPIO12
-#define ENABLE_RELAY8_GPIO12 1
-#endif
-
+// کانال ۸ با Input-8 یکسان است: GPIO26 (ورودی یا خروجی ULN). GPIO12 از مدار حذف شده (MTDI strap).
 static constexpr uint8_t RELAY_COUNT = 8;                    // تعداد رله‌ها (برد ۸ کانال)
-// شمارهٔ GPIO هر رله از K1 تا K8. مقدار -1 یعنی نصب نشده.
 static constexpr int8_t RELAY_PINS[RELAY_COUNT] = {
-  5, 18, 19, 21, 22, 23, 13, ENABLE_RELAY8_GPIO12 ? 12 : -1};
+  5, 18, 19, 21, 22, 23, 13, 26};
 
-// --- چراغ‌ها (فعال با HIGH؛ مقاومت 2.2k سری) -------------------------------------------
-static constexpr uint8_t PIN_LED_DATA = 14;                  // اتصال: ثابت روشن = به سرور وصل است
-static constexpr uint8_t PIN_LED_RUN  = 27;                  // سلامت: چشمک آرام = سالم، تند = خطا، ثابت = حالت تنظیمات
+// --- LED RUN (فعال با HIGH؛ مقاومت 2.2k سری) — سلامت، اتصال و ترافیک روی همین چراغ ------
+static constexpr uint8_t PIN_LED_RUN  = 27;
 
 // --- RS-485 ----------------------------------------------------------------------------
 // پایه‌های DE و /RE ترانسیور به هم وصل‌اند (نت ADM_SE): HIGH = ارسال، LOW = دریافت.
@@ -64,20 +55,18 @@ static constexpr uint8_t PIN_RS485_TX = 17;
 // دیپ‌سوئیچ آدرس (AD1..AD7) حذف شد: آدرس Modbus از منو است و پایه‌های آزادشده به ماژول LAN
 // (W5500) رسیدند. کلید حالت تنظیمات روی GPIO39 است. این پایه فقط ورودی است و پول داخلی
 // ندارد: COMMON به +3.3V، مقاومت 4.7k پایین‌کش بیرونی، روشن = HIGH. برنامه INPUT می‌گذارد.
-// کلید کانفیگ GPIO39 است و ریست W5500 روی GPIO26. رلهٔ ۸ روی GPIO12 می‌ماند تا آن پایه جداگانه
-// بازکاری شود.
+// کلید کانفیگ GPIO39 است. ریست W5500 روی GPIO14.
 static constexpr uint8_t PIN_CONFIG = 39;
 
 // --- LAN: ماژول W5500 روی SPI (پایه‌های دیپ‌سوئیچ قبلی) ----------------------------------
 // SCK، MOSI و CS خروجی‌اند؛ MISO و INT ورودی (GPIO34 و GPIO35 فقط ورودی‌اند).
-// RST روی GPIO26 است (خروجی، و پایهٔ استرپ نیست): مقاومت 10k بالاکش بیرونی به 3.3V، فعال با LOW.
+// RST روی GPIO14 است: مقاومت 10k بالاکش بیرونی به 3.3V، فعال با LOW (کانال ۸ = GPIO26).
 // پالس را خود برنامه می‌زند و ETH.begin با rst=-1 تا درایور دوباره پالس نزند.
 // HAS_LAN 0 پالس ریست را حذف می‌کند؛ کلید کانفیگ همچنان GPIO39 خوانده می‌شود.
-// GPIO36 آزاد می‌ماند (فقط ورودی). برد بدون W5500: HAS_LAN را 0 کنید.
-// PCB 14021011 has DIP switches on the SPI pins and no W5500. The default image must not
-// drive those pins. A LAN-revision board is built with -DHAS_LAN=1.
+// GPIO2، GPIO12 و GPIO36 آزاد. برد بدون W5500: HAS_LAN=0.
+// PCB 14021011 با دیپ روی پین‌های SPI و بدون W5500 نباید HAS_LAN=1 فلش شود (issue H1).
 #ifndef HAS_LAN
-#define HAS_LAN 0
+#define HAS_LAN 1
 #endif
 // DS3231 on this board. The pin map is not in the repository, so the driver stays off.
 // Do not invent GPIOs here and do not copy another board's clock pins.
@@ -89,7 +78,7 @@ static constexpr int8_t PIN_ETH_MOSI = 33;
 static constexpr int8_t PIN_ETH_CS   = 32;
 static constexpr int8_t PIN_ETH_MISO = 35;
 static constexpr int8_t PIN_ETH_INT  = 34;
-static constexpr int8_t PIN_ETH_RST  = 26;
+static constexpr int8_t PIN_ETH_RST  = 14;
 static constexpr uint32_t LAN_LINK_WAIT_MS = 8000;           // حالت خودکار: این‌قدر منتظر کابل، بعد وای‌فای
 
 // -------------------------------------------------------------------------------------
@@ -126,7 +115,7 @@ static constexpr uint32_t HEALTH_HEAP_REPORT_MS = 10UL * 60 * 1000;  // هر چ�
 static constexpr uint8_t  FACTORY_GESTURE_TOGGLES = 5;       // در حالت منو: این‌قدر خاموش/روشن = ریست کارخانه (فراموشی رمز مدیر)
 static constexpr uint32_t FACTORY_GESTURE_WINDOW_MS = 15000; // ... در این مدت
 static constexpr uint32_t PAIRING_HOLD_MS = 3000;            // در حالت Wi-Fi: کلید ۸ را این‌قدر روشن نگه دارید = درخواست جفت‌سازی با اپ
-static constexpr uint32_t MODBUS_LINK_FRESH_MS = 5000;       // اگر در این مدت فریمی از Master آمده باشد، چراغ DATA روشن است
+static constexpr uint32_t MODBUS_LINK_FRESH_MS = 5000;       // Master frame در این بازه = «link» برای LED RUN
 
 // -------------------------------------------------------------------------------------
 //  ۵) رله‌ها

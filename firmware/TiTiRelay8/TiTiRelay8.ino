@@ -291,24 +291,27 @@ uint8_t raw() { return stable; }
 
 // =====================================================================================
 //  ۴) چراغ‌ها (leds)
-//  RUN = سلامت برد، DATA = اتصال (جزئیات الگوها در core.h).
+//  فقط LED RUN (GPIO27): سلامت، اتصال و ترافیک (جزئیات در core.h).
 //  همهٔ زمان‌بندی چشمک‌ها از millis() محاسبه می‌شود، پس هیچ تأخیر (delay) ندارد.
 // =====================================================================================
 namespace leds {
 namespace {
 Pattern pattern = RUN_STEADY;
-bool linked = false;                        // DATA: اتصال برقرار است؟
-volatile uint32_t activityUntil = 0;        // تا این لحظه جرقهٔ فعالیت روی DATA
+bool linked = false;                        // MQTT یا Master RS-485 در بازهٔ تازه
+volatile uint32_t activityUntil = 0;        // جرقهٔ ترافیک روی RUN (هنگام link)
 uint32_t identifyUntil = 0;
 
 bool runLevel(uint32_t now) {
+  const bool activity = (int32_t)(activityUntil - now) > 0;
   switch (pattern) {
     case RUN_STEADY: {                                          // حالت تنظیمات: دو چشمک کوتاه هر ۲ ثانیه
-      uint32_t t = now % 2000;                                  // (ثابت روشن = ایراد سیم‌کشی/LED، نه حالت)
+      uint32_t t = now % 2000;
       return t < 150 || (t >= 300 && t < 450);
     }
-    case RUN_OK: return (now / LED_RUN_OK_HALF_MS) & 1;         // ۱ هرتز
     case RUN_FAULT: return (now / LED_RUN_FAULT_HALF_MS) & 1;   // ۵ هرتز
+    case RUN_OK:
+      if (linked) return !activity;                           // ثابت روشن؛ ترافیک = خاموش کوتاه
+      return (now / LED_RUN_OK_HALF_MS) & 1;                  // سالم ولی بدون لینک: ۱ هرتز
   }
   return false;
 }
@@ -316,23 +319,17 @@ bool runLevel(uint32_t now) {
 
 void begin() {
   pinMode(PIN_LED_RUN, OUTPUT);
-  pinMode(PIN_LED_DATA, OUTPUT);
-  digitalWrite(PIN_LED_RUN, HIGH);          // در لحظهٔ شروع: RUN ثابت روشن
-  digitalWrite(PIN_LED_DATA, LOW);
+  digitalWrite(PIN_LED_RUN, LOW);
 }
 
 void loop() {
   uint32_t now = millis();
-  if (identifyUntil && (int32_t)(identifyUntil - now) > 0) {   // حالت «شناسایی»: دو چراغ متناوب
-    bool on = (now / LED_IDENTIFY_HALF_MS) & 1;
-    digitalWrite(PIN_LED_RUN, on);
-    digitalWrite(PIN_LED_DATA, !on);
+  if (identifyUntil && (int32_t)(identifyUntil - now) > 0) {
+    digitalWrite(PIN_LED_RUN, (now / LED_IDENTIFY_HALF_MS) & 1);
     return;
   }
   identifyUntil = 0;
   digitalWrite(PIN_LED_RUN, runLevel(now));
-  bool activity = (int32_t)(activityUntil - now) > 0;
-  digitalWrite(PIN_LED_DATA, linked != activity);   // وصل: ثابت روشن و جرقه آن را کوتاه خاموش می‌کند؛ قطع: برعکس
 }
 
 void run(Pattern p) {
@@ -354,7 +351,7 @@ void identify(uint32_t ms) { identifyUntil = millis() + ms; }
 //    api <https://hub...>    wifi <ssid> [password]       mode wifi|rs485
 //    qr <متن QR برچسب>        serial <شمارهٔ سریال>         (برچسب محصول)
 //    show                    save                         restart
-//    led                     آزمایش چراغ‌ها (RUN و DATA شش ثانیه یکی‌درمیان)
+//    led                     آزمایش LED RUN (شناسایی ۶ ثانیه)
 //    factory yes | wipe yes  همه‌چیز پاک می‌شود، هویت و برچسب هم، تا برد دوباره برنامه‌ریزی شود
 //                            (hub-provision بردی را که شناسه دارد نمی‌پذیرد). ریست کارخانهٔ مشتری
 //                            (منو یا کلید کانفیگ) هویت و برچسب را نگه می‌دارد.
@@ -448,8 +445,8 @@ void run(char* cmd) {
   } else if (!strcmp(cmd, "show")) {
     show();
   } else if (!strcmp(cmd, "led")) {
-    leds::identify(6000);   // RUN و DATA شش ثانیه یکی‌درمیان: اگر چشمک نزنند، ایراد از سخت‌افزار یا مسیر LED است
-    reply("RUN and DATA alternate for 6 s (if they do not blink, check the LED wiring: RUN GPIO27, DATA GPIO14)");
+    leds::identify(6000);
+    reply("RUN fast blink for 6 s (GPIO27 if it does not blink, check LED wiring)");
   } else if (!strcmp(cmd, "id") && arg && *arg) {
     strlcpy(d().deviceId, arg, sizeof d().deviceId);
     strlcpy(platformServer().user, arg, sizeof platformServer().user);   // نام کاربری MQTT همان شناسهٔ دستگاه است
@@ -595,7 +592,7 @@ void linkLossCheck(uint32_t now) {
 }
 
 // «خطا» یعنی خود برد مشکل دارد: حالت ایمن، حافظهٔ کم، آدرس مدباس نامعتبر یا سرور تعریف‌نشده.
-// قطع بودن سرور خطای برد نیست (ممکن است اینترنت ساختمان قطع باشد)؛ آن را چراغ DATA نشان می‌دهد.
+// قطع بودن سرور خطای برد نیست؛ LED RUN (۱ هرتز) یعنی سالم ولی بدون لینک.
 const char* faultReason() {
   if (health::safeMode()) return "safe mode";
   if (health::lowHeap()) return "low memory";

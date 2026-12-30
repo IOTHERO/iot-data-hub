@@ -157,8 +157,8 @@ The 20 KB NVS of the Minimal SPIFFS scheme is tight for a 12 KB rules blob plus 
   never heard a frame counts from power-up.
 - **Expired commands** (`expires_at`, once the clock is valid) are refused. A redelivered
   `command_id` (24 remembered) is answered with its last status, not executed again.
-- **Fault reasons** for the RUN LED: safe mode, low memory, Modbus address 0, no server
-  configured. A server that cannot be reached is not a fault (the DATA LED shows it).
+- **Fault reasons** for RUN (~5 Hz): safe mode, low memory, Modbus address 0, no server
+  configured. A reachable server that is down shows as healthy with ~1 Hz (no link), not fault.
 
 ## 9. Network and time (`net.cpp`)
 

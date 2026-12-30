@@ -6,7 +6,7 @@
 | Software baseline | `efa88731331f60bf62ca605afbbe80c4acb7b641` (branch `platform`) |
 | Audience | Installer, instrumentation engineer |
 | Access label | INSTALLER / ENGINEERING |
-| Evidence status | SOURCE VERIFIED; open H1/H2 issues — PHYSICAL VERIFICATION REQUIRED |
+| Evidence status | SOURCE VERIFIED; H1 closed in firmware (i8 = GPIO26); H2 logic rail — verify on board |
 | Revision date | 1404/09/29 |
 
 ## Contents
@@ -21,7 +21,7 @@ Door contact/fault, three-wire NPN/PNP sensor, slow pulse counter. **No outputs*
 
 ## 3. Input map (SOURCE VERIFIED)
 
-i1..i8: GPIO 5, 18, 19, 21, 22, 23, 13, **36** (not GPIO12 — H1: legacy PCB needs rewiring).
+i1..i8: GPIO 5, 18, 19, 21, 22, 23, 13, **26** (same as Relay-8 K8; rework legacy PCBs still on GPIO12/36).
 
 ## 4. Critical hardware
 
@@ -42,7 +42,7 @@ cd firmware\TiTiInput8
 powershell -ExecutionPolicy Bypass -File tools\build_release.ps1 -Ca ..\..\deploy\ca\ca.crt
 ```
 
-Flash only after Input-8 is moved to GPIO36.
+Flash only after channel 8 is on GPIO26 and W5500 RST on GPIO14 (single RUN LED on GPIO27).
 
 ## 8. Control
 

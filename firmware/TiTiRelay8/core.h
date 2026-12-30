@@ -76,13 +76,13 @@ uint8_t raw();               // بیت ۷ = کلید کانفیگ (Modbus هما
 }
 
 // -------------------------------------------------------------------------------------
-//  چراغ‌ها: RUN = سلامت برد، DATA = اتصال
-//    RUN ثابت        : حالت تنظیمات / لحظهٔ شروع
-//    RUN چشمک آرام   : سالم (۱ هرتز)
-//    RUN چشمک تند    : خطا (حالت ایمن، آدرس مدباس نامعتبر، سرور تعریف نشده، حافظهٔ کم)
-//    DATA ثابت روشن  : به سرور وصل است (Wi-Fi) / Master پاسخ می‌گیرد (RS-485)
-//    DATA خاموش      : اتصال نیست
-//    DATA جرقه       : هر پیام یا فریم (هنگام اتصال خاموش‌شدن کوتاه، هنگام قطع روشن‌شدن کوتاه)
+//  LED RUN (GPIO27) — health, link and traffic on one LED:
+//    double blink / 2 s  — config portal
+//    ~5 Hz blink         — board fault (safe mode, low heap, Modbus addr 0, no server)
+//    ~80 ms blink        — identify, pairing gesture, console `led`
+//    ~1 Hz blink         — healthy, no MQTT / no Modbus master in 5 s
+//    steady ON           — healthy and linked
+//    brief OFF on solid  — traffic (~LED_ACTIVITY_MS per MQTT msg or Modbus frame)
 // -------------------------------------------------------------------------------------
 namespace leds {
 enum Pattern : uint8_t { RUN_STEADY, RUN_OK, RUN_FAULT };
@@ -90,8 +90,8 @@ void begin();
 void loop();
 void run(Pattern p);
 void link(bool up);
-void data();                     // یک جرقهٔ فعالیت (از هر Task)
-void identify(uint32_t ms);      // هر دو چراغ تند و متناوب چشمک می‌زنند (پیدا کردن برد)
+void data();
+void identify(uint32_t ms);
 }
 
 // -------------------------------------------------------------------------------------
