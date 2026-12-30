@@ -86,7 +86,7 @@ static constexpr uint8_t  DEFAULT_LOG_LEVEL = 2;             // 0 خطا، 1 ه�
 static constexpr uint16_t LED_RUN_OK_HALF_MS = 500;          // چشمک آرام (سالم): نیم‌دورهٔ ۵۰۰ms = ۱ هرتز
 static constexpr uint16_t LED_RUN_FAULT_HALF_MS = 100;       // چشمک تند (خطا): نیم‌دورهٔ ۱۰۰ms = ۵ هرتز
 static constexpr uint16_t LED_IDENTIFY_HALF_MS = 80;         // چشمک دوتایی هنگام «شناسایی»
-static constexpr uint16_t LED_ACTIVITY_MS = 60;              // مدت یک جرقهٔ DATA هنگام پیام یا فریم
+static constexpr uint16_t LED_ACTIVITY_MS = 60;              // جرقهٔ ترافیک روی LED RUN (پیام/فریم)
 
 // -------------------------------------------------------------------------------------
 //  ۴) کلید کانفیگ و سلامت سیستم

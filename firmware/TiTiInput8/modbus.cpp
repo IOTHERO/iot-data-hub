@@ -12,7 +12,7 @@
 //  ── نقشهٔ رجیسترها (شماره‌ها «داخلی» هستند؛ آدرس روی سیم = آدرس شروع جدول + شمارهٔ داخلی) ──
 //   Coil     —                                                                 (ندارد)
 //   Discrete 0..7     ورودی i1 تا i8؛ ۱ = فعال                                  (FC2)
-//   Holding  0        فرمان: 2 = شناسایی (چراغ‌ها ۱۰ ثانیه چشمک)؛ بقیه خطای 03   (FC3، FC6، FC16)
+//   Holding  0        فرمان: 2 = شناسایی (LED RUN ~۱۰ ثانیه)؛ بقیه خطای 03   (FC3، FC6، FC16)
 //   Input    0        ورودی‌ها به صورت بیت (بیت i = ورودی i+1)                  (FC4)
 //            1        کلید کانفیگ (بیت ۷)
 //            2        آدرس Slave، 3 نسخهٔ Firmware (major<<8 | minor)
@@ -159,7 +159,7 @@ uint16_t inputReg(uint16_t idx) {
 // نوشتن یک رجیستر Holding (شمارهٔ داخلی). 0 = انجام شد، وگرنه کد خطای Modbus.
 uint8_t writeHolding(uint16_t idx, uint16_t v, bool commit = true) {
   if (idx != 0) return EX_ADDRESS;
-  if (v == 2) { if (commit) leds::identify(10000); }   // شناسایی: چراغ‌ها چشمک می‌زنند
+  if (v == 2) { if (commit) leds::identify(10000); }   // شناسایی: LED RUN
   else if (v != 0) return EX_VALUE;
   return 0;
 }

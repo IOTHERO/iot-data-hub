@@ -40,7 +40,7 @@ and the **internal pull** are settings (`diActiveHigh`, `diPull`) in the portal.
   speed). Counters are in RAM and clear on reset.
 - There are no outputs, no relays, no interlocks and no link-loss actions.
 - Commands from the platform are refused with an `ack` of `failed` and error `unsupported`, except
-  `identify` (both LEDs blink for 10 s).
+  `identify` (RUN LED fast-blinks for 10 s). RUN LED patterns match Relay-8 (`docs/hardware/relay8.md` § LEDs).
 - Offline rules from the hub are kept and run while the server is out of reach (triggers `time` / `interval` / `value`, conditions on the inputs, Jalali calendar and holidays). The module has no writable tag, so a `write` action is refused and logged, a `delay` runs, and every rule run is reported in `local_log`. Input changes while the server is out of reach are reported there too (`by: input`).
 - Defaults: **active LOW** (an input pulled to ground is active) with the internal **pull-up**; both are settings.
 

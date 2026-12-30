@@ -129,7 +129,7 @@ uint16, value × 0.1 s) written as a normal setpoint.
    `/ingest/v1/broker/auth` and `/acl`). Otherwise MQTT devices are not authenticated
    (`docs/platform.md` "Transports").
 5. **Customer**: config switch ON → portal → Wi-Fi (or cable) → restart with the switch OFF. RUN
-   blinks at 1 Hz, DATA steady. The app claims it with the label QR. With `require_pairing`, hold
+   steady ON when linked (~1 Hz if not). The app claims it with the label QR. With `require_pairing`, hold
    the switch ON for 3 s first.
 6. **Afterwards**: the hub pushes the local key (`config`) and offline rules (`rules`). Firmware
    releases reach it through `ota`.
@@ -250,12 +250,12 @@ relay engine or Modbus map changes, change the model and its tests in the same c
 
 1. 24 VDC on VIN (pin 1 +, pin 3 −): PWR on. Serial banner shows the version, MAC and reset
    reason. RUN blinks at 1 Hz once configured.
-2. Console `led`: RUN and DATA alternate for 6 s.
+2. Console `led`: RUN fast-blinks for 6 s.
 3. Portal → relays → walk test: each relay closes for 1 s in turn. Check each contact with a
    meter at J1..J8 (NO closes; on J1/J2 also NC opens).
 4. Set the interlock pairs and power-on behaviour the panel needs. Test that the partner is
    refused.
-5. Network: DATA steady. The device is online in the dashboard. Switch each relay from the hub;
+5. Network: RUN steady ON. The device is online in the dashboard. Switch each relay from the hub;
    the command ends `confirmed`. Unplug the network and check the link-loss action.
 6. RS-485: Modbus Poll reads input register 3 = `0x0110` and coil 0..7. Then the hub's
    `modbus_rtu` device polls online. Check CRC errors (input 7) after an hour. They must stay

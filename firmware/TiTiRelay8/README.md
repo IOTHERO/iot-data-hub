@@ -213,11 +213,11 @@ only MQTT link. The module uses the cloud when the hub has been unseen for about
 hub refuses the login (it tries the hub again after about 2 min), or when the advanced "ignore
 hub" box is on. Losing the internet does not move the module off a live hub. The hub gives the
 clock (`config` message `{"type": "time", ...}`) because there may be no internet for NTP; the
-command tag `identify` blinks both LEDs for 10 s.
+command tag `identify` fast-blinks the RUN LED for 10 s.
 
 ## Scenario
 
-1. **Config switch ON, power up** → config mode: RUN LED blinks fast. The board opens
+1. **Config switch ON, power up** → config mode: RUN LED double-blinks (~2 s). The board opens
    Wi-Fi `TiTi-R8-XXXX` (default password `titi1234`). Connect to it and open
    `http://192.168.1.100/`. A captive portal opens it by itself on most phones. Admin password:
    `admin` (change it on the System page).
@@ -394,19 +394,18 @@ addresses 0..), leave every start address at 0, or change the binding addresses 
 
 ## LEDs
 
-RUN shows the **health of the module**, DATA shows the **link**:
+Only **RUN** (GPIO27) is driven by the firmware. Health, link and traffic share one LED:
 
-| LED | Meaning |
+| RUN pattern | Meaning |
 |---|---|
-| RUN double blink (two short flashes every 2 s) | config portal |
-| RUN steady | only the first moments of start-up; steady all the time = a wiring / LED fault, or the program does not run (check the serial log) |
-| RUN slow blink (1 Hz) | healthy |
-| RUN fast blink (5 Hz) | fault: safe mode, invalid Modbus address, no server configured, free memory low |
-| DATA steady ON | connected to the server (Wi-Fi mode) / a Modbus master was heard in the last 5 s (RS-485) |
-| DATA off | no connection (RUN still blinks slowly: the module itself is fine) |
-| DATA flicker | a message or frame: a short OFF while connected, a short ON while not |
+| Double blink (two short flashes every ~2 s) | Config portal open |
+| Slow blink (~1 Hz) | Healthy, no link (no MQTT / no Modbus master in the last 5 s) |
+| Steady ON | Healthy and linked |
+| Brief OFF while solid | Traffic (~60 ms per MQTT message or Modbus frame) |
+| Fast blink (~5 Hz) | Fault: safe mode, invalid Modbus address, no server configured, low heap |
+| Fast blink (~80 ms) | Identify (portal, Modbus holding 1 = 2, pairing gesture, serial `led` test) |
 
-Identify (portal, Modbus holding 1 = 2) flashes both LEDs alternately for 10 s.
+PWR and the eight coil indicator LEDs are hardware only (not GPIO status patterns).
 
 ## Not included
 
