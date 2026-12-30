@@ -6,8 +6,6 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import 'motion.dart';
-
 /// The CSS variables of app.css (:root and the light theme).
 class Tk {
   Tk._(this.dark, this.accent);
@@ -246,7 +244,6 @@ class StatTile extends StatelessWidget {
           color: warn ? tk.warn.withValues(alpha: 0.13) : tk.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: warn ? tk.warn.withValues(alpha: 0.35) : tk.line),
-          boxShadow: AppElev.level1(tk.dark),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: TextStyle(fontSize: 12, color: warn ? tk.warn : tk.muted)),
@@ -455,7 +452,6 @@ class WebCard extends StatelessWidget {
         borderRadius: radius,
         border: Border.all(color: alarm ? const Color(0xFFFF4D5E).withValues(alpha: 0.45)
             : warn ? tk.warn.withValues(alpha: 0.35) : tk.line),
-        boxShadow: alarm || warn ? null : AppElev.level1(tk.dark),
       ),
       child: child,
     );

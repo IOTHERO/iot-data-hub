@@ -102,7 +102,7 @@ function item(a, act) {
   const seen = h("button", { class: `chip ${a.seen_at ? "ok" : "danger"} seen-btn`, disabled: !!a.seen_at,
     onclick: (ev) => { ev.stopPropagation(); act(`/api/platform/my/alerts/${a.alert_id}/seen`, ev.currentTarget); } },
   icon("check"), a.seen_at ? t("alarm.seen") : t("alarm.mark_seen"));
-  const card = h("div", { class: `card alarm-item motion-surface elev-1 ${a.seen_at ? "" : "live"}`, role: "button", tabindex: 0,
+  const card = h("div", { class: `card alarm-item ${a.seen_at ? "" : "live"}`, role: "button", tabindex: 0,
     "aria-label": `${label(a)} · ${a.device_name}`,
     onclick: () => { location.hash = `#/device/${a.device_id}/focus/${a.tag_key}`; },
     onkeydown: (ev) => { if (ev.key === "Enter") location.hash = `#/device/${a.device_id}/focus/${a.tag_key}`; } },

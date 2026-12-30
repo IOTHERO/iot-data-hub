@@ -124,12 +124,5 @@ ThemeData buildTheme(Brightness brightness, [String accentKey = '']) {
       contentTextStyle: const TextStyle(fontFamily: 'Vazirmatn', fontFamilyFallback: ['Arial', 'B Yekan'], color: Color(0xFFF2F2F4)),
       shape: RoundedRectangleBorder(borderRadius: radius16),
     ),
-    splashFactory: InkSparkle.splashFactory,
-    visualDensity: VisualDensity.adaptivePlatformDensity,
-    // UI ver2: shared motion with app/css (--motion-normal ≈ 250 ms)
-    pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: ZoomPageTransitionsBuilder(),
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-    }),
   );
 }

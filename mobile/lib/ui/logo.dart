@@ -6,8 +6,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'motion.dart';
-
 import 'theme.dart';
 
 class LogoMark extends StatelessWidget {
@@ -141,87 +139,41 @@ class Splash extends StatefulWidget {
   State<Splash> createState() => _SplashState();
 }
 
-class _SplashState extends State<Splash> with TickerProviderStateMixin {
-  late final AnimationController _draw;
-  late final AnimationController _fade;
-  bool _skip = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 450))
-      ..addStatusListener((s) {
-        if (s == AnimationStatus.completed) widget.next();
-      });
-    _draw = AnimationController(vsync: this, duration: const Duration(milliseconds: 2000))
-      ..addStatusListener((s) {
-        if (s == AnimationStatus.completed && !_skip) _fade.forward();
-      });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final ms = AppMotion.reduce(context) ? 900 : 2000;
-      _draw.duration = Duration(milliseconds: ms);
-      _draw.forward();
-    });
-  }
-
-  void _leave() {
-    if (_skip) return;
-    _skip = true;
-    _draw.stop();
-    _fade.forward(from: 0);
-  }
+class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
+  late final AnimationController _c =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 2000))
+        ..forward().whenComplete(widget.next);
 
   @override
   void dispose() {
-    _draw.dispose();
-    _fade.dispose();
+    _c.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final bg = Theme.of(context).scaffoldBackgroundColor;
-  return GestureDetector(
-        onTap: _leave,                               // a tap skips it
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: const Alignment(0, -0.15),
-              radius: 1.1,
-              colors: [Color.alphaBlend(const Color(0x1F00B4CD), bg), bg],
-            ),
-          ),
-          child: FadeTransition(
-            opacity: Tween<double>(begin: 1, end: 0).animate(
-                CurvedAnimation(parent: _fade, curve: AppMotion.curve)),
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 1, end: 1.06).animate(
-                  CurvedAnimation(parent: _fade, curve: AppMotion.curve)),
-              child: Align(
-                alignment: Alignment.center,
-                child: AnimatedBuilder(
-                  animation: _draw,
-                  builder: (_, __) => Stack(alignment: Alignment.center, children: [
-                    Opacity(
-                      opacity: (_draw.value * 1.6).clamp(0.0, 0.75),
-                      child: Container(
-                        width: 420,
-                        height: 420,
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(colors: [Color(0x3800B4CD), Color(0x14F58634), Color(0x00000000)],
-                              stops: [0, 0.45, 0.7]),
-                        ),
-                      ),
-                    ),
-                    LogoMark(progress: _draw.value, size: 240),
-                  ]),
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: widget.next,                               // a tap skips it
+        child: Container(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          alignment: Alignment.center,
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (_, __) => Stack(alignment: Alignment.center, children: [
+              Opacity(
+                opacity: (_c.value * 1.6).clamp(0.0, 0.75),
+                child: Container(
+                  width: 420,
+                  height: 420,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [Color(0x3800B4CD), Color(0x14F58634), Color(0x00000000)],
+                        stops: [0, 0.45, 0.7]),
+                  ),
                 ),
               ),
-            ),
+              LogoMark(progress: _c.value, size: 240),
+            ]),
           ),
         ),
       );
-  }
 }

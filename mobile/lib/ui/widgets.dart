@@ -1,7 +1,6 @@
 // Small building blocks shared by the screens (the web app's section, tile and toast).
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import 'package:url_launcher/url_launcher.dart';
 
@@ -73,10 +72,7 @@ Future<Map<String, dynamic>?> sendCommand(BuildContext context, AppState s, Stri
     final r = await s.api.call('POST', '/api/control/write',
         {'tag': 'platform.devices.$deviceId.$key', 'value': value, 'reason': 'app'}) as Map<String, dynamic>;
     final result = '${r['result']}';
-    if (result == 'applied') {
-      HapticFeedback.lightImpact();
-    } else {
-      HapticFeedback.heavyImpact();
+    if (result != 'applied') {
       final text = r['status'] == 'pending_confirmation'
           ? s.t('device.pending')
           : (s.i18n.has('write.$result') ? s.t('write.$result') : '${r['message'] ?? result}');
@@ -84,7 +80,6 @@ Future<Map<String, dynamic>?> sendCommand(BuildContext context, AppState s, Stri
     }
     return r;
   } on ApiError catch (e) {
-    HapticFeedback.heavyImpact();
     if (e.status == 0 && way.order == 'auto' && value is bool && context.mounted) {
       await _fallback(context, s, way, deviceId, key, value);       // no internet and no Wi-Fi way
       return null;
