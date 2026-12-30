@@ -34,9 +34,12 @@ from backend.api import (
     metrics,
     model,
     platform,
+    push,
     reports,
     schedules,
     system,
+    telemetry_hub,
+    unified_alarms,
     users,
     versions,
     ws,
@@ -47,8 +50,10 @@ from backend.services import Services
 
 log = logging.getLogger(__name__)
 
-# the UIs' own font: not in every platform's type table (Windows has none for it)
+# the UIs' own font: not in every platform's type table (Windows has none for it).
+# nosniff rejects a font the browser cannot type.
 mimetypes.add_type("font/woff2", ".woff2")
+mimetypes.add_type("font/ttf", ".ttf")
 
 _SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -274,8 +279,10 @@ def create_app(services: Services) -> FastAPI:
                             status_code=500)
 
     for module in (auth, account, alerts, automations, users, data, control, config, model, calc,
-                   platform, home, local, maker, ingest, versions, dashboards, reports,
-                   schedules, system, metrics, ws):
+                   platform, push, telemetry_hub, unified_alarms, home, local, maker, ingest,
+                   versions,
+                   dashboards,
+                   reports, schedules, system, metrics, ws):
         app.include_router(module.router)
     if services.settings.app_dir is not None and (services.settings.app_dir / "index.html"
                                                    ).is_file():

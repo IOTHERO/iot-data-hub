@@ -4,8 +4,9 @@ Arithmetic 33-year-cycle algorithm (as used by jalaali-js), exact for 1178-1633 
 any date a schedule uses. Weekdays count from Saturday: 0 = شنبه ... 6 = جمعه.
 
 Official holidays: the solar ones are fixed (FIXED_HOLIDAYS). The lunar (Hijri) holidays move
-every year and are not computed here: an administrator or the home owner adds them as dates
-(table holidays, backend.automations).
+every year and are not computed here. They are stored as dates (table holidays): an
+administrator syncs a year from time.ir (timestamp.ir if time.ir does not answer) or adds a
+day by hand.
 """
 
 from __future__ import annotations

@@ -316,6 +316,8 @@ class ClaimService:
                 raise NotFound(str(exc)) from None
             raise Invalid(str(exc), code=exc.code) from None
         outcome = await self.svc.hub.apply_platform_device(device_id, model)
+        if "name" in changes:
+            await self.svc.local.push_config(device_id)
         await self.store.add_auth_audit(
             "platform_device_updated", principal.username, user_id=principal.user_id,
             client_addr=client_addr,

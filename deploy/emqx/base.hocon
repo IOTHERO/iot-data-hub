@@ -19,8 +19,9 @@ listeners.ssl.default {
 listeners.ws.default.enable = false
 listeners.wss.default.enable = false
 
-# A template: emqx-init (docker-compose.yml) writes the real file with __HUB_BROKER_HOOK_TOKEN__
-# replaced by HUB_BROKER_HOOK_TOKEN from deploy/.env (EMQX's own ${VAR} only reads EMQX_* variables,
+# A template: emqx-init (docker-compose.yml) writes this file, with __HUB_BROKER_HOOK_TOKEN__
+# replaced, and the EMQX container copies it to /opt/emqx/etc/base.hocon. EMQX's own ${VAR}
+# only reads EMQX_* variables,
 # and a quoted ${VAR} would be sent literally - every device would be refused).
 # The hub's own account (HUB_PLATFORM_MQTT_USERNAME / PASSWORD in deploy/.env) is loaded into the
 # built-in database on the first start (written by the emqx-init service); devices are checked by

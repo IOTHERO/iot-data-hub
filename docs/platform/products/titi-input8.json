@@ -1,0 +1,429 @@
+{
+  "tags": [
+    {
+      "key": "input_1",
+      "kind": "digital_input",
+      "display_name": {
+        "fa": "ورودی 1",
+        "en": "Input 1"
+      },
+      "data_type": "bool",
+      "access": "read",
+      "states": {
+        "0": "OFF",
+        "1": "ON"
+      },
+      "ui": {
+        "order": 1,
+        "group": "inputs",
+        "icon": "sensor",
+        "chart": true,
+        "scenario": true
+      }
+    },
+    {
+      "key": "input_2",
+      "kind": "digital_input",
+      "display_name": {
+        "fa": "ورودی 2",
+        "en": "Input 2"
+      },
+      "data_type": "bool",
+      "access": "read",
+      "states": {
+        "0": "OFF",
+        "1": "ON"
+      },
+      "ui": {
+        "order": 2,
+        "group": "inputs",
+        "icon": "sensor",
+        "chart": true,
+        "scenario": true
+      }
+    },
+    {
+      "key": "input_3",
+      "kind": "digital_input",
+      "display_name": {
+        "fa": "ورودی 3",
+        "en": "Input 3"
+      },
+      "data_type": "bool",
+      "access": "read",
+      "states": {
+        "0": "OFF",
+        "1": "ON"
+      },
+      "ui": {
+        "order": 3,
+        "group": "inputs",
+        "icon": "sensor",
+        "chart": true,
+        "scenario": true
+      }
+    },
+    {
+      "key": "input_4",
+      "kind": "digital_input",
+      "display_name": {
+        "fa": "ورودی 4",
+        "en": "Input 4"
+      },
+      "data_type": "bool",
+      "access": "read",
+      "states": {
+        "0": "OFF",
+        "1": "ON"
+      },
+      "ui": {
+        "order": 4,
+        "group": "inputs",
+        "icon": "sensor",
+        "chart": true,
+        "scenario": true
+      }
+    },
+    {
+      "key": "input_5",
+      "kind": "digital_input",
+      "display_name": {
+        "fa": "ورودی 5",
+        "en": "Input 5"
+      },
+      "data_type": "bool",
+      "access": "read",
+      "states": {
+        "0": "OFF",
+        "1": "ON"
+      },
+      "ui": {
+        "order": 5,
+        "group": "inputs",
+        "icon": "sensor",
+        "chart": true,
+        "scenario": true
+      }
+    },
+    {
+      "key": "input_6",
+      "kind": "digital_input",
+      "display_name": {
+        "fa": "ورودی 6",
+        "en": "Input 6"
+      },
+      "data_type": "bool",
+      "access": "read",
+      "states": {
+        "0": "OFF",
+        "1": "ON"
+      },
+      "ui": {
+        "order": 6,
+        "group": "inputs",
+        "icon": "sensor",
+        "chart": true,
+        "scenario": true
+      }
+    },
+    {
+      "key": "input_7",
+      "kind": "digital_input",
+      "display_name": {
+        "fa": "ورودی 7",
+        "en": "Input 7"
+      },
+      "data_type": "bool",
+      "access": "read",
+      "states": {
+        "0": "OFF",
+        "1": "ON"
+      },
+      "ui": {
+        "order": 7,
+        "group": "inputs",
+        "icon": "sensor",
+        "chart": true,
+        "scenario": true
+      }
+    },
+    {
+      "key": "input_8",
+      "kind": "digital_input",
+      "display_name": {
+        "fa": "ورودی 8",
+        "en": "Input 8"
+      },
+      "data_type": "bool",
+      "access": "read",
+      "states": {
+        "0": "OFF",
+        "1": "ON"
+      },
+      "ui": {
+        "order": 8,
+        "group": "inputs",
+        "icon": "sensor",
+        "chart": true,
+        "scenario": true
+      }
+    },
+    {
+      "key": "count_1",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 1",
+        "en": "Count 1"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 21,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "count_2",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 2",
+        "en": "Count 2"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 22,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "count_3",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 3",
+        "en": "Count 3"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 23,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "count_4",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 4",
+        "en": "Count 4"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 24,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "count_5",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 5",
+        "en": "Count 5"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 25,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "count_6",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 6",
+        "en": "Count 6"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 26,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "count_7",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 7",
+        "en": "Count 7"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 27,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "count_8",
+      "kind": "variable",
+      "display_name": {
+        "fa": "شمارش 8",
+        "en": "Count 8"
+      },
+      "data_type": "uint32",
+      "access": "read",
+      "ui": {
+        "order": 28,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    },
+    {
+      "key": "uptime_s",
+      "kind": "variable",
+      "display_name": {
+        "fa": "زمان کارکرد",
+        "en": "Uptime"
+      },
+      "data_type": "uint32",
+      "unit": "s",
+      "ui": {
+        "order": 50,
+        "chart": false,
+        "scenario": false,
+        "visible": false
+      }
+    }
+  ],
+  "bindings": {
+    "native": {
+      "connection": {
+        "transports": [
+          "mqtt"
+        ],
+        "stale_after_s": 120,
+        "command_timeout_s": 30
+      },
+      "tags": {
+        "input_1": {},
+        "input_2": {},
+        "input_3": {},
+        "input_4": {},
+        "input_5": {},
+        "input_6": {},
+        "input_7": {},
+        "input_8": {},
+        "count_1": {},
+        "count_2": {},
+        "count_3": {},
+        "count_4": {},
+        "count_5": {},
+        "count_6": {},
+        "count_7": {},
+        "count_8": {},
+        "uptime_s": {}
+      }
+    },
+    "modbus_rtu": {
+      "connection": {
+        "baudrate": 9600,
+        "parity": "N",
+        "stopbits": 1,
+        "timeout_ms": 300,
+        "retries": 2
+      },
+      "device": {
+        "poll_interval_ms": 500
+      },
+      "tags": {
+        "input_1": {
+          "register_type": "discrete_input",
+          "address": 0
+        },
+        "input_2": {
+          "register_type": "discrete_input",
+          "address": 1
+        },
+        "input_3": {
+          "register_type": "discrete_input",
+          "address": 2
+        },
+        "input_4": {
+          "register_type": "discrete_input",
+          "address": 3
+        },
+        "input_5": {
+          "register_type": "discrete_input",
+          "address": 4
+        },
+        "input_6": {
+          "register_type": "discrete_input",
+          "address": 5
+        },
+        "input_7": {
+          "register_type": "discrete_input",
+          "address": 6
+        },
+        "input_8": {
+          "register_type": "discrete_input",
+          "address": 7
+        },
+        "count_1": {
+          "register_type": "input",
+          "address": 10
+        },
+        "count_2": {
+          "register_type": "input",
+          "address": 12
+        },
+        "count_3": {
+          "register_type": "input",
+          "address": 14
+        },
+        "count_4": {
+          "register_type": "input",
+          "address": 16
+        },
+        "count_5": {
+          "register_type": "input",
+          "address": 18
+        },
+        "count_6": {
+          "register_type": "input",
+          "address": 20
+        },
+        "count_7": {
+          "register_type": "input",
+          "address": 22
+        },
+        "count_8": {
+          "register_type": "input",
+          "address": 24
+        },
+        "uptime_s": {
+          "register_type": "input",
+          "address": 4
+        }
+      }
+    }
+  },
+  "commands": []
+}

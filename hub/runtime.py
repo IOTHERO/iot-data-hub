@@ -168,6 +168,7 @@ class Hub:
         self.sample_hooks: list[Callable[[list[Sample]], None]] = []
         # called with every device status report (synchronously, cheap; the same rule)
         self.status_hooks: list[Callable[[DeviceStatus], None]] = []
+        self._pending_outcomes: list[Any] = []
         self._buffer: deque[Sample] = deque()
         self._status_dirty: dict[str, DeviceStatus] = {}
         # (ts, device_id, state, message) waiting for the store (collection_errors)
@@ -478,11 +479,14 @@ class Hub:
         if self.bus.subscriber_count:            # no dashboard open: skip building the event
             self.bus.publish(sample_event(samples))
         if self.store is not None:
+            self._pending_outcomes = []
             for s in samples:
                 found = self.tags.get(s.tag)
                 if found is None:
                     continue
                 device, tag = found
+                self._pending_outcomes.append(
+                    self.history.classify(s, tag, device.history_heartbeat_s))
                 if self.history.should_store(s, tag, device.history_heartbeat_s):
                     self._buffer.append(s)
                 else:

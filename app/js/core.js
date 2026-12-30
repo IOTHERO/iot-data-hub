@@ -111,9 +111,32 @@ export function dialog(title, body, buttons = []) {
 }
 
 export function setAccent(name) {
-  if (name) document.documentElement.dataset.accent = name;
-  else delete document.documentElement.dataset.accent;
+  const root = document.documentElement;
+  const named = !name || name === "gold" || name === "teal" || name === "violet" || name === "coral";
+  if (!named && !/^#[0-9A-Fa-f]{6}$/.test(name)) return;
+  if (named) {
+    if (name) root.dataset.accent = name;
+    else delete root.dataset.accent;
+    customAccent("");
+  } else {
+    root.dataset.accent = "custom";
+    customAccent(name);
+  }
   saved.set("app.accent", name || null);
+}
+
+let accentSheet = null;
+
+/** A maker colour is any #RRGGBB. A constructed stylesheet carries it, so the page stays
+ * inside the CSP (no style attribute). Named themes clear it and use the CSS file. */
+function customAccent(hex) {
+  if (!accentSheet) {
+    accentSheet = new CSSStyleSheet();
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, accentSheet];
+  }
+  accentSheet.replaceSync(hex
+    ? `:root,:root[data-theme="light"]{--accent:${hex};--accent-soft:color-mix(in srgb,${hex} 16%,transparent);--accent-line:color-mix(in srgb,${hex} 45%,transparent)}`
+    : "");
 }
 
 /** The home (organization) the app shows; null = every home of the user. */

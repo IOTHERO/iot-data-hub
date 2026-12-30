@@ -28,10 +28,12 @@
 #define GSM_BAUD      9600    // SIM800L starts in auto-baud; 9600 is the safe speed
 #define GSM_MIN_VBAT_MV 3500  // below this the SIM800L resets while sending: alarm "gsm_power"
 
-// DS3231 real-time clock on I2C (CR2032 keeps the time through a power cut).
+// DS3231 on free GPIOs. 21 and 22 are unused by the W5500, the modem, RS-485 and the LEDs,
+// and I2C needs pins that can drive. SQW is an input, so it sits on input-only GPIO 34.
+// This layout is the hub only. Do not copy it onto the 8-output board.
 #define PIN_I2C_SDA   21
 #define PIN_I2C_SCL   22
-#define PIN_RTC_SQW   34      // reserved: DS3231 alarm / 1 Hz output (input-only pin)
+#define PIN_RTC_SQW   34      // DS3231 1 Hz output (input-only pin)
 
 // LEDs (active HIGH through 1 k) and the config switch (to GND, internal pull-up).
 #define PIN_LED_RUN     27

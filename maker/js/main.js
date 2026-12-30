@@ -79,6 +79,14 @@ async function render() {
   return undefined;
 }
 
+function hubVersion() {
+  const el = h("span", { class: "tiny muted ltr" });
+  api("GET", "/api/versions", null, { auth: false }).then((v) => {
+    if (v?.hub) el.textContent = t("shell.version", { v: v.hub });
+  }).catch(() => {});
+  return el;
+}
+
 function nav(active) {
   const orgSwitch = ctx.orgs.length > 1 ? h("select", { class: "input sm",
     "aria-label": t("shell.organization"), onchange: (ev) => {
@@ -102,6 +110,7 @@ function nav(active) {
       h("div", { class: "who" }, h("span", { class: "small strong" }, ctx.me.display_name),
         h("span", { class: "tiny muted ltr" }, ctx.me.email || ctx.me.username)),
       h("span", { class: "tiny muted powered" }, t("shell.powered")),
+      hubVersion(),
       h("a", { href: "#/login", class: "item", onclick: async (ev) => {
         ev.preventDefault();
         await logout();
@@ -166,6 +175,7 @@ function showLogin() {
       h("span", { class: "role" }, t("shell.panel"))),
     h("h1", { class: "h1" }, t("auth.sign_in")),
     h("p", { class: "small muted" }, t("auth.lead")), form,
+    hubVersion(),
     h("button", { class: "btn sm", type: "button", onclick: async () => {
       await loadLanguage(lang === "fa" ? "en" : "fa");
       render();

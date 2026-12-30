@@ -147,6 +147,7 @@ export default async function productPage(args) {
       }
     }
     if (!def.commands?.length) delete def.commands;
+    if (!def.tags.some((tag) => /^relay_[1-8]$/.test(tag.key))) delete def.relays;
     return def;
   }
 
@@ -456,7 +457,8 @@ export default async function productPage(args) {
     });
     drawRows();
     drawSide();
-    return h("div", { class: "columns" },
+    return h("div", { class: "stack loose" }, relayCard(),
+      h("div", { class: "columns" },
       h("section", { class: "card col-main" },
         h("div", { class: "bar" }, h("span", { class: "h3" }, t("io.title"), " ",
           h("span", { class: "small muted" }, t("io.count", { n: num(state.def.tags.length) }))),
@@ -466,7 +468,93 @@ export default async function productPage(args) {
             .map((c) => h("th", {}, t(`io.col_${c}`))))), tableBody))
           : h("div", { class: "empty" }, h("p", {}, t("io.empty"))),
         h("div", { class: "foot-note" }, t("io.footnote"))),
-      side);
+      side));
+  }
+
+  function relaySlots() {
+    const found = [];
+    for (const tag of state.def.tags) {
+      const match = /^relay_(\d+)$/.exec(tag.key);
+      if (!match) continue;
+      const index = Number(match[1]) - 1;
+      if (index >= 0 && index < 8) found.push({ index, tag });
+    }
+    found.sort((a, b) => a.index - b.index);
+    return found;
+  }
+
+  function relayBoard() {
+    const src = state.def.relays || {};
+    const eight = (key) => Array.from({ length: 8 }, (_, i) => Number(src[key]?.[i]) || 0);
+    return { min_interval_ms: src.min_interval_ms ?? 100, stagger_ms: src.stagger_ms ?? 30,
+      power_on: eight("power_on"), interlock: eight("interlock") };
+  }
+
+  function relayCard() {
+    const slots = relaySlots();
+    if (!slots.length) return null;
+    const board = relayBoard();
+    const gap = input({ type: "number", min: 0, max: 10000, dir: "ltr", disabled: !manage,
+      value: board.min_interval_ms });
+    const stagger = input({ type: "number", min: 0, max: 1000, dir: "ltr", disabled: !manage,
+      value: board.stagger_ms });
+    const commit = () => {
+      const next = relayBoard();
+      next.min_interval_ms = Math.max(0, Math.min(10000, Number(gap.value) || 0));
+      next.stagger_ms = Math.max(0, Math.min(1000, Number(stagger.value) || 0));
+      state.def.relays = next;
+      changed();
+    };
+    gap.addEventListener("change", commit);
+    stagger.addEventListener("change", commit);
+    const modes = [["0", t("io.power_restore")], ["1", t("io.power_off")], ["2", t("io.power_hold")]];
+    const partners = [[0, t("io.relay_none")], ...slots.map((slot) => [slot.index + 1, name(slot.tag.display_name) || slot.tag.key])];
+    return h("section", { class: "card pad" },
+      h("span", { class: "h3" }, t("io.relay_title")),
+      h("span", { class: "help" }, t("io.relay_help")),
+      h("div", { class: "form-grid" },
+        field(t("io.min_interval"), gap), field(t("io.stagger"), stagger)),
+      h("div", { class: "scroll" }, h("table", { class: "grid mid" },
+        h("thead", {}, h("tr", {},
+          h("th", {}, t("io.col_name")),
+          h("th", {}, t("io.power_on")),
+          h("th", {}, t("io.interlock")))),
+        h("tbody", {}, slots.map((slot) => {
+          const mode = select(modes, { value: String(board.power_on[slot.index]), disabled: !manage });
+          mode.setAttribute("aria-label", t("io.power_on"));
+          mode.addEventListener("change", () => {
+            const next = relayBoard();
+            next.min_interval_ms = Math.max(0, Math.min(10000, Number(gap.value) || 0));
+            next.stagger_ms = Math.max(0, Math.min(1000, Number(stagger.value) || 0));
+            next.power_on[slot.index] = Number(mode.value);
+            state.def.relays = next;
+            changed();
+          });
+          const link = select(partners.filter((pair) => pair[0] !== slot.index + 1),
+            { value: String(board.interlock[slot.index]), disabled: !manage });
+          link.setAttribute("aria-label", t("io.interlock"));
+          link.addEventListener("change", () => {
+            const next = relayBoard();
+            next.min_interval_ms = Math.max(0, Math.min(10000, Number(gap.value) || 0));
+            next.stagger_ms = Math.max(0, Math.min(1000, Number(stagger.value) || 0));
+            const partner = Number(link.value);
+            const previous = next.interlock[slot.index];
+            if (previous) next.interlock[previous - 1] = 0;
+            next.interlock[slot.index] = partner;
+            if (partner) {
+              const other = next.interlock[partner - 1];
+              if (other && other !== slot.index + 1) next.interlock[other - 1] = 0;
+              next.interlock[partner - 1] = slot.index + 1;
+            }
+            state.def.relays = next;
+            changed();
+            drawTab();
+          });
+          return h("tr", {},
+            h("td", {}, name(slot.tag.display_name) || slot.tag.key),
+            h("td", {}, mode),
+            h("td", {}, link));
+        })))));
   }
 
   function addTag(tag) {
@@ -482,8 +570,8 @@ export default async function productPage(args) {
     const count = input({ type: "number", value: 8, min: 1, max: 256, dir: "ltr" });
     const start = input({ type: "number", value: 1, min: 0, dir: "ltr" });
     const kind = select(KINDS.map((k) => [k, t(`kind.${k}`)]), { value: "digital_output" });
-    const fa = input({ value: "رله" });
-    const en = input({ value: "Relay", dir: "ltr" });
+    const fa = input({ value: "خروجی" });
+    const en = input({ value: "Output", dir: "ltr" });
     const controllable = checkbox(t("io.controllable"), true);
     const answer = await dialog(t("io.bulk_title"), h("div", { class: "form-grid" },
       field(t("io.bulk_base"), base, t("io.bulk_base_help")), field(t("io.kind"), kind),

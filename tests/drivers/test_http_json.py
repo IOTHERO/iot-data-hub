@@ -125,7 +125,8 @@ async def test_unreachable_is_offline() -> None:
     driver = await run(inverter(f"http://127.0.0.1:{free_port()}"), rec)
     try:
         await rec.wait_for(lambda: rec.state is DeviceState.OFFLINE)
-        assert "Connect" in (rec.statuses[-1].last_error or "")   # refused, or a timeout on Windows
+        err = rec.statuses[-1].last_error or ""
+        assert "Connect" in err or "Timeout" in err               # refused, or a timeout on Windows
     finally:
         await driver.stop()
 

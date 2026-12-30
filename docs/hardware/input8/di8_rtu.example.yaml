@@ -1,0 +1,51 @@
+# TiTi Input-8 (DEVICE 8DI) on an RS-485 line, read by the hub's modbus_rtu driver.
+# Copy to config/devices/<device_id>.yaml, set port / unit_id / site / area, then
+#   python -m hub.validate_config
+# Board side (portal, Connection page): RS-485 mode, the same address and line settings,
+# table start addresses 0 (default), word order "high word first" (default).
+# Read-only: the module has no outputs, so no tag here may be read_write.
+device_id: di8_01
+name: TiTi Input-8 (Modbus RTU)
+site: kish
+area: pump_station
+protocol: modbus_rtu
+enabled: true
+poll_interval_ms: 500
+connection:
+  port: COM3                 # USB-RS485 adapter, /dev/ttyUSB0, or rfc2217://host:port
+  unit_id: 1
+  baudrate: 9600
+  parity: "N"
+  stopbits: 1
+  timeout_ms: 300
+  retries: 2
+  byte_order: big
+  word_order: big            # firmware default: high word first (mb.wordSwap off)
+tags:
+  # FC2 discrete inputs 0..7 = input 1..8 (1 = active, after the board's polarity setting)
+  - {name: input_1, register_type: discrete_input, address: 0, data_type: bool}
+  - {name: input_2, register_type: discrete_input, address: 1, data_type: bool}
+  - {name: input_3, register_type: discrete_input, address: 2, data_type: bool}
+  - {name: input_4, register_type: discrete_input, address: 3, data_type: bool}
+  - {name: input_5, register_type: discrete_input, address: 4, data_type: bool}
+  - {name: input_6, register_type: discrete_input, address: 5, data_type: bool}
+  - {name: input_7, register_type: discrete_input, address: 6, data_type: bool}
+  - {name: input_8, register_type: discrete_input, address: 7, data_type: bool}
+  # FC4 input registers 10..25: activations (rising edges since boot), uint32 each.
+  # Counters restart at 0 when the board resets: watch uptime_s to detect that.
+  - {name: count_1, register_type: input, address: 10, data_type: uint32}
+  - {name: count_2, register_type: input, address: 12, data_type: uint32}
+  - {name: count_3, register_type: input, address: 14, data_type: uint32}
+  - {name: count_4, register_type: input, address: 16, data_type: uint32}
+  - {name: count_5, register_type: input, address: 18, data_type: uint32}
+  - {name: count_6, register_type: input, address: 20, data_type: uint32}
+  - {name: count_7, register_type: input, address: 22, data_type: uint32}
+  - {name: count_8, register_type: input, address: 24, data_type: uint32}
+  # Diagnostics
+  - {name: config_switch, register_type: input, address: 1, bit: 7, data_type: bool}
+  - {name: firmware_version, register_type: input, address: 3, data_type: uint16}
+  - {name: uptime_s, register_type: input, address: 4, data_type: uint32, unit: s}
+  - {name: good_frames, register_type: input, address: 6, data_type: uint16}
+  - {name: crc_errors, register_type: input, address: 7, data_type: uint16}
+  - {name: boot_count, register_type: input, address: 8, data_type: uint16}
+  - {name: safe_mode, register_type: input, address: 9, bit: 0, data_type: bool}

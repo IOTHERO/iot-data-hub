@@ -6,6 +6,11 @@ default language; English is one click away on the sign-in page and under *My ac
 
 ## 1. Design decisions
 
+Customer **app/** UI **ver2** (mid-2026 refresh) adds shared tokens in `app/css/app.css`:
+`--motion-*`, `--elev-*`, classes `.elev-1`…`.elev-3`, `.motion-surface`, and `prefers-reduced-motion`.
+The frozen **ver1** skin is under `help and test/UX/ver1/`; ver2 status is in `help and test/UX/ver2/README.md`.
+Flutter parity: `mobile/lib/ui/motion.dart` and login OTP in `mobile/lib/ui/otp_input.dart`.
+
 | Decision | Why |
 |---|---|
 | Plain JavaScript modules, no build step, no npm packages | runs on an isolated plant network; nothing to download, nothing to rebuild; Node is not needed on any PC |
@@ -14,7 +19,7 @@ default language; English is one click away on the sign-in page and under *My ac
 | Hash routing (`#/alarms`) | no server-side routes needed; every page can be bookmarked |
 | Calm grey screens, colour only for abnormal states (ISA-101 style) | an alarm or a faulted device stands out from across the control room |
 | Plant calendar and time zone | Jalali (Solar Hijri) dates in Persian, Gregorian in English, always in `HUB_TIMEZONE` |
-| System fonts (Vazirmatn when installed, else Segoe UI / Tahoma) | no font download; install Vazirmatn on operator PCs for the best Persian rendering |
+| Arial for English and digits, B Yekan for Persian | both are fonts installed on the PC; nothing is downloaded |
 
 ## 2. Pages
 

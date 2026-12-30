@@ -35,6 +35,7 @@ from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
 
+from backend.hub_relay import sensor_event_allowed
 from hub.drivers.base import DeviceState, DeviceStatus
 from hub.models import Quality, Sample
 from hub.platform.devices import platform_tag_path
@@ -166,6 +167,12 @@ class HomeAlerts:
             was = self._last.get(s.tag, True)       # unknown: do not alarm on start-up
             self._last[s.tag] = on
             if on and not was and self.armed(found[0], found[3]):
+                relay = self.svc.ingest.relay
+                via = self.svc.ingest.seen_via.get(found[1])
+                hub_id = relay.bus.get(found[1]) or relay.via.get(found[1])
+                behind = hub_id is not None and relay.hub_online(hub_id)
+                if not sensor_event_allowed(via, found[1] in relay.bus, behind_hub=behind):
+                    continue
                 self._spawn(self._trip(found, s.timestamp))
 
     def on_status(self, status: DeviceStatus) -> None:

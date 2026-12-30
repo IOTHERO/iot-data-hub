@@ -8,7 +8,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/app_state.dart';
+import 'core/fcm.dart';
 import 'core/notify.dart';
+import 'core/push_navigation.dart';
 import 'core/tls.dart';
 import 'screens/login.dart';
 import 'screens/server.dart';
@@ -23,6 +25,7 @@ Future<void> main() async {
   // approved exactly that one for that server (core/tls.dart, screens/server.dart)
   if (!kIsWeb) HttpOverrides.global = PinnedOverrides(state.trusted);
   await Notify.init();                       // alarms as phone notifications (core/notify.dart)
+  await FcmPush.bootstrap();
   runApp(TiTiSwitchApp(state: state));
 }
 
@@ -35,7 +38,8 @@ class TiTiSwitchApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: state,
         builder: (context, _) => MaterialApp(
-          title: 'TiTiSwitch',
+          navigatorKey: rootNavKey,
+          title: 'IOT HERO',
           debugShowCheckedModeBanner: false,
           theme: buildTheme(Brightness.light, state.themeAccent),
           darkTheme: buildTheme(Brightness.dark, state.themeAccent),

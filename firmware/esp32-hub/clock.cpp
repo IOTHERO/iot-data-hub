@@ -80,11 +80,16 @@ static void setSystemTime(time_t utc) {
 static void onNtp(timeval *) { ntpSynced = true; }
 
 void clockBegin() {
+  if (PIN_RTC_SQW >= 0) pinMode(PIN_RTC_SQW, INPUT);   // DS3231 SQW, 1 Hz
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   Wire.setClock(100000);
   uint8_t st;
   rtcOk = i2cRead(0x0F, &st, 1);
   if (rtcOk) {
+    Wire.beginTransmission(DS3231_ADDR);               // 1 Hz on SQW, alarm interrupt off
+    Wire.write(0x0E);
+    Wire.write(0x00);
+    Wire.endTransmission();
     rtcOsf = st & 0x80;
     time_t t;
     if (rtcRead(t) && !rtcOsf && t > 1735689600) {      // 2025-01-01: anything older is not a real time

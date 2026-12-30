@@ -144,15 +144,37 @@ IP ویندوز روی شبکهٔ محلی را با `ipconfig` پیدا کنی�
 
 ---
 
-## ۳. نصب پروژه
+## ۳. نصب یا به‌روزرسانی با یک اسکریپت
+
+`deploy/install-or-update.sh` هر دو کار را می‌کند. اگر پوشهٔ نصب نباشد، Docker را (در صورت نبود) نصب می‌کند، مخزن را از گیت‌هاب می‌گیرد، `setup.sh` را یک بار اجرا می‌کند و image را می‌سازد. اگر `deploy/.env` از قبل باشد، کد ردیابی‌شده را با شاخهٔ گیت‌هاب عوض می‌کند، در صورت بالا بودن hub یک پشتیبان می‌گیرد و دوباره بیلد می‌کند. `deploy/.env`، `deploy/ca/`، `deploy/certs/` و volumeهای Docker دست نمی‌خورند. `docker compose down -v` اجرا نمی‌شود.
+
+روی سرور لینوکس (یا Ubuntu داخل WSL):
+
+```bash
+# بار اول: نام یا IP عمومی
+bash install-or-update.sh 192.168.1.20
+# یا:  bash install-or-update.sh hub.example.com
+
+# دفعه‌های بعد، از همان نصب:
+opc update
+opc logs
+opc logs hub
+```
+
+`opc` را خود اسکریپت نصب در `/usr/local/bin` می‌گذارد. `update` همان جایگزینی از گیت‌هاب و بیلد است. `logs` خروجی کانتینرها را نشان می‌دهد (`hub`، `db`، `emqx`، `caddy`). `opc ps` وضعیت را می‌گوید.
+
+پیش‌فرض‌ها: مخزن `https://github.com/IOTHERO/iot-data-hub.git`، شاخهٔ `platform`، مسیر `~/titiswitch`. با `REPO_URL`، `BRANCH` و `INSTALL_DIR` عوض می‌شوند. `SKIP_BACKUP=1` پشتیبان پیش از بیلد را رد می‌کند.
+
+گام‌های دستی زیر همان کار اسکریپت را باز می‌کنند.
+
+## ۳-الف. نصب پروژه (دستی)
 
 پروژه را **داخل خود WSL** بگذارید (مثلاً `~/titiswitch`)، نه روی `/mnt/d/...`. روی دیسک ویندوز هم سرعت فایل‌ها کم است و هم دسترسی‌ها درست کار نمی‌کند.
 
 ```bash
 cd ~
-git clone https://github.com/cmuiran/iot-data-hub.git titiswitch
+git clone --branch platform https://github.com/IOTHERO/iot-data-hub.git titiswitch
 cd titiswitch
-git checkout master
 ```
 
 (اگر گیت‌هاب در دسترس نیست، پوشهٔ پروژه را از ویندوز کپی کنید: `cp -r "/mnt/d/Peyman Project/1405/Yaser Mahdiyan - IOT/14050729 opc" ~/titiswitch`)
@@ -211,13 +233,17 @@ docker compose exec hub hub-admin create-admin --username admin
 
 ### ۳-۵. نشانی‌ها
 
-| بخش | نشانی |
-|---|---|
-| داشبورد مهندسی | `https://192.168.1.20/` |
-| وب‌اپ مشتری (و اپ آیفون از راه «Add to Home Screen») | `https://192.168.1.20/app/` |
-| پنل سازنده | `https://192.168.1.20/maker/` |
-| اپ فلاتر و اپ اندروید | در صفحهٔ ورود ← «تغییر نشانی سرور» ← `https://192.168.1.20` |
-| داشبورد EMQX (فقط روی همین کامپیوتر) | `http://127.0.0.1:18083`؛ رمزش `EMQX_DASHBOARD_PASSWORD` در `.env` |
+به‌جای `192.168.1.20` همان نام یا IPی که به `setup.sh` داده‌اید را بگذارید. نسخهٔ نرم‌افزار زیر هر سه پنل نوشته می‌شود (صفحهٔ ورود و پایین منو). شماره از خود hub می‌آید، نه از این جدول.
+
+| پنل | نشانی | نسخه |
+|---|---|---|
+| داشبورد مهندسی | `https://192.168.1.20/` | زیر فرم ورود و پایین منو |
+| وب‌اپ مشتری | `https://192.168.1.20/app/` | زیر فرم ورود و صفحهٔ «من» |
+| پنل سازنده | `https://192.168.1.20/maker/` | زیر فرم ورود و پایین منو |
+| اپ فلاتر و اپ اندروید | در صفحهٔ ورود ← «تغییر نشانی سرور» ← `https://192.168.1.20` | همان نسخهٔ وب‌اپ |
+| MQTT دستگاه‌ها (TLS) | `192.168.1.20:8883` | — |
+| TCP دستگاه‌ها (TLS) | `192.168.1.20:7000` | — |
+| داشبورد EMQX (فقط روی خود سرور) | `http://127.0.0.1:18083` | رمز: `EMQX_DASHBOARD_PASSWORD` در `.env` |
 
 ---
 
@@ -341,10 +367,10 @@ usbipd attach --wsl --busid 2-3      # پس از هر بار وصل کردن USB
 
 | کار | دستور (در `~/titiswitch/deploy`) |
 |---|---|
-| وضعیت | `docker compose ps` |
-| گزارش‌ها | `docker compose logs -f hub` (یا `emqx`، `caddy`، `db`) |
-| توقف / شروع | `docker compose stop` / `docker compose start` |
-| به‌روزرسانی برنامه | `git pull && docker compose up -d --build` (migrationها خودکار اجرا می‌شوند) |
+| وضعیت | `opc ps` |
+| گزارش‌ها | `opc logs` یا `opc logs hub` (همین‌طور `db`، `emqx`، `caddy`) |
+| توقف / شروع | `opc stop` / `opc start` |
+| به‌روزرسانی برنامه | `opc update` (از گیت‌هاب جایگزین می‌کند و بیلد می‌گیرد؛ migrationها خودکار اجرا می‌شوند) |
 | پشتیبان دستی | `docker compose exec hub hub-admin backup` |
 | برداشتن پشتیبان‌ها | `docker compose cp hub:/app/backups ./backups-copy` |
 | بازیابی | `docker compose exec hub hub-admin restore-backup /app/backups/<file> --yes` |

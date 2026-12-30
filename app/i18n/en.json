@@ -1,6 +1,46 @@
 {
   "app": {
-    "title": "TiTiSwitch"
+    "title": "IOT HERO"
+  },
+  "hero": {
+    "suite": "IOT HERO suite",
+    "dashboard": "IOT HERO dashboard",
+    "alarms": "Alarms (unified)",
+    "events": "Device events",
+    "commands": "Command center",
+    "stat_devices": "Devices",
+    "stat_online": "Online",
+    "stat_alarms": "Active alarms",
+    "last_update": "Updated {t}",
+    "offline_cached": "Offline — showing cached hub data where available",
+    "active_only": "Active",
+    "no_alarms": "No alarms",
+    "no_events": "No events",
+    "no_commands": "No recent commands",
+    "ack": "Acknowledge",
+    "plant_ack_web": "Plant alarms are acknowledged from the operations console",
+    "onboarding_title": "Welcome to IOT HERO",
+    "onboarding_lead": "Monitor industrial devices, telemetry, and alarms from your phone.",
+    "onboarding_monitor": "Live telemetry and device status from your hub",
+    "onboarding_control": "Control relays through the hub API (never bypassing authorization)",
+    "onboarding_alarms": "Unified plant and platform alarms in one list",
+    "onboarding_continue": "Continue",
+    "chart_title": "Telemetry history",
+    "pick_device": "Device",
+    "pick_parameter": "Parameter",
+    "pick_range": "Time range",
+    "range_1h": "Last hour",
+    "range_6h": "Last 6 hours",
+    "range_24h": "Last 24 hours",
+    "range_7d": "Last 7 days",
+    "range_30d": "Last 30 days",
+    "no_data": "No data in this range",
+    "canonical_api": "Source: platform telemetry/history API (Phase 7)",
+    "range_custom": "Custom range",
+    "custom_start": "Start",
+    "custom_end": "End",
+    "range_invalid": "End must be after start",
+    "range_too_long": "Range cannot exceed 31 days"
   },
   "common": {
     "back": "Back",
@@ -24,8 +64,27 @@
     "automations": "Automations",
     "notifications": "Notifications"
   },
+  "push_settings": {
+    "title": "Push notifications",
+    "lead": "Choose which events the hub may send to your registered phones. Delivery uses Firebase when the server is configured.",
+    "web_register_hint": "Device registration for remote push uses the Android or iOS app. This page manages categories and shows registration status.",
+    "categories": "Categories",
+    "devices": "Registered devices",
+    "devices_lead": "Tokens registered for your account (labels only; no secrets shown).",
+    "no_devices": "No devices registered for push yet.",
+    "deliveries": "Recent delivery log",
+    "no_deliveries": "No delivery attempts recorded yet.",
+    "saved": "Preferences saved",
+    "permission_denied": "Notifications are blocked on this device. Enable them in system settings to register for push.",
+    "cat_telemetry_alarm": "Telemetry alarms",
+    "cat_platform_event": "Platform events",
+    "cat_plant_alarm": "Plant alarms",
+    "cat_command": "Command updates",
+    "cat_security": "Security alerts"
+  },
   "auth": {
     "welcome": "Welcome",
+    "version": "Version {v}",
     "lead": "See and control your smart devices from anywhere.",
     "email": "E-mail",
     "password": "Password",
@@ -191,7 +250,13 @@
     "hint": "Identifier and activation code are both on the device's label. The code works once.",
     "tap_to_scan": "Tap the frame to scan",
     "scan_title": "Scan the QR code on the device label",
-    "or_manual": "or type it in"
+    "or_manual": "or type it in",
+    "wifi": "Send the home Wi-Fi",
+    "ssid": "Home Wi-Fi name",
+    "wifi_pass": "Home Wi-Fi password",
+    "wifi_help": "After the QR code: if the phone is on the device's setup network, send the home Wi-Fi. The setup page stays hidden.",
+    "wifi_skip": "The device did not take the Wi-Fi. Join its setup network and try again.",
+    "wifi_sent": "The device has the home Wi-Fi"
   },
   "me": {
     "homes": "Homes and organizations",
@@ -662,7 +727,16 @@
     "on_device": "on device",
     "how": "Turn on “run on the device” in an automation",
     "mode": "Local mode: no internet; devices are switched over the home Wi-Fi",
-    "readonly": "No internet; showing the last known state"
+    "readonly": "No internet; showing the last known state",
+    "ready": "Ready: your devices keep working over the home Wi-Fi even without the internet",
+    "not_ready": "{n} device(s) are not ready for use without the internet. Open the app once on the home Wi-Fi and they are prepared automatically.",
+    "stale": "A device key is missing, or this phone has not seen the device for a week. Open the app on the home Wi-Fi.",
+    "guest": "This looks like a guest network: the phone cannot see the devices. Use the home Wi-Fi."
+  },
+  "link": {
+    "up": "Connected",
+    "local": "Local only",
+    "down": "Cut off"
   },
   "out": {
     "rename": "Output name and icon",
@@ -1008,6 +1082,24 @@
     "scenes": "Hub scenes",
     "scene_log": "What the hub ran",
     "scene_sent": "Sent to the hub",
-    "help": "The hub keeps the building running with no internet: its scenes run on the hub, the phone controls through it on the home network."
+    "help": "The hub keeps the building running with no internet: its scenes run on the hub, the phone controls through it on the home network.",
+    "offline_ok": "Runs without the internet",
+    "edit": "Hub scene",
+    "scene_name": "Scene name",
+    "scene_time": "Time (empty = manual)",
+    "scene_manual": "Manual only",
+    "scene_save": "Save on the hub",
+    "scene_module": "Module",
+    "scene_tag": "Output",
+    "sms": "Hub SMS numbers",
+    "sms_number": "Mobile number",
+    "sms_name": "Name",
+    "sms_alarms": "Alarm texts",
+    "sms_commands": "Command texts",
+    "sms_saved": "Saved for the hub modem",
+    "rs485": "RS-485 module",
+    "rs485_addr": "Bus address",
+    "rs485_kind": "Module kind",
+    "rs485_saved": "The hub will learn this address"
   }
 }

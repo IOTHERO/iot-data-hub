@@ -734,7 +734,8 @@ time (offline / read errors per device) are kept in `collection_errors` for 90 d
 A platform device (e.g. DEVICE 8DO) reaches the server either **standalone** (`d/<id>/...` on the
 platform broker) or **behind a central hub** (`firmware/esp32-hub`), which signs in as one device
 and carries its modules' messages: `h/<hub>/state|up|alarm|scene_log` up, `h/<hub>/down` down
-(contract: `docs/fa/platform/esp32-hub-for-opc-server.md`). `backend/hub_relay.py`:
+(contract: `docs/fa/platform/esp32-hub-for-opc-server.md`; hardware, ports, flows and open items:
+`docs/hardware/hub.md`). `backend/hub_relay.py`:
 
 - the broker ACL lets a device use its own `h/<id>/` topics too; MqttIngest subscribes `h/+/...`;
 - a hub may relay a module only when both have the same owner organization (cached 60 s);

@@ -76,6 +76,7 @@ from hub.models import (
     UsernameAuth,
     topics_overlap,
 )
+from hub.zones import DEFAULT_ZONES, ZonesFile, zone_problem
 
 log = logging.getLogger(__name__)
 
@@ -259,6 +260,7 @@ def load_config(config_dir: Path | str, env: Mapping[str, str] | None = None) ->
     _check_serial_lines(report)
     _check_mqtt_topics(report)
     _check_connection_budget(report)
+    _check_zones(report)
 
     _load_optional(report, ALARMS_FILE, AlarmsFile, "alarms")
     _load_optional(report, CONTROL_FILE, ControlFile, "control")
@@ -684,13 +686,38 @@ DEVICE_CONNECTIONS_MAX = 400
 DEVICE_CONNECTIONS_WARN = 320
 
 
+def _check_zones(report: ConfigReport) -> None:
+    """IEC 62443: a plaintext bus does not sit in a zone that leaves the site."""
+    path = report.config_dir / "zones.yaml"
+    zones = dict(DEFAULT_ZONES)
+    if path.exists():
+        raw = _read_yaml(path, "zones.yaml", report)
+        if raw is None:
+            return
+        try:
+            parsed = ZonesFile.model_validate(raw)
+        except ValidationError as exc:
+            _add_validation_errors(report, "zones.yaml", exc, raw)
+            return
+        zones = {zone.zone_id: zone for zone in parsed.zones}
+    for loaded in report.devices:
+        device = loaded.device
+        broker_tls = None
+        if isinstance(device, MqttDevice):
+            broker = report.brokers.get(device.connection.broker_ref)
+            broker_tls = bool(broker and broker.tls)
+        problem = zone_problem(device, zones, broker_tls)
+        if problem:
+            report.add(Severity.ERROR, loaded.source, problem, "zone")
+
+
 def device_connections(devices: Iterable[AnyDevice]) -> int:
     """Network connections the drivers open for the enabled devices.
 
     Modbus TCP devices on one host:port (a gateway) share one connection; every other
     device has its own (MQTT: one client per device). Serial ports are not sockets.
     """
-    modbus: set[tuple[str, int, str]] = set()
+    modbus: set[tuple[str, int, str, bool]] = set()
     serial_sockets: set[str] = set()
     other = 0
     for device in devices:
@@ -700,7 +727,7 @@ def device_connections(devices: Iterable[AnyDevice]) -> int:
             continue
         if isinstance(device, ModbusDevice):
             c = device.connection
-            modbus.add((c.host.lower(), c.port, c.framer))
+            modbus.add((c.host.lower(), c.port, c.framer, c.tls))
         elif isinstance(device, ModbusRtuDevice):
             port = device.connection.port.lower()
             if "://" in port:                      # socket:// or rfc2217:// serial servers

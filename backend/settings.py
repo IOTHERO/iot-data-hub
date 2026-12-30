@@ -83,6 +83,10 @@ class Settings(BaseModel):
     # storage housekeeping (hub/maintenance.py)
     retention_raw_days: int = Field(default=365, ge=1, le=3650)
     retention_hourly_days: int = Field(default=3650, ge=1, le=36500)
+    retention_device_events_days: int = Field(default=0, ge=0, le=36500)
+    retention_telemetry_alarms_closed_days: int = Field(default=0, ge=0, le=36500)
+    retention_telemetry_dedup_days: int = Field(default=7, ge=0, le=365)
+    retention_dry_run: bool = False
     backup_dir: Path | None = None
     backup_time: time = time(2, 30)
     backup_keep: int = Field(default=14, ge=1, le=1000)
@@ -271,7 +275,12 @@ class Settings(BaseModel):
     def maintenance(self) -> MaintenanceSettings:
         return MaintenanceSettings(
             retention_raw_days=self.retention_raw_days,
-            retention_hourly_days=self.retention_hourly_days, backup_dir=self.backup_dir,
+            retention_hourly_days=self.retention_hourly_days,
+            retention_device_events_days=self.retention_device_events_days,
+            retention_telemetry_alarms_closed_days=self.retention_telemetry_alarms_closed_days,
+            retention_telemetry_dedup_days=self.retention_telemetry_dedup_days,
+            retention_dry_run=self.retention_dry_run,
+            backup_dir=self.backup_dir,
             backup_time=self.backup_time, backup_keep=self.backup_keep, timezone=self.timezone,
             pg_dump=self.pg_dump, data_key=self.data_key, restore_test=self.restore_test,
             restore_test_days=self.restore_test_days)
@@ -310,6 +319,11 @@ class Settings(BaseModel):
             timezone=e.get("HUB_TIMEZONE", "Asia/Tehran"),
             retention_raw_days=int(e.get("HUB_RETENTION_RAW_DAYS", 365)),
             retention_hourly_days=int(e.get("HUB_RETENTION_HOURLY_DAYS", 3650)),
+            retention_device_events_days=int(e.get("HUB_RETENTION_DEVICE_EVENTS_DAYS", 0)),
+            retention_telemetry_alarms_closed_days=int(
+                e.get("HUB_RETENTION_TELEMETRY_ALARMS_CLOSED_DAYS", 0)),
+            retention_telemetry_dedup_days=int(e.get("HUB_RETENTION_TELEMETRY_DEDUP_DAYS", 7)),
+            retention_dry_run=_bool(e.get("HUB_RETENTION_DRY_RUN"), False),
             backup_dir=Path(e["HUB_BACKUP_DIR"]) if e.get("HUB_BACKUP_DIR") else None,
             backup_time=time.fromisoformat(e.get("HUB_BACKUP_TIME", "02:30")),
             backup_keep=int(e.get("HUB_BACKUP_KEEP", 14)),

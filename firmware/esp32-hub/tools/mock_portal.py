@@ -47,22 +47,26 @@ SETTINGS = {
     },
     "modules": {"brokerPort": 1883, "offlineS": 90},
     "local": {"enabled": True, "port": 8080, "keySet": True},
-    "gsm": {
+        "gsm": {
         "enabled": True,
+        "data": True,
         "apn": "mcinet",
         "smsEnabled": True,
         "simPinSet": False,
         "smsKeySet": True,
+        "smsLang": "fa",
         "contacts": [
             {"number": "+989121234567", "name": "Manager", "commands": True, "alarms": True}
         ],
     },
+    "holidays": ["1405/01/13"],
 }
 MODULES = [
     {
         "id": "d4k2m9q7x3p5r8t1v6w0",
         "name": "Lobby relays",
         "alias": "m1",
+        "kind": "relay",
         "secretSet": True,
         "online": True,
         "age_s": 4,
@@ -75,6 +79,7 @@ MODULES = [
         "id": "d7h3j8n2c5b9v1x4z6a0",
         "name": "Parking",
         "alias": "m2",
+        "kind": "relay",
         "secretSet": True,
         "online": False,
         "age_s": 412,
@@ -114,6 +119,10 @@ ALARMS = [
         "acked": True,
     },
 ]
+LAN = {
+    "d1inputdemo0000000001": {"kind": "input", "name": "Hall inputs", "addr": "192.168.1.53"},
+    "d2relaydemo0000000002": {"kind": "relay", "name": "Room outputs", "addr": "192.168.1.54"},
+}
 LOG = [
     "1 I TiTi Hub 0.1.0, reset: power-on",
     "3 I W5500 started",
@@ -148,6 +157,7 @@ def state() -> dict:
             "gsm_up": True,
             "gsm_csq": 21,
             "gsm_operator": "MCI",
+            "gsm_mv": 3920,
             "clock_valid": True,
             "clock_source": "rtc",
             "time": now,
@@ -218,6 +228,23 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"hub_id": "hub_demo_01", "local": "x" * 43, "sms": "y" * 43})
             if path == "/api/log":
                 return self._json({"seq": 1, "lines": "\n".join(LOG) + "\n"})
+            if path == "/api/modules/scan":
+                found = [{"id": mid, "port": 80, "host": info["name"], **info} for mid, info in LAN.items()]
+                seen = set(LAN)
+                for m in MODULES:
+                    if m["id"] in seen:
+                        continue
+                    found.append(
+                        {
+                            "id": m["id"],
+                            "kind": m.get("kind", "relay"),
+                            "name": m["name"],
+                            "addr": m.get("addr", ""),
+                            "port": 80,
+                            "host": m["alias"],
+                        }
+                    )
+                return self._json({"found": found})
             if path == "/api/wifi/scan":
                 return self._json(
                     {
@@ -246,6 +273,39 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"error": "auth"}, 401)
         if path == "/api/scenes" and isinstance(body, list):
             SCENES[:] = body
+        if path == "/api/settings" and isinstance(body, dict):
+            gsm = body.get("gsm") if isinstance(body.get("gsm"), dict) else {}
+            if gsm.get("newKey"):
+                SETTINGS["gsm"]["smsKeySet"] = True
+            else:
+                for key, value in body.items():
+                    if isinstance(value, dict) and isinstance(SETTINGS.get(key), dict):
+                        SETTINGS[key].update(value)
+                    else:
+                        SETTINGS[key] = value
+        if path == "/api/modules" and isinstance(body, list):
+            old = {m["id"]: m for m in MODULES}
+            MODULES.clear()
+            for item in body:
+                if not isinstance(item, dict):
+                    continue
+                prev = old.get(item.get("id"), {})
+                seen = LAN.get(item.get("id"), {})
+                MODULES.append(
+                    {
+                        "id": item.get("id", ""),
+                        "name": item.get("name") or prev.get("name") or seen.get("name", ""),
+                        "alias": item.get("alias", ""),
+                        "kind": item.get("kind") or prev.get("kind") or seen.get("kind", "relay"),
+                        "secretSet": bool(item.get("secret")) or prev.get("secretSet", False),
+                        "online": prev.get("online", True if seen else False),
+                        "age_s": prev.get("age_s", 2 if seen else -1),
+                        "addr": prev.get("addr") or seen.get("addr", ""),
+                        "fw": prev.get("fw", ""),
+                        "cmd": prev.get("cmd", ""),
+                        "values": prev.get("values", {}),
+                    }
+                )
         if path == "/api/command" and body:
             target, _, tag = str(body.get("target", "")).partition(":")
             for m in MODULES:

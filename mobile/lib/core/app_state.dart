@@ -10,8 +10,12 @@ import '../ui/theme.dart';
 import 'alerts.dart';
 import 'api.dart';
 import 'i18n.dart';
+import '../hero/live_bus.dart';
 import 'live.dart';
+import 'fcm.dart';
 import 'notify.dart';
+import 'push.dart';
+import 'push_navigation.dart';
 import 'presence.dart';
 import 'store.dart';
 import 'tls.dart';
@@ -20,6 +24,7 @@ class AppState extends ChangeNotifier {
   AppState._(this.store, this.api, this.i18n) : live = Live(api), alerts = Alerts(api) {
     live.events.listen((e) {
       if (e.type == 'alert') alerts.event(e.data);
+      HeroLiveBus.instance.dispatch(e.type, e.data);
     });
   }
 
@@ -160,9 +165,17 @@ class AppState extends ChangeNotifier {
       alerts.query = query();
       alerts.load();
       checkHome();
+      final uid = me?['user_id'] as int?;
+      FcmPush.bindSession(userId: uid, openRoute: (r) => openPushRoute(this, r));
       if (store.get('notify_asked') == null) {          // once: may alarms show as notifications?
         store.set('notify_asked', '1');
-        Notify.ask();
+        Notify.ask().then((ok) async {
+          await FcmPush.afterPermission(api, store, userId: uid, granted: ok);
+        });
+      } else if (PushRegistration.permissionDenied(store)) {
+        // respect denial; no registration attempt
+      } else {
+        await FcmPush.startSession(api, store, userId: uid);
       }
       _resumed ??= AppLifecycleListener(onResume: checkHome);
       notifyListeners();
@@ -186,6 +199,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> logout() async {
     live.stop();
+    await FcmPush.onLogout();
+    await PushRegistration.clearLocal(store);
     await api.logout();
     me = null;
     homes = [];

@@ -53,6 +53,17 @@ def test_no_html_injection_inline_code_or_outside_resources() -> None:
     assert "<script>" not in html and "<style" not in html     # only files of the app
 
 
+def test_home_settings_lists_and_adds_holidays() -> None:
+    text = (APP / "js" / "more.js").read_text(encoding="utf-8")
+    assert 'api("GET", `/api/platform/organizations/${orgId}/holidays?year=${year}`)' in text
+    assert 'api("POST", `/api/platform/organizations/${orgId}/holidays`' in text
+    assert ("api(\"DELETE\", "
+            "`/api/platform/organizations/${orgId}/holidays/${day.holiday_id}`)") in text
+    assert "mobile.holiday_add" in text and "mobile.holiday_date" in text
+    auto = (APP / "js" / "auto.js").read_text(encoding="utf-8")
+    assert "auto.holidays_skip" in auto and "auto.holidays_only" in auto
+
+
 def test_offline_shell_and_manifest() -> None:
     sw = (APP / "sw.js").read_text("utf-8")
     shell = json.loads(re.search(r"const SHELL = (\[.*?\]);", sw, re.S)[1].replace("'", '"'))

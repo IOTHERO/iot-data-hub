@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,6 +23,16 @@ from hub.storage.postgres import PostgresStore
 from simulators.modbus_sim import ModbusSimServer, SimulatedModbusDevice
 
 PASSWORD = "Correct-Horse-42"
+
+
+def _reset_modbus_connection_pool() -> None:
+    """Drop pooled pymodbus clients so the next test cannot inherit a dead socket."""
+    from hub.drivers import modbus_tcp
+
+    for conn in list(modbus_tcp._connections.values()):
+        with contextlib.suppress(Exception):
+            conn.client.close()
+    modbus_tcp._connections.clear()
 GATE_METER = "kish.gate.meter_02"
 PUMP_DRIVE = "kish.pump_station.drive_01"
 
@@ -103,7 +114,18 @@ class Backend:
             while not predicate():
                 await asyncio.sleep(0.05)
 
-        await asyncio.wait_for(_loop(), timeout)
+        try:
+            await asyncio.wait_for(_loop(), timeout)
+        except TimeoutError as exc:
+            latest = sorted(self.services.hub.latest)[:12]
+            from hub.drivers import modbus_tcp
+
+            pool = len(modbus_tcp._connections)
+            raise TimeoutError(
+                f"backend fixture: hub did not reach expected samples in {timeout}s "
+                f"(latest has {len(self.services.hub.latest)} tags, "
+                f"sample={latest!r}, modbus_pool={pool})"
+            ) from exc
 
 
 def make_settings(**overrides: Any) -> Settings:
@@ -154,4 +176,7 @@ async def backend(tmp_path: Path, store: PostgresStore, settings: Settings
             try:
                 yield b
             finally:
-                await services.stop()
+                try:
+                    await asyncio.wait_for(services.stop(), timeout=45.0)
+                finally:
+                    _reset_modbus_connection_pool()

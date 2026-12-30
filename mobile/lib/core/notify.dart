@@ -43,6 +43,32 @@ class Notify {
     }
   }
 
+  /// Hub-originated push while the app is in the foreground (FCM does not show the shade).
+  static Future<void> hubPush(String title, String body) async {
+    if (!supported || title.isEmpty && body.isEmpty) return;
+    await init();
+    if (!_ready) return;
+    try {
+      await _plugin.show(
+        id: 0x485542, // 'HUB' — fixed id: latest hub push replaces the previous one
+        title: title,
+        body: body,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'hub_push',
+            'Hub notifications',
+            channelDescription: 'Alerts sent from your IOT HERO hub',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true),
+        ),
+      );
+    } catch (e) {
+      debugPrint('hub push not shown: $e');
+    }
+  }
+
   /// One alarm (the same id replaces itself: another trip of the same alert).
   static Future<void> alarm(int id, String title, String body,
       {required String channel, required String channelHelp}) async {

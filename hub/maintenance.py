@@ -55,6 +55,11 @@ RETENTION_INTERVAL_S = 3600
 class MaintenanceSettings:
     retention_raw_days: int = 365
     retention_hourly_days: int = 3650
+    # Phase 7.1: 0 = disabled (default); telemetry tables never delete without explicit days
+    retention_device_events_days: int = 0
+    retention_telemetry_alarms_closed_days: int = 0
+    retention_telemetry_dedup_days: int = 7
+    retention_dry_run: bool = False
     backup_dir: Path | None = None
     backup_time: time = time(2, 30)
     backup_keep: int = 14
@@ -380,11 +385,29 @@ class Maintenance:
         delete_errors = getattr(self.store, "delete_collection_errors_before", None)
         if delete_errors is not None:
             await delete_errors(now - timedelta(days=COLLECTION_ERRORS_DAYS))
-        if deleted_raw or deleted_hourly:
-            await self.store.add_event("retention", self.node_id,
-                                       {"raw_deleted": deleted_raw,
-                                        "hourly_deleted": deleted_hourly})
-        return {"raw": deleted_raw, "hourly": deleted_hourly}
+        telemetry_stats: dict[str, int] = {}
+        hub_store = getattr(self.store, "telemetry_hub", None)
+        if hub_store is not None:
+            dry = self.settings.retention_dry_run
+            if self.settings.retention_device_events_days > 0:
+                cutoff = now - timedelta(days=self.settings.retention_device_events_days)
+                telemetry_stats["events"] = await hub_store.purge_old_events(cutoff, dry_run=dry)
+            if self.settings.retention_telemetry_alarms_closed_days > 0:
+                cutoff = now - timedelta(
+                    days=self.settings.retention_telemetry_alarms_closed_days)
+                telemetry_stats["alarms_closed"] = await hub_store.purge_closed_alarms(
+                    cutoff, dry_run=dry)
+            if self.settings.retention_telemetry_dedup_days > 0:
+                telemetry_stats["dedup"] = await hub_store.prune_dedup(
+                    now, days=self.settings.retention_telemetry_dedup_days, dry_run=dry)
+        if deleted_raw or deleted_hourly or telemetry_stats:
+            detail = {"raw_deleted": deleted_raw, "hourly_deleted": deleted_hourly,
+                      "dry_run": self.settings.retention_dry_run}
+            detail.update(telemetry_stats)
+            await self.store.add_event("retention", self.node_id, detail)
+        result = {"raw": deleted_raw, "hourly": deleted_hourly}
+        result.update(telemetry_stats)
+        return result
 
     async def run_backup(self) -> Path | None:
         if not self.settings.backup_dir or not self.database_url:

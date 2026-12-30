@@ -19,3 +19,33 @@
 .link b{flex:1;font-weight:600}.link span{color:var(--mut);font-size:12px;direction:ltr}
 .keybox{font-family:Consolas,monospace;font-size:12px;direction:ltr;text-align:left;word-break:break-all;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.35);border:1px dashed var(--line)}
 .tblwrap{overflow:auto}
+.foldhead{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;color:inherit;cursor:pointer;padding:0;text-align:inherit}
+.foldtitle{font-size:16px;font-weight:700}
+.chev{width:10px;height:10px;border-inline-end:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);transition:transform .2s;flex:none}
+.fold.shut .chev{transform:rotate(-135deg)}
+.fold.shut .foldbody{display:none}
+.foldbody{margin-top:12px}
+.scanbar .btn{flex:1 1 0;min-height:46px;min-width:0}
+.scanbar .btn.on{border-color:rgba(54,211,153,.55);color:var(--ok);box-shadow:0 0 18px rgba(54,211,153,.22)}
+.found{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;margin-bottom:10px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(0,0,0,.2));border:1px solid var(--line)}
+.found .ico{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;flex:none;position:relative;color:var(--ok);background:rgba(54,211,153,.12);box-shadow:0 0 0 1px rgba(54,211,153,.35),0 0 16px rgba(54,211,153,.28);animation:liveglow 1.8s ease-in-out infinite}
+.found.in .ico{color:var(--gold);background:rgba(217,180,106,.12);box-shadow:0 0 0 1px rgba(217,180,106,.4),0 0 16px rgba(217,180,106,.28)}
+.found .ico svg{width:26px;height:26px}
+.found .live{position:absolute;top:-4px;inset-inline-end:-4px;width:12px;height:12px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px #12151c,0 0 10px var(--ok);animation:pulse 1.2s ease-in-out infinite}
+.found .meta{flex:1;min-width:0}
+.found .meta b{display:block;font-size:15px}
+.found .meta small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.found .btn{flex:none;min-width:132px;height:46px}
+.found.have{opacity:.78}
+.found.have .ico{animation:none;color:var(--mut);background:rgba(255,255,255,.04);box-shadow:none}
+@keyframes liveglow{50%{filter:brightness(1.25)}}
+.note{padding:12px 14px;border-radius:14px;background:rgba(217,180,106,.08);border:1px solid rgba(217,180,106,.28);color:#f0e2c0;font-size:13px;line-height:1.7;margin:0 0 14px}
+.cthead,.ct{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.6fr) 132px 132px 108px;column-gap:12px;align-items:center}
+.cthead{color:var(--mut);font-size:12px;padding:0 0 6px}
+.ct{padding:8px 0}
+.ct+.ct{border-top:1px solid var(--line)}
+.ct .in{height:46px;margin:0;padding:0 14px;font-size:15px}
+.ct .tg{height:46px;margin:0;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.22)}
+.ct .tg span{white-space:nowrap;font-size:13px}
+.ct .btn{height:46px;width:100%;padding:0 10px;border-radius:12px}
+@media(max-width:720px){.cthead{display:none}.ct{grid-template-columns:1fr 1fr}.ct .btn{grid-column:1 / -1}}

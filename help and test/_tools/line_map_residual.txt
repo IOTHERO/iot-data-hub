@@ -1,0 +1,284 @@
+1. بازبینی فارسی نمونه‌ای (`03_HARDWARE_PRODUCTS/products/` + `02_SERVER_INSTALLATION/`)
+1. تغییر رمز admin و AP از پیش‌فرض (`admin` / `titi1234`). 2. ثبت آنلاین در داشبورد. 3. آزمون فرمان سرور→ماژول و ack. 4. آزمون قطع لینک ابری و اجرای صحنه (EXEC-01 پس از مجوز).
+2. افزودن screenshot پس از دسترسی امن به staging
+3. **git add** `help and test/` و commit مجزا پس از تأیید — خارج از محدوده این مأموریت مستندسازی
+A/B؛ bias؛ baud یکسان؛ بدون diagram کابل‌کشی حدس‌زده.
+ACL بروکر؛ TLS؛ credential per device.
+API maker در pytest.
+CSP؛ session؛ 401.
+Caddy/ Let's Encrypt در deploy؛ پورت‌های 443، 1883/8883 محدود به OT.
+EMQX در docker-compose؛ ACL برای `d/` و `h/`؛ TLS 8883.
+EXEC-07–15 عملیاتی.
+FCM config؛ EXEC-08–10.
+Firebase اختیاری؛ delivery در DB؛ بدون ارسال واقعی در این مستندات.
+Flutter CI 49 passed @ closure؛ هم‌راستا با API v1.
+GPIOهای 0، 12 (استرپ)، 36 و 39 (ورودی‌تنها) رزرو هستند.
+HA advisory lock؛ تک نود hub-api.
+HUB_DATA_KEY، .env؛ OPC UA PKI در hub/pki.
+JWT، refresh چرخان، argon2، RBAC، control layer.
+LED هاب؛ GPIO12 relay؛ Input H2 ریل.
+LWT، QoS، FC، NodeId، …
+MQTT روی LAN هاب یا RS‑485 با `"kind": "input"` و FC2.
+Maker CSV → provision → claim اپ.
+OT LAN، بروکر MQTT، HTTPS API، جداسازی از اینترنت عمومی برای پورت 1883 محلی هاب.
+OTA Signatureی Ed25519 + SHA-256؛ بدون `fwPub` تصویر رد می‌شود؛ EXEC-02/03 روی باندچ.
+Phase 15 criteria باز تا EXEC بسته شود.
+PlatformIO / Arduino IDE 2؛ esp32 core 3.x؛ Python 3.12 برای ابزارهای سرور.
+Python 3.12، PostgreSQL 17، Timescale اختیاری، WinSW برای سرویس ویندوز.
+RBAC، MFA/TOTP در صورت فعال؛ قفل حساب.
+RBAC، OTA، SAT، HIL، FCM، HA، …
+REST `/api/v1`؛ خطا `{"error","message"}`؛ WS `/api/ws`.
+RS‑485: SE=4, RX=16, TX=17. LED DATA=14, RUN=27. کلید config GPIO39.
+RTU اسلیو ماژول؛ FC1/5/6 خروجی؛ FC2 ورودی؛ آدرس پایه 0 پیش‌فرض.
+SIM800L: 3٫4–4٫4 V با جریان لحظه‌ای تا 2 A — **نه** از پین 3٫3 V ESP32. DS3231 با CR2032. برای قطع برق، UPS باتری/سوپرکپ برای کل هاب توصیه می‌شود.
+SIM800L؛ APN در پورتال؛ EXEC-05 برای آزمون زنده.
+TLS ساعت؛ firewall 8883.
+Telemetry: `input_1..8`, `count_1..8`, `uptime_s`. Modbus: discrete 0–7، شمارنده‌ها input register 10–25.
+USB esptool؛ بازگردانی پارتیشن؛ secure boot سوزانده نشده.
+W5500 هاب؛ DHCP ثابت؛ mDNS `_titihub._tcp`.
+WinSW `hub-api-service`؛ restart؛ لاگ در `logging_setup`.
+YAML؛ آلارم plant؛ مهندسی UI.
+`backend/rbac.py`؛ scope سایت/area؛ پیش‌فرض deny.
+`config/` YAML؛ Pydantic در `hub/models.py`؛ validate_config.
+`config/alarms.yaml`؛ جدا از آلارم پلتفرم.
+`config/control.yaml`؛ interlock؛ read_write صریح.
+`config/devices/<id>.yaml`؛ تگ چهار بخشی.
+`hub-loadtest` (`simulators/loadtest.py`, ورودی `hub-loadtest`) بار را با **دستگاه‌های شبیه‌سازی‌شده** (Modbus TCP، MQTT، OPC UA) روی **همان هاب واقعی نرم‌افزار** و PostgreSQL اندازه می‌گیرد. این آزمون **دستگاه فیزیکی یا جلسه MQTT واقعی 200 تجهیز** نیست؛ 200 **پروفایل YAML تولیدشده** با اتصال جداگانه است.
+`hub-provision` از CSV خط تولید؛ رمز در لاگ چاپ نمی‌شود.
+`v1/device/{id}/attributes`؛ RPC HTTP `setValues`/`getValues`؛ تمایز از MQTT RPC.
+bandit؛ bundle امنیت 91 passed (گزارش بستن).
+batch و خط تولید.
+batch، نسخه محصول، provision CSV.
+claim، organization، یک رجیستری؛ platform.devices.*.
+deadband، heartbeat، timestamp_path MQTT.
+debounce پیش‌فرض 20 ms؛ دوره تلهمetry 30 s؛ تغییر رمز پیش‌فرض پورتال.
+e2e پروتکل‌ها.
+esptool از `flash.bat`؛ پورت COM؛ حالت BOOT برای DevKit.
+health_watch؛ لاگ hub-api؛ migration mismatch.
+i1..i8: GPIO 5, 18, 19, 21, 22, 23, 13, **36** (نه GPIO12 — H1: برد PCB قدیمی نیاز به سیم‌کشی مجدد).
+install.ps1؛ admin اول؛ backup.
+lockout؛ MFA؛ allowlist شبکه.
+native sim؛ hub_relay e2e.
+pentest مستقل EXEC-12؛ Modbus بدون auth روی باس.
+pg_dump؛ نگهداری؛ تست بازیابی EXEC-14.
+provision؛ RS‑485؛ تحویل فرم‌ها.
+pytest backend؛ ingest؛ control؛ platform.
+requirements.lock؛ pip-audit در CI.
+rollback upgrade؛ restore از dump.enc.
+rollback.ps1؛ restore DB.
+safe mode؛ Modbus addr 0.
+same-owner؛ baud mismatch.
+test_hub_hardware، relay8، input8؛ build CI هاب SHA بالا.
+tests/frontend؛ i18n parity.
+uvicorn + WS + Modbus/OPC/MQTT در e2e.
+validate_config؛ dry-run sim.
+| 1 | TiTi Hub | `products/TITI_HUB_GATEWAY_EN.md` | فریم‌ور + سرور؛ SAT فیزیکی معوق |
+| 1.0.0 | 1404/09/29 | ایجاد اولیه مرکز help and test | `efa88731331f60bf62ca605afbbe80c4acb7b641` |
+| 3 | Input-8 | `products/TITI_INPUT8_8DI_EN.md` | مسائل H1/H2 سخت‌افزار |
+| API توسعه | `.venv\Scripts\hub-api.exe --config-dir .sim/config --env-file .sim/sim.env --dev` |
+| API محلی تلفن | TCP 8080 | HMAC-SHA256، nonce یک‌بارمصرف |
+| Android / FCM | 07–11 | عدم اثبات push و Signatureی release |
+| CI windows | 1323 passed — همان runs |
+| EXEC-01 | فلش هاب + فرمان درحال reboot | ESP32، USB، بروکر bench | ack پس از پنجره reboot | لاگ سریال + MQTT |
+| EXEC-01–06 | HIL هاب/OTA/شبکه/RS‑485 | فیزیکی |
+| EXEC-02 | OTA تصویر معتبر | هاب bench، HTTPS artifact | بوت partition جدید تأییدشده | نسخه + boot log |
+| EXEC-03 | OTA تصویر نامعتبر / rollback | تصویر تست مجاز | بوت partition قبلی | شمارنده boot |
+| EXEC-04 | قطع/وصل Ethernet W5500 | کابل LAN | بازیابی `netMode` | لاگ شبکه |
+| EXEC-05 | GSM زنده با SIM | SIM800L/MC، APN | اتصال MQTT | لاگ AT |
+| EXEC-06 | زمان‌بندی RS-485 میدان | Relay8 روی باس | ack در SLA | trace scope/Modbus |
+| EXEC-07–11 | Android/FCM/APK Signatureشده | عملیاتی |
+| EXEC-12–15 | pentest، SAT تولید، DR، deploy | امنیت/عملیات |
+| EXEC-16–18 | بار 1000 دستگاه، iOS، eFuse | اختیاری |
+| FCM زنده | DEFERRED | EXEC-07–10 |
+| Firmware HIL / OTA | 01–06 | رفتار cmd/OTA ناشناخته روی ناوگان واقعی |
+| Flutter / Web / Eng / Maker | بله — سطح کاربری فارسی + ارجاع به `app/` و `mobile/` |
+| G-DOC-01 | screenshot واقعی UI در assets/screenshots | متوسط | پس از استقرار staging |
+| G-DOC-02 | راهنمای SKUهای غیر TiTi | پایین | NOT IMPLEMENTED تا فریم‌ور |
+| G-HW-01 | Input-8 H2 ریل منطق | بحرانی | اصلاح سخت‌افزار قبل تولید |
+| G-HW-02 | SAT فیزیکی هاب/relay | بالا | EXEC-01–06 |
+| G-OPS-01 | pentest مستقل | بالا | EXEC-12 |
+| G-OPS-02 | deploy production | بالا | EXEC-15 + runbook |
+| GPIO/table پین SOURCE VERIFIED | **3** مجموعه (hub، relay8، input8 از `config.h` / `docs/hardware`) |
+| GSM (SIM800L) | UART2 9600 | AT و SMS Signatureشده |
+| GSM RX/TX/RST | 16/17/26 | PWRKEY غیرسیم‌کشی (-1) |
+| HEAD تأییدشده | `efa8873…` |
+| I2C DS3231 SDA/SCL/SQW | 21/22/34 | ساعت باتری‌دار |
+| ID | شکاف | اولویت | اقدام |
+| IR/RF، انرژی، دود، نشت، پرده، آنالوگ، … | — | **NOT IMPLEMENTED** — بدون راهنمای ساختگی |
+| Input-8 | [TITI_INPUT8_8DI_EN.md](products/TITI_INPUT8_8DI_EN.md) | مستند کامل |
+| K8 | 12 (MTDI — با `ENABLE_RELAY8_GPIO12 0` غیرفعال) |
+| Loadtest روی GHA Windows با embedded pg | در Phase 8.8 گاهی `initdb Permission denied` — جدول job از سرویس Postgres پیروی می‌کند |
+| MQTT ماژول‌ها → هاب | TCP 1883 (پیش‌فرض) | MQTT 3.1.1، `d/<id>/…` |
+| RS‑485 TX/RX/DE | 15/35/2 | DE بالا = ارسال |
+| Relay-8 | [TITI_RELAY8_8DO_EN.md](products/TITI_RELAY8_8DO_EN.md) | مستند کامل |
+| SAT میدان | DEFERRED | EXEC-01–06 |
+| SAT هاب/ماژول میدانی | PHYSICAL VERIFICATION REQUIRED | EXEC-01–06 |
+| SKU انرژی/IR/… | NOT IMPLEMENTED | device_catalog planning |
+| TiTi Hub | [TITI_HUB_GATEWAY_EN.md](products/TITI_HUB_GATEWAY_EN.md) | مستند کامل |
+| `check.py --quick --offline` @ بستن | 872 passed, 2 skipped |
+| `docs/backend.md` | مرجع فنی بک‌اند |
+| `docs/fa/` | راهنماهای فارسی عملیاتی قبلی (نصب، بهره‌بردار، مدیر) |
+| `docs/hardware/` | مرجع سخت‌افزار ماژول‌های تأییدشده |
+| `docs/release/` | گزارش‌های پذیرش فاز 0–16 و بستن مخزن |
+| آزمون | `08_TESTING_AND_RESULTS/TESTING_MASTER_INDEX_EN.md` |
+| آزمون سریع CI محلی | `.venv\Scripts\python.exe scripts\check.py --quick --offline` |
+| آزمون و CI | بله — closure CI + loadtest 50011255058 |
+| آزمون و پذیرش | [شاخص آزمون](08_TESTING_AND_RESULTS/TESTING_MASTER_INDEX_EN.md) |
+| آموزش و تحویل | فرم‌ها و چک‌لیست در `14_HANDOVER_FORMS/` |
+| اختیاری / محصول | 16–18 | ظرفیت، iOS، eFuse ساخت |
+| ادعا | وضعیت | منبع |
+| اعتبارسنجی پیکربندی | `.venv\Scripts\python.exe -m hub.validate_config` |
+| امنیت / عملیات | 12–15 | بدون pentest مستقل یا SAT کنترل تولید |
+| امنیت و پشتیبان | رویه + محدودیت‌های S1-018 و pentest معوق |
+| بار و ظرفیت | Dateی + برنامه آینده؛ **بدون وعده عدد نهایی دستگاه** |
+| بار 1000 دستگاه (GAP-B-07) | هدف Dateی؛ **بازآزمون** پس از بهینه‌سازی — SW-02 |
+| برنامه‌نویس فریم‌ور | [راهنمای ساخت فریم‌ور](04_FIRMWARE_PROGRAMMING/BUILD_GUIDE_EN.md) |
+| تابع | GPIO | یادداشت |
+| تازه‌وارد | [شروع از اینجا](00_START_HERE/START_HERE_EN.md) |
+| حوزه | سطح فعلی | شواهد |
+| دسته | EXEC | ریسک در صورت عدم اجرا |
+| رابط | پورت/باس | پروتکل |
+| راهنمای کامل محصول سخت‌افزار | **3** (Hub، Relay-8، Input-8) |
+| ردیف | محصول | مستند | وضعیت |
+| سازنده / Maker | [راهنمای Maker](06_APPLICATIONS/MAKER_MANUFACTURER_PRODUCT_GUIDE_EN.md) |
+| شاخه | `platform` |
+| شبکه | `05_NETWORK_AND_PROTOCOLS/NETWORK_ARCHITECTURE_EN.md` |
+| شبکه و پروتکل | بله — TiTi/Hero/MQTT/Modbus |
+| شبیه‌ساز محلی | `.venv\Scripts\hub-sim.exe --config-dir config --out .sim` |
+| شکاف و معوق فیزیکی | `16_GAPS_AND_DEFERRED/` + `DOCUMENTATION_GAP_REGISTER_EN.md` |
+| شکاف‌ها و کارهای معوق | [ثبت شکاف مستندات](DOCUMENTATION_GAP_REGISTER_EN.md) |
+| ظرفیت تولید N دستگاه | ESTIMATE / BLOCKED | بدون EXEC-16 |
+| ظرفیت واقعی کارخانه | **ESTIMATE** — بدون benchmark روی سخت‌افزار هدف مشتری ادعا نکنید |
+| فایل‌های Markdown در `help and test/` | **148** |
+| فریم‌ور | `04_FIRMWARE_PROGRAMMING/BUILD_GUIDE_EN.md` |
+| فریم‌ور | بله — PIO hub؛ Arduino 8DO/8DI |
+| محصول | راهنما | وضعیت |
+| محصولات کشف‌شده بدون فریم‌ور در مخزن | طراحی‌های خارج مخزن + SKUهای لیست‌شده در `docs/hardware/README.md` — **NOT IMPLEMENTED** |
+| Environment | `windows-latest`، پایگاه `hub_loadtest` روی سرویس PostgreSQL runner |
+| مدیر سرور | [نصب سرور](02_SERVER_INSTALLATION/SERVER_REQUIREMENTS_EN.md) |
+| مدیر سرور | `02_SERVER_INSTALLATION/SERVER_REQUIREMENTS_EN.md` |
+| مدیر مشتری | [راهنمای وب مشتری](06_APPLICATIONS/CUSTOMER_WEB_USER_GUIDE_EN.md) |
+| مسیر | محتوا |
+| مشتری | `06_APPLICATIONS/CUSTOMER_WEB_USER_GUIDE_EN.md` |
+| مهندس بهره‌برداری | [رابط مهندسی](06_APPLICATIONS/ENGINEER_OPERATIONS_USER_GUIDE_EN.md) |
+| مهندس شبکه | [شبکه و پروتکل‌ها](05_NETWORK_AND_PROTOCOLS/NETWORK_ARCHITECTURE_EN.md) |
+| موبایل | `mobile/` Flutter |
+| نسخه | Date | توضیح | baseline git |
+| نصاب | `03_HARDWARE_PRODUCTS/HARDWARE_PRODUCT_INDEX_EN.md` |
+| نصاب سخت‌افزار | [محصولات سخت‌افزاری](03_HARDWARE_PRODUCTS/HARDWARE_PRODUCT_INDEX_EN.md) |
+| نصب سرور | بله — از `docs/fa/install.md` و `deploy/` |
+| نگاشت نیازمند تأیید فیزیکی PCB | Input-8 GPIO12/H2 در `input8.md` — در GAP ثبت شده |
+| هاب → بروکر ابری | 1883 یا 8883 | `h/<hub_id>/…`، TLS اختیاری |
+| واحد/CI | PASS @ efa8873 family | workflow runs بالا |
+| وضعیت git پس از ایجاد مرکز | پوشه `help and test/` **untracked** (commit جداگانه نیاز به تأیید دارد) |
+| Evidence status | PROCEDURE DOCUMENTED — اجرا معوق |
+| Evidence status | SOURCE VERIFIED (فریم‌ور + `docs/hardware/hub.md`)؛ PHYSICAL VERIFICATION REQUIRED |
+| Evidence status | SOURCE VERIFIED؛ SAT فیزیکی معوق (EXEC-06) |
+| Evidence status | SOURCE VERIFIED؛ مسائل H1/H2 باز — PHYSICAL VERIFICATION REQUIRED |
+| Evidence status | TEST VERIFIED (CI) / ESTIMATE (ظرفیت تولید) |
+| Evidence status | TEST VERIFIED (محدود) |
+| Evidence status | VERIFIED (محدود به سه ماژول سخت‌افزاری) |
+| پورت MQTT ماژول روی هاب | 1883 (LAN) |
+| پورتال نصاب | TCP 80 | HTTP `/api/*` |
+| پیش‌فرض Modbus هاب | 9600 8N1، آدرس پایه 0 |
+| کار | دستور/مسیر |
+| کاربر نهایی موبایل | [راهنمای Flutter/Android](06_APPLICATIONS/FLUTTER_ANDROID_USER_GUIDE_EN.md) |
+| کانال | GPIO |
+| کلید تنظیمات | 32 | به GND، pull-up داخلی |
+| گزارش تکمیل این مرکز | [HELP_CENTER_COMPLETION_REPORT_EN.md](HELP_CENTER_COMPLETION_REPORT_EN.md) |
+| — | سایر SKUها | — | NOT IMPLEMENTED در مخزن |
+آدرس Modbus و baud با هاب یکسان (9600 8N1، آدرس پایه 0). تغییر رمز پورتال/AP. تست identify از هاب یا سرور.
+آزمون API در pytest؛ بدون benchmark مستقل production.
+آلارم هاب در حافظه سرور؛ ویرایشگر صحنه در اپ؛ SKUهای بدون فریم‌ور.
+اتصال SSE؛ بدون soak طولانی مستند.
+اتصال؛ Timescale extension.
+استاتیک ES modules در همان پروسه؛ مسیر `/` و `/app/`.
+ایجاد role `hub_app` و DB `hub`؛ Timescale؛ listen فقط localhost مگر HA.
+این مرکز v1.0.0؛ screenshot واقعی اپ در به‌روزرسانی بعد.
+این مرکز مستندات فارسی، نقطهٔ ورود یکپارچه برای نصب سرور، فیلد، آزمون و تحویل مشتری است.
+این پوشه **مرجع مرکزی فارسی** برای نصب، برنامه‌ریزی، پیکربندی، اتصال، آزمون، عیب‌یابی، آموزش و تحویل محصول IOT HERO است.
+بازدید سایت → کابل‌کشی RS‑485 → هاب و ماژول → provision → ثبت claim → SAT نرم‌افزاری. آزمون فیزیکی EXEC-01–06.
+برای SKUهای آینده پس از commit فریم‌ور و `docs/hardware/` راهنما اضافه شود.
+برای به‌روزرسانی نسخه: `DOCUMENTATION_VERSION_HISTORY_EN.md`. برای ردیابی ادعاها: `DOCUMENTATION_EVIDENCE_MATRIX_EN.md`.
+بستن مخزن: CI `50594608631`, `50596528211`, `50598316083` — ubuntu job 1320 passed، windows 1323؛ quick gate 872 passed.
+به‌روزرسانی بعدی: پس از تغییر baseline یا بستن EXEC فیزیکی، جدول بالا و ماتریس شواهد را هم‌راستا کنید.
+تفاوت آلارم کارخانه/مشتری؛ چرا EXEC فیزیکی جداست؟
+تگ، device_id، claim، ingest، WriteGrant، …
+جزئیات PROCEDURE هر EXEC در `docs/release/PHASE_16_DEFERRED_EXECUTION_REGISTER.md`.
+جزئیات اپ: `06_APPLICATIONS/APPLICATION_VERSION_MATRIX_EN.md`.
+حداکثر 32 ماژول در رجیستری (`MAX_MODULES`). انقضای فرمان 30 ثانیه. MQTT ماژول روی LAN بدون TLS — فقط شبکهٔ ساختمان.
+خلاصه فازهای 7–16 و گزارش‌های `docs/release/`.
+داشبورد؛ آلارم؛ بدون تنظیم سرور.
+درخت تصمیم: offline device → مسیر seen_via → هاب/مستقیم.
+دوره poll درایور؛ telemetryS ماژول.
+رمزنگاری backup؛ redaction لاگ.
+روشنایی، پمپ، شیر برقی، پالس درب، موتور با جفت قفل‌شونده (interlock). مسیرها: مستقل MQTT/TLS، پشت هاب (MQTT 1883 یا RS‑485)، یا دستگاه کارخانه YAML Modbus/MQTT.
+روی ایستگاه توسعه: `simulators.loadtest --devices 5 --tags 3 --seconds 8` با مسیر pg جدا — **PASS** (نه جایگزین CI 200×20).
+ساختار پوشه‌ها 00 تا 16 بر اساس چرخه عمر پروژه مرتب شده است: از نمای کلی → نصب سرور → سخت‌افزار → فریم‌ور → شبکه → اپلیکیشن → پیکربندی → آزمون → عملکرد → امنیت → عیب‌یابی → گردش‌کار نصب → آموزش → فرم تحویل → واژه‌نامه → شکاف‌ها.
+سرور → بروکر → پیکربندی → فیلد → claim → SAT نرم‌افزاری.
+سرویس Maker در همان image یا جدا طبق deploy.
+شبکه: جداسازی OT/IT توصیه می‌شود؛ NTP اجباری برای TLS.
+شبیه‌ساز 200 کلاینت؛ نه 200 session فیزیکی.
+شماتیک connector کامل؛ SAT TLS EMQX؛ Input H3 مقاومت‌ها.
+صف فرمان پلتفرم؛ انقضا 30s هاب.
+فاز 8٫8 گزارش موبایل: محدودیت CI ویندوز embedded DB (run قدیمی 49995631162) vs سرویس Postgres — جزئیات در `docs/mobile/PHASE_8_8_ACCEPTANCE_REPORT.md`.
+فرانت `frontend/`، آلارم کارخانه، YAML دستگاه، RBAC. بخش 06 و 07.
+فرانت ریشه؛ تگ کارخانه YAML؛ آلارم plant؛ بدون bypass کنترل.
+فرم بازدید سایت §14.
+فرمان: کلاینت → `POST /api/control/write` → `ControlService` → `WriteGrant` → درایور. ack از دستگاه برمی‌گردد؛ پذیرش API به‌تنهایی اجرای فیزیکی را اثبات نمی‌کند.
+فقط پس از انتقال ورودی 8 به GPIO36 فلش کنید.
+فهرست کامل پیوندها: `DOCUMENTATION_MASTER_INDEX_EN.md` در ریشهٔ این پوشه.
+قبل از ارتقا: پشتیبان DB، اجرای migrations رو به جلو فقط، عدم ویرایش migration اعمال‌شده. ترتیب توصیه‌شده: DB → hub-api → فریم‌ور میدان (پنجره نگهداری).
+قرارداد native پلتفرم؛ ack lifecycle؛ pairing؛ local_log.
+قطع MQTT، TLS ساعت، same-owner هاب، seen_via مسیر فرمان.
+لایه control سرور برای این ماژول نوشتن نمی‌فرستد (سیاست امنیتی).
+لایه‌ها: **فیلد** (ESP32 هاب/ماژول) → **کارگزار MQTT** → **hub-api** (FastAPI، runtime جمع‌آوری، control، پلتفرم) → **PostgreSQL/Timescale** → **کلاینت‌ها** (وب مشتری، Flutter، مهندسی، Maker).
+مسیر `/app/`؛ RBAC مشتری؛ Dateچه و فرمان از control API.
+موضوعات `d/<device_id>/telemetry|state|cmd|ack|…`. تلهمetry حداقل هر 30 s و روی تغییر (فاصله ≥250 ms).
+نام تجاری: **TiTi Hub** (ماژول 1 — دروازه مرکزی ساختمان). مدل MCU: ESP32-WROOM-32، 4 مگابایت فلش. نسخهٔ فریم‌ور در `firmware/esp32-hub/config.h` (کلید `FW_VERSION`).
+نرخ نمونه در loadtest JSON — مراجعه artifact.
+نرم‌افزار سرور از دستگاه‌های YAML و دستگاه‌های پلتفرم native Support می‌کند.
+نسخه config در git؛ backup رمزگذاری‌شده عملیاتی جدا.
+Document version 1.0.0؛ هم‌راستا با baseline git.
+نسخه‌ها در config.h هر پروژه؛ سازگاری با API در VERSION_COMPATIBILITY.
+نصب APK؛ ورود؛ دستگاه‌ها؛ نمودار؛ آلارم؛ فرمان؛ push — EXEC-07–10 برای اثبات FCM.
+نصب OS و DB → MQTT → `hub-api` → TLS و فایروال → پشتیبان. مراجع: بخش 02 و 10.
+نصب PlatformIO، درایور USB-Serial، گواهی CA دستگاه از `deploy/ca/`.
+نصب تمیز OS؛ patch امنیتی؛ حساب سرویس جدا؛ غیرفعال کردن RDP عمومی.
+نقشه به `docs/backend.md`، `docs/fa/`.
+نمودار توپولوژی بر اساس معماری تأییدشده در مخزن (SOURCE VERIFIED).
+نمودار توپولوژی: `assets/diagrams/SYSTEM_TOPOLOGY_EN.md`.
+نوشتن batch در storage writer.
+هاب به‌عنوان دستگاه پلتفرم claim می‌شود؛ ماژول‌ها credential جدا دارند. سرور رجیستری با **هش SHA‑256** رمز ارسال می‌کند، نه رمز خام.
+هاب شبکهٔ ماژول‌های TiTi (8 خروجی رله، 8 ورودی دیجیتال و …) را روی LAN/Wi‑Fi و RS‑485 مدیریت می‌کند؛ به‌سمت سرور پلتفرم یک دستگاه با پیشوند `h/<hub_id>/…` است. در قطع اینترنت، صحنه‌ها (scenes)، API محلی Signatureشده و فرمان SMS (در صورت پیکربندی) ادامه می‌یابد.
+هاب → bus → ماژول‌ها → تست identify.
+هاب: `platformio run`؛ Relay/Input: `tools/build_release.ps1`.
+هاپ‌آماده‌سازی فعال/بایگانی با قفل PostgreSQL advisory (`backend/ha.py`). درایورها در `hub/drivers/` پروتکل‌های Modbus، MQTT JSON، OPC UA، S7، HTTP، SNMP را نرمال‌سازی می‌کنند.
+هر ردیف جدول در راهنمای محصول ستون «منبع شواهد» دارد.
+هر ردیف نیاز به **مجوز صریح اپراتور** دارد. بدون evidence path کامل نشود.
+هشدار: نوشتن به دستگاه واقعی فقط از API کنترل با مجوز RBAC.
+Everyoneٔ نوشتن‌های سرور از `backend/control.py`. Modbus روی باس بدون احراز هویت — دسترسی فیزیکی باس کنترل می‌شود.
+وب `/app/` یا Flutter؛ داشبورد، آلارم تله‌متری، فرمان مجاز. بخش 06 و 13.
+وب نیاز به build ندارد؛ Flutter از CI artifact.
+ورودی **24 VDC** روی VIN؛ حدود 0٫3 A با Everyone رله‌ها روشن. مقدار LM2596 در شماتیک ممکن است نیاز به اصلاح سخت‌افزار (H3) داشته باشد — بدون SAT روی برد واقعی ادعای آماده‌تولید نشود.
+ویندوز Server 2019/2022 یا ویندوز 10/11 Pro/Enterprise؛ یا Linux با Docker (`deploy/`). حداقل 4 هسته / 8 GB RAM؛ SSD برای DB و لاگ.
+پارتیشن‌ها در `partitions.csv`: دو اسلات OTA 1٫7 MB، NVS برای رجیستری و صحنه‌ها.
+پذیرش مرورگر در CI در صورت تعریف workflow.
+پلکان 10/50/100/200 شبیه‌ساز؛ soak؛ spike؛ EXEC-16 اختیاری 1000.
+پنل ساخت، batch، `hub-provision`. راهنمای `MAKER_MANUFACTURER_PRODUCT_GUIDE_EN.md`.
+پورتال HTTP در حالت config؛ NVS؛ بدون commit secret.
+پوشش: pytest واحد/یکپارچه، درایور با شبیه‌ساز، frontend static، loadtest زمان‌بندی‌شده CI.
+پین‌ها فقط از `config.h` و `docs/hardware/*.md`:
+چک‌لیست مشتری؛ EXEC باز مانده ثبت شود.
+چک‌لیست: validate_config، health، اولین admin، backup اول.
+کاربران، نقش‌ها، فرمان امن.
+کدهای API error؛ ack failed reasons.
+کلاس `Limits` در `simulators/loadtest.py`: نسبت آنلاین ≥ 0.99، staleness، lag حلقه رویداد p99، بافر نوشتن DB، و p95 پرس‌وجو Dateچه. جزئیات عددی هر run فقط در فایل JSON همان run معتبر است.
+کنتاکت درب/خطا، سنسور سه‌سیمی NPN/PNP، شمارنده پالس آهسته. **هیچ خروجی ندارد**؛ تنها فرمان پذیرفته‌شده `identify` است.
+کوچک/متوسط/بزرگ — فرضیات مهندسی با برچسب ESTIMATE.
+کویل 0–7 = relay_1..8؛ holding 2–9 پالس 0٫1 s؛ شناسایی: holding 1=2.
+گزارش پذیرش: `docs/mobile/PHASE_8_10_ACCEPTANCE_REPORT.md` — عبارت «200×20، 120 s، PASS» به همین job اشاره دارد.
+1. بدون شواهد، ظرفیت دستگاه یا «آماده تولید» ادعا نمی‌شود. 2. رمزها در مستندات عمومی نیست. 3. TiTi: `d/<id>/…`؛ Hero: `v1/device/{id}/attributes` و RPC HTTP.
+1. تغذیه و فیوز طبق برچسب برد — بدون حدس جریان. 2. RS‑485: ترمیناسیون 120 Ω فقط در ابتدا/انتها طبق طراحی تأییدشده. 3. تغییر رمز پیش‌فرض قبل تحویل. 4. سندسازی آدرس Modbus و device_id.
+1. نمونه‌گیری درایور → مدل یکپارچه `hub/models.py` → کش زنده + باس WebSocket/SSE. 2. Dateچه با deadband در `hub/history.py`. 3. آلارم محدودیت در `hub/alarms.py` (کارخانه) جدا از آلارم تله‌متری پلتفرم.
+5. بدون فلش Input-8 روی PCB با DI8 روی GPIO12.

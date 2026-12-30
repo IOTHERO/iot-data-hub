@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.translation_cache.json
+*_log.txt
+build_log.txt
+boilerplate_log.txt
+mymemory_log.txt
